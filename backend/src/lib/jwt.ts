@@ -6,6 +6,8 @@ export type JwtPayload = {
     sub: string;
     roles: string[];
     permissions: string[];
+    /** The user's tokenVersion when the token was issued; a later password reset makes it stale. */
+    ver?: number;
 };
 
 export function signToken(payload: JwtPayload): string {

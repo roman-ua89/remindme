@@ -21,22 +21,59 @@ export const openApiSpec = {
             get: { tags: ['health'], summary: 'Health check: status and deployed commit (APP_COMMIT_SHA or "local")' },
         },
         '/auth/register': {
-            post: { tags: ['auth'], summary: 'Register a new user' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
+            },
         },
         '/auth/login': {
-            post: { tags: ['auth'], summary: 'Login and set auth cookie' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Login and set auth cookie; an unverified email gets the same 401 as a wrong password; 429 after 5 failed attempts per IP + email or 20 per IP in 15 minutes',
+            },
         },
         '/auth/logout': {
             post: { tags: ['auth'], summary: 'Logout and clear auth cookie' },
+        },
+        '/auth/logout-all': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Logout on every device: bump token_version so every issued session is rejected, and clear the auth cookie',
+            },
         },
         '/auth/me': {
             get: { tags: ['auth'], summary: 'Get current user profile' },
         },
         '/auth/forgot-password': {
-            post: { tags: ['auth'], summary: 'Request password reset token' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Email a password reset link (the response never includes the token); 429 after 5 per hour per email or 10 per IP',
+            },
         },
         '/auth/reset-password': {
-            post: { tags: ['auth'], summary: 'Reset password with token' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Reset password with token; also verifies the email and ends every session; single use, even for two requests at once; 400 for an inactive account',
+            },
+        },
+        '/auth/verify-email': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Verify email with the token from the verification link (body: { token }); returns { message }, no session cookie (sign in with the password next); verifies once, expires after 24 hours; any link of an already verified account returns 200 "Email already verified"',
+            },
+        },
+        '/auth/resend-verification': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Email a new verification link to an unverified account (body: { email }); same answer for every email; 429 after 5 per hour per email or 10 per IP',
+            },
         },
         '/categories': {
             get: { tags: ['categories'], summary: 'List categories' },
@@ -153,7 +190,10 @@ export const openApiSpec = {
         },
         '/users/{id}': {
             get: { tags: ['users'], summary: 'Get user (admin)' },
-            patch: { tags: ['users'], summary: 'Update user (admin)' },
+            patch: {
+                tags: ['users'],
+                summary: 'Update user (admin); a change of roles bumps token_version, so the user signs in again',
+            },
         },
     },
     components: {

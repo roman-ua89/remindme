@@ -7,12 +7,32 @@ export const emailSchema = z
   .max(100, 'Email must be 100 characters or less')
   .email('Enter a valid email')
 
+export const PASSWORD_MIN_LENGTH = 6
+export const PASSWORD_MAX_LENGTH = 20
+/**
+ * bcrypt reads only the first 72 bytes of a password and ignores the rest. Zod counts code points, and a code point
+ * takes up to 4 bytes in UTF-8: 20 letters of any alphabet fit (at most 60 bytes), but 20 emoji are 80. The byte
+ * check makes every character of an accepted password count.
+ */
+const BCRYPT_MAX_BYTES = 72
+
+/** A password being set (register, reset). Login takes any old password instead: see loginSchema. */
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Password must be ${PASSWORD_MAX_LENGTH} characters or less`)
+  .refine(
+    (password) => new TextEncoder().encode(password).length <= BCRYPT_MAX_BYTES,
+    'Password is too long: emoji count as more than one character',
+  )
+
 export const registerSchema = z.object({
   email: emailSchema,
-  password: z.string().min(8).max(64, 'Password must be 64 characters or less'),
+  password: newPasswordSchema,
   displayName: z.string().min(1).max(100).optional(),
 })
 
+// Up to 64, not PASSWORD_MAX_LENGTH: accounts created under the old 8–64 rule must still sign in.
 export const loginSchema = z.object({
   email: emailSchema,
   password: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
@@ -24,13 +44,22 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1),
-  password: z.string().min(8).max(64, 'Password must be 64 characters or less'),
+  password: newPasswordSchema,
+})
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1),
+})
+
+export const resendVerificationSchema = z.object({
+  email: emailSchema,
 })
 
 export const userSchema = z.object({
   id: z.string().uuid(),
   email: z.string().email(),
   displayName: z.string().nullable(),
+  emailVerified: z.boolean(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
 })
@@ -43,5 +72,7 @@ export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type User = z.infer<typeof userSchema>
 export type AuthMessage = z.infer<typeof authMessageSchema>

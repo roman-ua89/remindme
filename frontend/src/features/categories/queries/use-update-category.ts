@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { updateCategory } from '@/features/categories/api';
 import type { UpdateCategoryFormValues } from '@/features/categories/schemas';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type UpdateCategoryVariables = {
@@ -23,7 +22,7 @@ export function useUpdateCategory() {
             });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

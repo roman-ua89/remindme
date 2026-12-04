@@ -33,6 +33,7 @@ async function main() {
                 email: ADMIN_EMAIL,
                 passwordHash,
                 displayName: 'Admin',
+                emailVerifiedAt: new Date(),
                 userRoles: {
                     create: { roleId: adminRole.id },
                 },

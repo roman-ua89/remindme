@@ -51,6 +51,12 @@ export async function getUser(userId: string): Promise<AdminUser> {
     return toAdminUserDto(user);
 }
 
+function sameIds(a: string[], b: string[]): boolean {
+    const setA = new Set(a);
+    const setB = new Set(b);
+    return setA.size === setB.size && [...setA].every((id) => setB.has(id));
+}
+
 export async function updateUser(userId: string, input: UpdateUserInput): Promise<AdminUser> {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
@@ -58,13 +64,7 @@ export async function updateUser(userId: string, input: UpdateUserInput): Promis
     }
 
     await prisma.$transaction(async (tx) => {
-        await tx.user.update({
-            where: { id: userId },
-            data: {
-                ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
-                ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
-            },
-        });
+        let rolesChanged = false;
 
         if (input.roleCodes) {
             const roles = await tx.role.findMany({
@@ -75,14 +75,33 @@ export async function updateUser(userId: string, input: UpdateUserInput): Promis
                 throw badRequest('One or more roles are invalid');
             }
 
-            await tx.userRole.deleteMany({ where: { userId } });
-            await tx.userRole.createMany({
-                data: roles.map((role) => ({
-                    userId,
-                    roleId: role.id,
-                })),
-            });
+            const currentRoles = await tx.userRole.findMany({ where: { userId }, select: { roleId: true } });
+            rolesChanged = !sameIds(
+                currentRoles.map((userRole) => userRole.roleId),
+                roles.map((role) => role.id),
+            );
+
+            if (rolesChanged) {
+                await tx.userRole.deleteMany({ where: { userId } });
+                await tx.userRole.createMany({
+                    data: roles.map((role) => ({
+                        userId,
+                        roleId: role.id,
+                    })),
+                });
+            }
         }
+
+        await tx.user.update({
+            where: { id: userId },
+            data: {
+                ...(input.isActive !== undefined ? { isActive: input.isActive } : {}),
+                ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
+                // Roles and permissions are signed into the session JWT. Bumping tokenVersion ends the user's sessions,
+                // so they sign in again and get a token with the new roles, instead of keeping the old ones for 7 days.
+                ...(rolesChanged ? { tokenVersion: { increment: 1 } } : {}),
+            },
+        });
     });
 
     return getUser(userId);

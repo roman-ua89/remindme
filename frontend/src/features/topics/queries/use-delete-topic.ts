@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { deleteTopic } from '@/features/topics/api';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type DeleteTopicVariables = {
@@ -23,7 +22,7 @@ export function useDeleteTopic(categoryId: string) {
             queryClient.invalidateQueries({ queryKey: queryKeys.stats.library });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

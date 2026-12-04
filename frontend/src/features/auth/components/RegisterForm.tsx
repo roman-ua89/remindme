@@ -1,0 +1,82 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Link } from '@tanstack/react-router';
+import { Controller, useForm } from 'react-hook-form';
+
+import { FieldError } from '@/components/shared/FieldError';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { AUTH_LINK_CLASS_NAME } from '@/features/auth/constants';
+import { useRegister } from '@/features/auth/queries/use-register';
+import { registerFormSchema } from '@/features/auth/schemas';
+import type { RegisterFormValues } from '@/features/auth/schemas';
+
+export const RegisterForm = () => {
+    const { mutate: submitRegistration, isPending } = useRegister();
+
+    const form = useForm<RegisterFormValues>({
+        resolver: zodResolver(registerFormSchema),
+        defaultValues: {
+            email: '',
+            password: '',
+            confirmPassword: '',
+        },
+    });
+
+    const { control, handleSubmit } = form;
+
+    const onSubmit = (values: RegisterFormValues) => {
+        submitRegistration({ email: values.email, password: values.password });
+    };
+
+    return (
+        <form className='grid gap-4' noValidate onSubmit={handleSubmit(onSubmit)}>
+            <Controller
+                control={control}
+                name='email'
+                render={({ field, fieldState }) => (
+                    <div className='grid gap-2'>
+                        <Label htmlFor='email'>Email</Label>
+                        <Input id='email' type='email' autoComplete='email' aria-invalid={fieldState.invalid} {...field} />
+                        <FieldError message={fieldState.error?.message} />
+                    </div>
+                )}
+            />
+
+            <Controller
+                control={control}
+                name='password'
+                render={({ field, fieldState }) => (
+                    <div className='grid gap-2'>
+                        <Label htmlFor='password'>Password</Label>
+                        <Input id='password' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
+                        <FieldError message={fieldState.error?.message} />
+                    </div>
+                )}
+            />
+
+            <Controller
+                control={control}
+                name='confirmPassword'
+                render={({ field, fieldState }) => (
+                    <div className='grid gap-2'>
+                        <Label htmlFor='confirmPassword'>Confirm password</Label>
+                        <Input id='confirmPassword' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
+                        <FieldError message={fieldState.error?.message} />
+                    </div>
+                )}
+            />
+
+            <Button type='submit' variant='positive' size='lg' className='mt-1 w-full' disabled={isPending}>
+                {isPending ? 'Creating account…' : 'Create account'}
+            </Button>
+
+            <p className='text-center text-sm text-muted-foreground'>
+                Already have an account?{' '}
+                <Link to='/' search={{ auth: 'login' }} replace preload={false} className={AUTH_LINK_CLASS_NAME}>
+                    Sign in
+                </Link>
+            </p>
+        </form>
+    );
+};

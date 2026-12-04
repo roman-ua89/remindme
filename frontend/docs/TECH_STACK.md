@@ -29,7 +29,7 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 | Code block editor | `@uiw/react-codemirror` | Entity constructor **Code** blocks ([PRODUCT.md §3.4](PRODUCT.md)); MVP languages: JavaScript + TypeScript |
 | Image upload | Custom component (`ImageBlockEditor`) | Entity constructor **Image** blocks — centered file picker + drag-drop; upload via `features/media/` |
 | Dates | date-fns | Format and parse dates for display (entity lists, timestamps, relative times) |
-| Toasts | *Unspecified for now* | Mutation/error feedback — library TBD (likely shadcn toast/sonner when chosen) |
+| Toasts | Sonner (`components/ui/sonner.tsx`) | Mutation feedback. Error toasts go through `toastApiError` (`lib/auth.ts`), which stays silent for a request that failed because the session ended |
 | Lint | ESLint (flat config) | Code quality, React/TS rules |
 | Format | Prettier | Consistent formatting |
 
@@ -145,7 +145,7 @@ Clear boundaries prevent TanStack Query and Zustand from overlapping.
 
 ### Auth token storage
 
-The backend issues a **JWT in an httpOnly cookie** on login. The frontend Axios client uses **`withCredentials: true`** and does not store tokens in `localStorage`. On 401, clear client auth state; the route guard sends the visitor to `/?login=true`.
+The backend issues a **JWT in an httpOnly cookie** on login. The frontend Axios client uses **`withCredentials: true`** and does not store tokens in `localStorage`. On 401, clear client auth state; the route guard sends the visitor to `/?auth=login`.
 
 ### Anti-patterns
 
@@ -191,10 +191,10 @@ Routing is **file-based**: URL structure is defined by the filesystem under `src
 Aligned with product pages from [PRODUCT.md §3.1](PRODUCT.md):
 
 ```
-/auth/login                           → redirects to /?login=true
-/auth/register
-/auth/forgot-password
-/                                    → Home (public landing; login dialog via ?login=true; stats when logged in)
+/auth/login                           → legacy; redirects to /?auth=login
+/auth/reset-password?token=           → Reset password (opened from the reset email)
+/auth/verify-email?token=             → Verify email (opened from the verification email)
+/                                    → Home (public landing; sign-in, create account and forgot password dialog via ?auth=; stats when logged in)
 /categories                          → Categories list
 /categories/$categoryId              → Category detail (topics list)
 /categories/$categoryId/topics/$topicId
@@ -215,9 +215,9 @@ src/routes/
   __root.tsx
   auth/
     route.tsx                                  → auth layout (no app chrome)
-    login.tsx                                  → /auth/login (redirects to /?login=true)
-    register.tsx
-    forgot-password.tsx
+    login.tsx                                  → /auth/login (legacy; redirects to /?auth=login)
+    reset-password.tsx                         → /auth/reset-password?token= (from the reset email)
+    verify-email.tsx                           → /auth/verify-email?token= (from the verification email)
   index.tsx                                    → / (public Home)
   _app/
     route.tsx                                  → pathless app layout (nav, header)
@@ -239,13 +239,13 @@ src/routes/
 - **File-based routing only** — add or rename files under `src/routes/` to add routes; avoid a separate manual route tree
 - **`@tanstack/router-plugin`** in `vite.config.ts`; aliases aligned with `tsconfig` (`@/` → `src/`)
 - **Route loaders** prefetch Query data where it reduces waterfall (e.g. entity with blocks on constructor page)
-- **`beforeLoad` guards** on authenticated routes; redirect unauthenticated users to `/?login=true` (the Home page opens the login dialog)
+- **`beforeLoad` guards** on authenticated routes; redirect unauthenticated users to `/?auth=login` (the Home page opens the sign-in view of the auth dialog)
 - **Search params** for filters (e.g. `?sort=addedAt`) — shareable URLs
 - **Typed route params** — no stringly-typed `useParams()`
 
 ### Layouts
 
-- **Auth layout:** register and forgot password (no app chrome); login is a dialog on Home
+- **Auth layout:** reset password and verify email (no app chrome); sign in, create account and forgot password are one dialog on Home
 - **App layout:** Home, category/topic/entity browsing (shared nav/header)
 
 ---
@@ -330,7 +330,7 @@ const apiClient = axios.create({
 ### Interceptors
 
 - **Request:** rely on httpOnly cookies (no manual Bearer header in v1)
-- **Response:** normalize errors to a typed `ApiError`; on 401 → clear auth state; the route guard opens the login dialog (`/?login=true`)
+- **Response:** normalize errors to a typed `ApiError`; on 401 → clear auth state; the route guard opens the sign-in dialog (`/?auth=login`)
 
 ### Layering
 
@@ -992,7 +992,8 @@ Prisma maps [DATABASE.md](DATABASE.md) tables 1:1:
 |------|----------|
 | **Register** | Hash password with **bcrypt** (cost 12); create user; assign `user` role |
 | **Login** | Verify password; issue JWT (`sub`, roles, permissions); set **httpOnly, Secure (prod), SameSite=Lax** cookie |
-| **Logout** | Clear auth cookie |
+| **Logout** | Clear auth cookie (this browser only) |
+| **Log out everywhere** | Bump `token_version` so every session ends, then clear the cookie |
 | **Me** | Return current user profile and roles |
 | **Forgot / reset password** | Store **hashed** token in `password_reset_tokens`; single-use + expiry on consume |
 
@@ -1008,7 +1009,7 @@ Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `
 
 | Area | Endpoints (sketch) |
 |------|-------------------|
-| **Auth** | `POST /auth/register`, `/login`, `/logout`, `/forgot-password`, `/reset-password`; `GET /auth/me` |
+| **Auth** | Under `/api/v1/auth`: `POST` `/register`, `/login`, `/logout`, `/logout-all`, `/forgot-password`, `/reset-password`, `/verify-email`, `/resend-verification`; `GET` `/me` |
 | **Categories** | `GET /categories`, `POST /categories` (name only), `PATCH/DELETE /categories/:categoryId` |
 | **Topics** | `GET/POST /categories/:categoryId/topics`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId` |
 | **Entities** | `GET/POST /categories/:categoryId/topics/:topicId/entities`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId/entities/:entityId` |
@@ -1104,7 +1105,7 @@ backend/
 - GraphQL, tRPC, or SSR
 - Admin panel UI (backend admin API may exist; page settings and UX not defined — see §16)
 - Revision session tables (Player session state is client-side; counters on `entities` — see [DATABASE.md](DATABASE.md))
-- Email delivery provider (stub forgot-password until wired)
+- Email delivery in production: set `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (verified domain) and `APP_URL`; with `NODE_ENV=production` the backend does not start with any other driver
 - Redis / job queue (add when orphan media cleanup or email needs it)
 
 ---
@@ -1120,7 +1121,7 @@ These are **not** part of the chosen stack. Decide when implementing the relevan
 | Admin panel | Settings, layout, and permissions UX | Deferred — not defined for now |
 | Charts (statistics) | Recharts or TanStack Charts | TBD |
 | Frontend testing | Vitest + React Testing Library | Vitest unit tests for pure utils and contract schemas (step 1.4); no React component tests yet |
-| Email provider | Transactional email for password reset | TBD |
+| Email provider | Transactional email for password reset and email verification | Resend (`backend/src/lib/mailer.ts`; console driver in dev) |
 | Package manager | pnpm or npm workspaces | TBD |
 
 ---
