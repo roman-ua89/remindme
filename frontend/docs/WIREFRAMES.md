@@ -92,7 +92,7 @@ All authenticated pages share the same header inside `PageContainer`.
 | **Logo / app name** | Links to Home (`/`) |
 | **Today's Player time** | Logged in only: a timer ring with today's time in the Player against the 30-minute goal, next to the logo |
 | **Log in** (guests only) | Opens the sign-in dialog on Home (`/?auth=login`); shown instead of the user menu |
-| **User menu** | Log out; Log out everywhere (confirm dialog); profile TBD for v1 |
+| **User menu** | A button with the initial and the email. The menu opens with a header (initial, display name when set, email), then **My categories** (`/categories`), **Account settings** (`/account`, highlighted while there), **Log out**, and **Log out everywhere** (last item, in the stop colour, confirm dialog) |
 
 Auth pages **do not** show this header.
 
@@ -286,6 +286,18 @@ Opened from the link in the verification email. It uses the auth layout (no app 
 | **Already verified** | A link opened again (or opened by a mail scanner first), or of an account verified another way: the same as success, with the toast "Email already verified. Sign in to continue." |
 | **Invalid or expired link** | The error message in red, then **Get a new link** (→ `/?auth=check-email`) and **Sign in** (→ `/?auth=login`) |
 
+### 3.4 Confirm email change — `/auth/confirm-email-change?token=`
+
+Opened from the link sent to the new address. It uses the auth layout and opens whether or not the user is signed in. The page calls the API once, when it opens.
+
+| Element | Behavior |
+|---------|----------|
+| **Token** | Without a token the page says the link is missing its token, and offers the link below |
+| **While it runs** | "Confirming your new email…" |
+| **Success** | "Email address changed. Redirecting…", then `/account` when the browser still has a session, otherwise Home with the sign-in view open (`/?auth=login`). A toast says "Email address changed" |
+| **Invalid, expired or used link** | The error message in red, then **Go to account settings** (→ `/account`) |
+| **Address taken meanwhile** | The error message in red ("Email is already registered"), with the same link |
+
 ---
 
 ## 4. Home — `/`
@@ -453,6 +465,21 @@ Shown when the user has no categories yet.
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## 4b. Account settings — `/account`
+
+Signed-in users only. Opened from **Account settings** in the user menu, which stays highlighted while the page is open. The page has the app header, the breadcrumb `Home` › `Account settings`, the title, and two columns: a section nav on the left and the cards on the right. Inside the **Profile** card, the avatar and the name line show the display name, or the email when no name is set, and **Member since** with the account's creation date.
+
+| Element | Behavior |
+|---------|----------|
+| **Breadcrumb `Home`** | Goes to Home (`/`) |
+| **Section nav** | **Profile** is the only section with a page, shown as current. Password & security, Sessions, Revision, Notifications, Appearance, Your data and Delete account are disabled, each with a "Later" hint |
+| **Display name** | Optional, trimmed, max 100 characters. An empty name saves as no name. **Save profile** (green) is enabled only when the name differs from the saved one and is valid; saving shows "Profile saved" |
+| **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email card below and focuses **New email**; it is hidden while the card is open |
+| **Change email card** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the card. While a request is pending the card stays open, and Cancel does not touch the request |
+| **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the card open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
 
 ---
 
@@ -920,9 +947,11 @@ Used for destructive actions: delete category, delete topic, remove entity. The 
 | Sign in, create account, forgot password, check your email (dialog on Home, §3.1) | `/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email` (legacy `/?login=true` and `/auth/login` map to `?auth=login`) | Dialog on Home |
 | Reset password (§3.2) | `/auth/reset-password?token=` | Auth |
 | Verify email (§3.3) | `/auth/verify-email?token=` | Auth |
+| Confirm email change (§3.4) | `/auth/confirm-email-change?token=` | Auth |
 | Home | `/` | App |
 | Category detail | `/categories/$categoryId` | App |
 | Topic detail | `/categories/$categoryId/topics/$topicId` | App |
+| Account settings (§4b) | `/account` | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId`) | Own top bar, no app header |
 | Entity constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
 | Entity constructor (modal, not built) | — (§7.2) | Dialog |
@@ -973,6 +1002,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-04 | Account settings (`/account`) with the Profile and Change email cards, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
 | 2026-11-23 | Redesign: Home (guest and logged in), list pages on the shared `ListRow`, Constructor and Player match the shipped design; Add topic is a popover; the Player has its own top bar |
 | 2026-08-31 | Code template: **Blured by default** checkbox below the editor (§7.1, §7.5) |
 | 2026-08-18 | Player pack progress bar; batch-complete modal (Next 10 / Home); depleted empty state |

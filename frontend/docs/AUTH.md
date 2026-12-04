@@ -13,10 +13,10 @@ RemindMe uses **JWT stored in an httpOnly cookie** — not localStorage or Autho
 | Piece | Value / behavior |
 |-------|------------------|
 | Cookie name | `remindme_token` |
-| Set by | `POST /api/v1/auth/login` response (`Set-Cookie`) |
+| Set by | `POST /api/v1/auth/login` response (`Set-Cookie`); also `POST /api/v1/auth/confirm-email-change` when the browser is signed in as the user whose email changed |
 | Sent by browser | Automatically on every API request (`withCredentials: true`) |
 | JWT payload | `{ sub, roles, permissions, ver }`; `ver` is the user's token version |
-| Sessions ended | A password reset bumps the token version, so every session issued before it stops working |
+| Sessions ended | A password reset or a confirmed email change bumps the token version, so every session issued before it stops working |
 | Session lifetime | 7 days (cookie `maxAge` + JWT expiry) |
 | JS access to token | **No** — `httpOnly: true` prevents XSS token theft |
 
@@ -98,7 +98,7 @@ flowchart TB
 | `features/auth/queries/use-register.ts` | Mutation: create account (no session), open the check-email view with the address in history state. A `409` toast offers **Send a new link** |
 | `features/auth/queries/use-forgot-password.ts` | Mutation: ask for a reset link |
 | `features/auth/queries/use-reset-password.ts` | Mutation: set the new password; `clearSessionQueries`, open the sign-in view |
-| `features/auth/utils/session-ended.ts` | `handleSessionEnded`: a `401` outside `/auth` makes a signed-in tab a guest and opens sign-in (wired in `main.tsx` through `setSessionEndedHandler` in `lib/api-client.ts`) |
+| `features/auth/utils/session-ended.ts` | `handleSessionEnded`: a `401` outside `/auth`, or from a signed-in profile or email-change request, makes a signed-in tab a guest and opens sign-in (wired in `main.tsx` through `setSessionEndedHandler` in `lib/api-client.ts`) |
 | `features/auth/queries/use-verify-email.ts` | Mutation: verify the token (no session); toast, open the sign-in view (`/?auth=login`) |
 | `features/auth/queries/use-resend-verification.ts` | Mutation: ask for a new verification link by email (guest) |
 | `features/auth/queries/use-current-user.ts`, `current-user-query.ts` | Current-user query; a guest is cached as `null` |
@@ -261,7 +261,7 @@ sequenceDiagram
 
 ## 4a. Other account flows
 
-The other flows follow the same pattern as sign in: a form in the dialog or on a page, a mutation hook in `features/auth/queries/`, and an endpoint under `/api/v1/auth`. Creating an account does **not** sign in, and neither does the verification link: it only verifies, and the user then signs in with their password. A password reset ends every session.
+The other flows follow the same pattern as sign in: a form in the dialog or on a page, a mutation hook in `features/auth/queries/`, and an endpoint under `/api/v1/auth`. Creating an account does **not** sign in, and neither does the verification link: it only verifies, and the user then signs in with their password. A password reset ends every session. A confirmed email change ends every session too, except the browser that opened its link while signed in as that user, which gets a new cookie.
 
 ```mermaid
 flowchart LR
@@ -273,6 +273,9 @@ flowchart LR
     Forgot["Forgot password<br/>(?auth=forgot)"] -->|"POST /forgot-password"| Mail2["Reset email"]
     Mail2 -->|"link"| ResetPage["/auth/reset-password?token="]
     ResetPage -->|"POST /reset-password"| Ended["Every session ends<br/>user signs in again"]
+    Change["Change email<br/>(Account settings)"] -->|"POST /me/email-change"| Mail3["Confirmation email<br/>to the new address"]
+    Mail3 -->|"link"| ConfirmPage["/auth/confirm-email-change?token="]
+    ConfirmPage -->|"POST /confirm-email-change"| Switched["Email switched, other sessions end<br/>old address notified"]
 ```
 
 | Flow | Frontend | API | Result |
@@ -282,6 +285,10 @@ flowchart LR
 | **Reset password** | `ResetPasswordPage` → `useResetPassword` | `POST /reset-password` `{ token, password }` | Claims the link, bumps the user's token version, so every session ends, and marks the unused reset tokens as used. `clearSessionQueries` makes the tab a guest, the message is toasted, and the sign-in view opens (`/?auth=login`). An invalid or used token, a deactivated account, or a link another request claimed first returns `400` and an error toast |
 | **Verify email** | `VerifyEmailPage` → `useVerifyEmail` | `POST /verify-email` `{ token }` → `200` `{ message }`, no cookie | Sent once when the page opens. Sets `emailVerifiedAt` and spends every unused link of the user; it starts no session, so an account already signed in on the browser stays as it is. The hook toasts "Email verified. Sign in to continue." and opens the sign-in view (`/?auth=login`). A link of an account that is already verified (opened twice, or opened by a mail scanner first) answers `200` "Email already verified. Sign in to continue." and goes the same way. An unknown link, or an expired one of an unverified account, returns `400`; the page shows the message in red with **Get a new link** and **Sign in** |
 | **Resend verification** | `CheckEmailView` → `useResendVerification` | `POST /resend-verification` `{ email }` (guest) | Same answer for every email; the server's message is toasted. Only an unverified account gets a new link. The view opens after registering, from **Send a new link** under the sign-in form, from the `409` toast on **Create account**, and from **Get a new link** on a failed verify page |
+| **Update profile** | `ProfileCard` → `useUpdateProfile` (on `/account`) | `PATCH /me` `{ displayName }` → `200` `User` | Saves the display name; an empty one is saved as no name. The returned user replaces the cached current user, so the header and the page update at once, and the toast says "Profile saved". **Save profile** is enabled only while the name differs from the saved one and is valid |
+| **Request email change** | `ChangeEmailCard` → `useRequestEmailChange` (**Change** on `/account`) | `POST /me/email-change` `{ newEmail, currentPassword }` → `200` `{ message }` | The password is checked first: a wrong one answers `422`, shown under **Current password** with no toast. The current address answers `409` `auth.email_unchanged`, a registered one `409` `auth.email_already_registered`. Otherwise a link goes to the new address and the current user is invalidated, so the pending banner appears. The email does not change yet. `429` after 5 requests or resends per hour per account |
+| **Resend or cancel a pending change** | `PendingEmailChangeBanner` → `useResendEmailChange`, `useCancelEmailChange` | `POST /me/email-change/resend` → `200` `{ message }`; `DELETE /me/email-change` → `200` `{ message }` | **Resend** mails a new link to the pending address and stops the old one; `404` when nothing is pending. **Cancel** stops the link. Its success invalidates the current user, so the banner goes away |
+| **Confirm email change** | `ConfirmEmailChangePage` → `useConfirmEmailChange`, at `/auth/confirm-email-change?token=` | `POST /confirm-email-change` `{ token }` → `200` `{ message }` | Called once per mount (a ref guards the effect). The hook toasts "Email address changed", refetches `/me`, and replaces the page with `/account` when the browser still has a session (the route re-issues the cookie for the same user), otherwise with `/?auth=login`. A browser signed in as another user keeps that session and also goes to `/account`. An invalid, expired or used link returns `400`, and an address taken in the meantime `409`; the page shows the message in red with **Go to account settings** and no toast |
 
 The reset and verify pages open whether or not the user is signed in (§5).
 
@@ -295,7 +302,7 @@ Once the cookie is set, the app treats the user as authenticated without storing
 flowchart TD
     Start([User navigates to any URL]) --> RootLoad["__root beforeLoad"]
     RootLoad --> FetchMe["fetchQuery GET /auth/me<br/>a 401 is cached as null"]
-    FetchMe --> PublicCheck{"Public page?<br/>/, /auth/reset-password,<br/>/auth/verify-email"}
+    FetchMe --> PublicCheck{"Public page?<br/>/, /auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
 
     PublicCheck -->|Yes| ShowPage([Render page])
     PublicCheck -->|No| AuthedCheck{Signed in?}
@@ -318,7 +325,7 @@ flowchart TD
 | Global | `routes/__root.tsx` | Fetches the current user. Public pages open for everyone. Signed-in users on other `/auth/*` pages go to `/`; guests on any other page go to `/?auth=login&redirect=<that page>` |
 | App shell | `routes/_app/route.tsx` | Ensures a signed-in user before any child route (`/categories`, `/player`, etc.); guests go to `/?auth=login&redirect=<that page>` |
 | API | `middleware/auth.ts` | Protected backend routes read cookie, verify JWT, set `req.user` |
-| Open tab | `lib/api-client.ts` → `features/auth/utils/session-ended.ts` | A `401` from any request outside `/auth` means the session ended elsewhere: the tab becomes a guest and the sign-in view opens with `redirect` set to the current page |
+| Open tab | `lib/api-client.ts` → `features/auth/utils/session-ended.ts` | A `401` from any request outside `/auth`, or from a signed-in profile or email-change request, means the session ended elsewhere: the tab becomes a guest and the sign-in view opens with `redirect` set to the current page |
 
 **Guests are cached as `null`.** `GET /auth/me` answers 401 to a guest. `getCurrentUser` turns that into `null`, and the current-user query caches it. Guests are therefore not refetched on every navigation, and components read "no user" without an error state. Keep it that way: an errored query with no data refetches on every hover preload, which unmounts the sign-in dialog in a loop.
 
@@ -326,7 +333,7 @@ flowchart TD
 
 **Logout, log out everywhere and password reset.** Logout (`use-logout.ts`) ends only this browser's session: the cookie is cleared, but a copy of the JWT would stay valid until it expires. It sets the current-user query to `null`, so mounted components (header, Home stats) re-render as a guest without a refetch, then navigates to `/`. **Log out everywhere** (user menu, confirmed in an `AlertDialog`; `use-logout-everywhere.ts`) calls `/logout-all`, which bumps `token_version`, so every session on every device ends; this tab then does the same guest update. A password reset also ends every session and does the same guest update (`use-reset-password.ts`). All three, and login, call `clearSessionQueries`, which also drops the stats and activity caches: their keys don't include the user id, so the next account in the tab would otherwise see them.
 
-**A session that ends elsewhere.** After **Log out everywhere** or a reset on another device, an expired cookie, or a role change by an admin, this tab still caches the user. Its next API call answers `401`. The `apiClient` interceptor reports that to `handleSessionEnded` (set in `main.tsx`), unless the request was under `/auth`, where `401` is a normal answer (`/auth/me` for a guest, a wrong password). If the tab still has a user, it runs `clearSessionQueries`, toasts "Your session has ended. Sign in again." and opens `/?auth=login&redirect=<current page>`; signing in brings the user back there. Later `401`s of the same burst find a guest and do nothing. The interceptor also sets `sessionEnded` on the rejected `ApiClientError`, and `toastApiError`, which every mutation uses for its error toast, skips such errors, so a failed save doesn't add "Invalid or expired session" next to "Your session has ended".
+**A session that ends elsewhere.** After **Log out everywhere**, a reset or a confirmed email change on another device, an expired cookie, or a role change by an admin, this tab still caches the user. Its next API call answers `401`. The `apiClient` interceptor reports that to `handleSessionEnded` (set in `main.tsx`), unless the request was under `/auth`, where `401` is a normal answer (`/auth/me` for a guest, a wrong password). The signed-in requests under `/auth` are the exception: `PATCH /auth/me` and `/auth/me/email-change*` report it too, since a `401` from them means the session ended. If the tab still has a user, it runs `clearSessionQueries`, toasts "Your session has ended. Sign in again." and opens `/?auth=login&redirect=<current page>`; signing in brings the user back there. Later `401`s of the same burst find a guest and do nothing. The interceptor also sets `sessionEnded` on the rejected `ApiClientError`, and `toastApiError`, which every mutation uses for its error toast, skips such errors, so a failed save doesn't add "Invalid or expired session" next to "Your session has ended".
 
 **`redirect` is a same-site path only.** `getSafeRedirect` (`lib/auth.ts`) accepts a value with one leading `/` and no `//`, backslash or whitespace. Anything else is dropped, both when the search param is read and again in `useLogin`, because `navigate({ href })` with a full URL would load another site.
 
@@ -350,6 +357,8 @@ export const userSchema = z.object({
   email: z.string().email(),
   displayName: z.string().nullable(),
   emailVerified: z.boolean(),
+  createdAt: z.string(),
+  pendingEmail: z.string().nullable(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
 })
@@ -357,7 +366,7 @@ export const userSchema = z.object({
 
 Register and reset take their password from `newPasswordSchema`: 6–20 characters (`PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`) and at most 72 bytes in UTF-8, since bcrypt ignores anything after byte 72. Login keeps 1–64 so passwords set under the old 8–64 rule still sign in.
 
-The same file also exports `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema` (`token`, `password`), `verifyEmailSchema` (`token`), `resendVerificationSchema` (`email`) and `authMessageSchema` (`{ message }`), which the password and verification endpoints answer with.
+The same file also exports `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema` (`token`, `password`), `verifyEmailSchema` (`token`), `resendVerificationSchema` (`email`), `updateProfileSchema` (`displayName`), `requestEmailChangeSchema` (`newEmail`, `currentPassword`), `confirmEmailChangeSchema` (`token`) and `authMessageSchema` (`{ message }`), which the password, verification and email-change endpoints answer with.
 
 - **Backend** uses these schemas in the validate middleware.
 - **Frontend** form schemas in `features/auth/schemas.ts` re-export the login and forgot-password schemas, and extend the register and reset ones with `confirmPassword` (the password rule itself is the contract's, not redefined in the form). That field is removed before the request, so the API payloads keep the contract shape.
@@ -391,7 +400,7 @@ flowchart LR
 | Wrong credentials | 401 | Toast: "Invalid email or password" |
 | Validation error (malformed body) | 422 | Toast with validation message |
 | Expired / tampered session on `/auth/me` | 401 | Silent redirect to `/?auth=login` (route guard) |
-| Session ended while the tab was open (any request outside `/auth`) | 401 | Toast "Your session has ended. Sign in again."; the sign-in view opens, and sign-in returns to the page |
+| Session ended while the tab was open (any request outside `/auth`, or a signed-in profile or email-change request) | 401 | Toast "Your session has ended. Sign in again."; the sign-in view opens, and sign-in returns to the page |
 | Reset or verification link invalid, used or expired | 400 | Reset: error toast. Verify page: the message in red. A verification link of an already verified account is not an error: `200` "Email already verified" |
 | Too many attempts (login, create account, forgot password, resend) | 429 | Toast: "Too many attempts. Please try again later." |
 | Network / server error | 5xx | Toast: generic error message |
@@ -402,21 +411,26 @@ Login intentionally uses the **same error message** for unknown email and wrong 
 
 ## 8. API reference
 
-All paths are under `/api/v1/auth`. Request and response bodies are JSON. `Set-Cookie` comes back from login, logout and logout-all (not from register or verify-email).
+All paths are under `/api/v1/auth`. Request and response bodies are JSON. `Set-Cookie` comes back from login, logout, logout-all and confirm-email-change (the last one only for a browser signed in as that user), but not from register or verify-email.
 
 | Method | Path | Auth | Request | Response |
 |--------|------|------|---------|----------|
 | `POST` | `/register` | None | `{ email, password, displayName? }` | `201` `{ message }`, no cookie. Sends the verification email after the response. `409` for a taken email |
 | `POST` | `/login` | None | `{ email, password }` | `200` + `Set-Cookie: remindme_token` + `User`. `401` for an unverified email, same as a wrong password |
-| `GET` | `/me` | Cookie | — | `200` `User`, or `401` for a guest |
+| `GET` | `/me` | Cookie | — | `200` `User` (with `createdAt` and `pendingEmail`), or `401` for a guest |
 | `POST` | `/logout` | None | — | `200` `{ message }` + clears the cookie |
 | `POST` | `/logout-all` | Cookie | — | `200` `{ message }` + clears the cookie. Ends every session on every device (`token_version` + 1) |
 | `POST` | `/forgot-password` | None | `{ email }` | `200` `{ message }`. Emails a reset link when an active account exists |
 | `POST` | `/reset-password` | None | `{ token, password }` | `200` `{ message }`. Ends every session and verifies the email. `400` for an invalid, used or expired token, or a deactivated account |
 | `POST` | `/verify-email` | None | `{ token }` | `200` `{ message }`, no cookie: "Email verified", or "Email already verified" for an account that is. `400` for an unknown token, or an expired one of an unverified account |
 | `POST` | `/resend-verification` | None | `{ email }` | `200` `{ message }`, the same for every email |
+| `PATCH` | `/me` | Cookie | `{ displayName }`: trimmed, max 100 characters; an empty value clears it | `200` `User`. `422` for a name over 100 characters |
+| `POST` | `/me/email-change` | Cookie | `{ newEmail, currentPassword }` | `200` `{ message }`, and a link to the new address. `422` for a wrong password (field `currentPassword`). `409` for the current address or one already registered. `429` (5 per hour per account, shared with the resend) |
+| `POST` | `/me/email-change/resend` | Cookie | — | `200` `{ message }`. Sends a new link to the pending address and stops the old one. `404` when nothing is pending. `429` |
+| `DELETE` | `/me/email-change` | Cookie | — | `200` `{ message }`. Stops the pending link; also `200` when nothing is pending |
+| `POST` | `/confirm-email-change` | Optional cookie | `{ token }` | `200` `{ message }`. Switches the email, marks it verified and ends every other session. A browser signed in as that user gets a new cookie. Also notifies the old address. `400` for an unknown, used or expired link. `409` when the address was taken meanwhile |
 
-`/register`, `/login`, `/forgot-password` and `/resend-verification` are rate-limited and answer `429` with a `Retry-After` header when a limit is hit. The limits are listed in `docs/auth-guide.md`.
+`/register`, `/login`, `/forgot-password`, `/resend-verification` and the email-change requests (`/me/email-change` and its resend, which share one budget per account) are rate-limited and answer `429` with a `Retry-After` header when a limit is hit. The limits are listed in `docs/auth-guide.md`.
 
 **Example login request** (browser sends automatically via axios):
 
@@ -436,7 +450,7 @@ HTTP/1.1 200 OK
 Set-Cookie: remindme_token=eyJ...; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800
 Content-Type: application/json
 
-{"id":"...","email":"user@example.com","displayName":null,"emailVerified":true,"roles":["user"],"permissions":[...]}
+{"id":"...","email":"user@example.com","displayName":null,"emailVerified":true,"createdAt":"2026-12-04T10:00:00.000Z","pendingEmail":null,"roles":["user"],"permissions":[...]}
 ```
 
 ---

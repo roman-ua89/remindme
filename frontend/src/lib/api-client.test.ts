@@ -43,6 +43,22 @@ describe('apiClient 401 handling', () => {
         expect(onSessionEnded).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ['PATCH', '/auth/me'],
+        ['POST', '/auth/me/email-change'],
+        ['POST', '/auth/me/email-change/resend'],
+        ['DELETE', '/auth/me/email-change'],
+    ])('reports a 401 from the signed-in %s %s, because the session ended', async (method, url) => {
+        const onSessionEnded = vi.fn();
+        setSessionEndedHandler(onSessionEnded);
+
+        await expect(apiClient.request({ method, url, adapter: answerWith(401) })).rejects.toMatchObject({
+            statusCode: 401,
+            sessionEnded: true,
+        });
+        expect(onSessionEnded).toHaveBeenCalledOnce();
+    });
+
     it('ignores other errors', async () => {
         const onSessionEnded = vi.fn();
         setSessionEndedHandler(onSessionEnded);

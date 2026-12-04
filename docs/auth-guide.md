@@ -10,7 +10,7 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 - **Every protected request** checks the JWT, then loads the user's `is_active` and `token_version`. It fails with `401` if the user is gone, inactive, or `ver` ≠ `token_version`.
 - **Roles and permissions** are read from the JWT, not the database. So when an admin changes a user's roles (`PATCH /users/:id`), `token_version` goes up: the user's sessions end, and the next sign-in signs the new roles into the token. Saving the same roles again changes nothing.
 - **Passwords:** bcrypt, cost 12.
-- **Email tokens** (reset, verify): 32 random bytes as 64 hex chars, sent only in the email. The DB stores their SHA-256. Single use. About 1 in 100 new tokens also deletes every expired token of both kinds, used or not.
+- **Email tokens** (reset, verify, email change): 32 random bytes as 64 hex chars, sent only in the email. The DB stores their SHA-256. Single use. About 1 in 100 new reset, verification or email-change tokens also deletes every expired token of all three kinds, used or not. Email-change links are valid 24 hours.
 - **Verification is required:** registering does not sign you in. The link in the verification email only verifies the address; it never starts a session. After that the user signs in with email and password. Until the link is opened, sign-in answers "Invalid email or password", the same as a wrong password.
 - **Only login starts a session.** Neither registering, nor opening the verification link, nor a password reset sets the cookie.
 
@@ -18,6 +18,7 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 |---|---|
 | `backend/src/modules/auth/auth.service.ts` | All auth logic |
 | `backend/src/modules/auth/auth.routes.ts` | Endpoints, cookie |
+| `backend/src/modules/auth/account.service.ts` | Display name and change email (`/auth/me`, `/auth/confirm-email-change`) |
 | `backend/src/modules/auth/auth.rate-limits.ts` | Rate limits per endpoint |
 | `backend/src/lib/rate-limit.ts` | Limiter factory, Postgres counter store |
 | `backend/src/lib/background.ts` | Work after the response (registration, forgot-password and resend emails) |
@@ -25,6 +26,7 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 | `backend/src/lib/mailer.ts`, `modules/auth/emails/` | Mail drivers, email templates |
 | `packages/contracts/src/auth.ts` | Request/response schemas |
 | `frontend/src/features/auth/` | Dialog, forms, pages, hooks; `utils/session-ended.ts` |
+| `frontend/src/features/account/` | Account settings page, profile and change email cards, confirm-email-change page |
 | `frontend/src/lib/auth.ts` | Route guard rules, `getSafeRedirect` |
 | `frontend/src/lib/api-client.ts` | Reports a `401` outside `/auth` as an ended session |
 
@@ -35,7 +37,8 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 | `/?auth=login` / `register` / `forgot` / `check-email` | Home with the auth dialog on that view (one dialog, switching views) |
 | `/auth/verify-email?token=…` | Verifies on open; on success goes to Home with the sign-in view open. Open to everyone |
 | `/auth/reset-password?token=…` | New-password form. Open to everyone |
-| Any app page (`/categories`, `/player`, …) | Guests are redirected to `/?auth=login&redirect=<that page>`; signing in opens that page |
+| `/auth/confirm-email-change?token=…` | Confirms a new email on open. On success goes to `/account` while the browser still has a session, otherwise to `/?auth=login`. Open to everyone |
+| Any app page (`/categories`, `/player`, `/account`, …) | Guests are redirected to `/?auth=login&redirect=<that page>`; signing in opens that page |
 
 `/auth/login` and `/?login=true` are old links that open the sign-in view.
 
@@ -126,6 +129,21 @@ The reply comes before the email is even looked up, so neither its body nor its 
 
 A reset also verifies an unverified email: opening the reset link proves the user reads that inbox. So an account whose verification link was lost can always be recovered through **Forgot password**.
 
+### Profile
+
+- `PATCH /auth/me` with `{ displayName }`, signed in. The name is trimmed and capped at 100 characters; an empty name is saved as no name. The response is the refreshed user, which replaces the cached one, so the header updates at once.
+- **Save profile** stays disabled until the name differs from the saved one and is valid.
+- The email, password and other sessions are not affected.
+
+### Change email
+
+- **Request:** `POST /auth/me/email-change` with the new address and the current password. The password is checked first; a wrong one is a `422` shown under the field. The address must differ from the current one and must not be registered (`409` for either). A confirmation link then goes to the **new** address. The account keeps its current email until that link is opened.
+- **One pending request at a time.** A new request, or **Resend** (`POST /auth/me/email-change/resend`, a fresh link to the same address), spends the older links, so only the newest one works. Resend answers `404` when nothing is pending. **Cancel** (`DELETE /auth/me/email-change`) spends every unused link and answers `200` even when nothing is pending.
+- **The pending address** comes back as `pendingEmail` on `GET /auth/me`, so the banner survives a reload. It is the newest unused link that has not expired.
+- **Opening the link** (`POST /auth/confirm-email-change`, public) switches the email to the new address, marks it verified, bumps `token_version` (every session on every device ends) and emails a security notice to the **old** address. The link works once. An unknown, used or expired link, or one of a deactivated account, gets `400`. If another account has taken the address in the meantime, the change is rolled back (the link stays unused) and the answer is `409`.
+- **The browser that opened the link** keeps its session only when it is signed in as the same user: the route then sets a new cookie with the new `token_version`. A browser signed in as someone else is not affected. Every other session of the user has ended and has to sign in with the new address.
+- **Limit:** requests and resends share 5 per hour per account, and every attempt counts, including one with a wrong password (§5).
+
 ### Accounts from before verification
 
 Migration `20261204100000_verify_existing_users` marks every account that had no `email_verified_at` as verified. Those accounts were created before verification existed and never got a link; without it their owners could no longer sign in.
@@ -160,6 +178,11 @@ Base `/api/v1/auth`. Errors are `{ message, messageKey, code, errors? }`; unexpe
 | `POST /reset-password` | `200`, email verified too | `400` unknown, used or expired reset token, a deactivated account, or a link another request claimed first · `422` |
 | `POST /verify-email` | `200` `{ message }`, **no cookie**: "Email verified", or "Email already verified" when the account is | `400` unknown token, a deactivated account, or a used or expired token of an unverified account · `422` |
 | `POST /resend-verification` | `200` (always the same) | `422` · `429` |
+| `PATCH /me` | `200` user | `401` · `422` (a name over 100 characters) |
+| `POST /me/email-change` | `200` `{ message }`; the link goes to the new address | `401` · `409` the current address (`auth.email_unchanged`) or one already registered · `422` wrong password (field `currentPassword`) or invalid address · `429` |
+| `POST /me/email-change/resend` | `200` `{ message }` | `401` · `404` nothing pending · `429` |
+| `DELETE /me/email-change` | `200` `{ message }`, also when nothing is pending | `401` |
+| `POST /confirm-email-change` | `200` `{ message }`; every other session of the user ends; the same browser keeps its session when it is signed in as that user | `400` unknown, used or expired link, or a deactivated account · `409` the address was taken meanwhile · `422` |
 
 ### Rate limits
 
@@ -174,6 +197,7 @@ Going over a limit returns `429 TOO_MANY_REQUESTS` "Too many attempts. Please tr
 | | 10 per hour | IP |
 | `POST /resend-verification` | 5 per hour | email |
 | | 10 per hour | IP |
+| `POST /me/email-change` and `/me/email-change/resend` | 5 per hour, both together | signed-in user |
 
 - **Login counts failed attempts only.** A correct password doesn't use one up. There is no per-email-only limit, so a stranger can't lock the owner out from another IP. A sign-in attempt on an unverified account counts as failed.
 - **Verify-email has no limit:** its tokens are 256-bit random values, so they can't be guessed.
@@ -183,12 +207,14 @@ Going over a limit returns `429 TOO_MANY_REQUESTS` "Too many attempts. Please tr
 
 ## 6. Emails
 
-Two templates in `backend/src/modules/auth/emails/`, sharing `layout.ts`:
+Four templates in `backend/src/modules/auth/emails/`, sharing `layout.ts`:
 
 | Email | Link | Expires |
 |---|---|---|
 | Verify your email for RemindMe | `APP_URL/auth/verify-email?token=…` (verifies only; the user signs in next) | 24 hours |
 | Reset your RemindMe password | `APP_URL/auth/reset-password?token=…` | 1 hour |
+| Confirm your new RemindMe email address (sent to the new address) | `APP_URL/auth/confirm-email-change?token=…` | 24 hours |
+| Your RemindMe email address was changed (sent to the old address) | `APP_URL/?auth=login` (a sign-in button, no action token) | not applicable |
 
 `MAIL_DRIVER` picks how mail is sent:
 
@@ -231,7 +257,7 @@ Run the migration immediately before the new code goes live.
 - **No per-account limit across IPs.** Each IP gets 5 failed logins per 15 min for each account, so a botnet can keep guessing one account. There is no CAPTCHA, lockout or alert. Accepted, so that a stranger can't lock the owner out.
 - **Weak passwords are accepted.** The rule is 6–20 characters, nothing checks for common or leaked passwords, and generated passwords longer than 20 characters are refused.
 - **Old long passwords keep bcrypt's cut-off.** Passwords set under the old 8–64 rule still sign in. If one is longer than 72 bytes (for example more than 36 Cyrillic letters), everything after byte 72 is still ignored, until its owner resets it under the 6–20 rule.
-- **No account settings for a signed-in user.** There is no change password (only reset by email), change email, delete account, or list of active sessions.
+- **Account settings are partial.** The display name and change email are on `/account`. There is no change password (only reset by email), delete account, or list of active sessions.
 - **No security emails.** Nothing is sent after a password reset, **Log out everywhere**, or a sign-in from a new device, so the owner can't spot someone else's action.
 - **Logout keeps the JWT valid** until it expires (7 days). Deliberate, see §3.
 - **Thin test coverage.** The backend auth tests use a mocked Prisma, so neither the race handling in the database (the verify-email and reset-password claims, the `P2002` catch on register) nor the routes (cookie set and cleared, no cookie from verify-email, limiter order, `429` shape) are tested. The frontend auth pages have no tests, since vitest has no DOM here (`known-issues.md`); the redirect check, the `401` handler and the session-ended cache clearing are tested without one.

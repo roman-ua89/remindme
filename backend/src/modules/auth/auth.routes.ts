@@ -1,21 +1,25 @@
 import { Router } from 'express';
 
 import {
+    confirmEmailChangeSchema,
     forgotPasswordSchema,
     loginSchema,
     registerSchema,
+    requestEmailChangeSchema,
     resendVerificationSchema,
     resetPasswordSchema,
+    updateProfileSchema,
     verifyEmailSchema,
 } from '@remindme/contracts/auth';
 import { MessageKey, messages } from '@remindme/contracts/messages';
 
-import { auth } from '../../middleware/auth.js';
+import { auth, optionalAuth } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
-import { AUTH_COOKIE_NAME } from '../../lib/jwt.js';
+import { AUTH_COOKIE_NAME, signToken } from '../../lib/jwt.js';
 import { env } from '../../config/env.js';
 import { SESSION_MAX_AGE_MS } from '../../config/session.js';
 import {
+    emailChangeUserLimiter,
     forgotPasswordEmailLimiter,
     forgotPasswordIpLimiter,
     loginAccountLimiter,
@@ -24,6 +28,7 @@ import {
     resendVerificationEmailLimiter,
     resendVerificationIpLimiter,
 } from './auth.rate-limits.js';
+import * as accountService from './account.service.js';
 import * as authService from './auth.service.js';
 
 const router = Router();
@@ -83,6 +88,49 @@ router.get('/me', auth, async (req, res, next) => {
     }
 });
 
+router.patch('/me', auth, validate({ body: updateProfileSchema }), async (req, res, next) => {
+    try {
+        const user = await accountService.updateProfile(req.user!.id, req.body);
+        res.json(user);
+    } catch (error) {
+        next(error);
+    }
+});
+
+// Requests and resends share one per-account limit, so a request can't be replayed to send more mail.
+router.post(
+    '/me/email-change',
+    auth,
+    emailChangeUserLimiter,
+    validate({ body: requestEmailChangeSchema }),
+    async (req, res, next) => {
+        try {
+            const result = await accountService.requestEmailChange(req.user!.id, req.body);
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    },
+);
+
+router.post('/me/email-change/resend', auth, emailChangeUserLimiter, async (req, res, next) => {
+    try {
+        const result = await accountService.resendEmailChange(req.user!.id);
+        res.json(result);
+    } catch (error) {
+        next(error);
+    }
+});
+
+router.delete('/me/email-change', auth, async (req, res, next) => {
+    try {
+        const result = await accountService.cancelEmailChange(req.user!.id);
+        res.json(result);
+    } catch (error) {
+        next(error);
+    }
+});
+
 router.post(
     '/forgot-password',
     forgotPasswordIpLimiter,
@@ -116,6 +164,32 @@ router.post('/verify-email', validate({ body: verifyEmailSchema }), async (req, 
         next(error);
     }
 });
+
+// Opened from the new address. A browser already signed in as this user keeps its session: the change bumped
+// tokenVersion, so its old cookie is stale, and the new cookie replaces it. Any other browser gets no cookie.
+router.post(
+    '/confirm-email-change',
+    optionalAuth,
+    validate({ body: confirmEmailChangeSchema }),
+    async (req, res, next) => {
+        try {
+            const { userId, tokenVersion, ...result } = await accountService.confirmEmailChange(req.body);
+            if (req.user?.id === userId) {
+                const user = await authService.getCurrentUser(userId);
+                const token = signToken({
+                    sub: user.id,
+                    roles: user.roles,
+                    permissions: user.permissions,
+                    ver: tokenVersion,
+                });
+                res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
+            }
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    },
+);
 
 // For guests: an unverified account cannot sign in, so the check-email view asks by email.
 router.post(

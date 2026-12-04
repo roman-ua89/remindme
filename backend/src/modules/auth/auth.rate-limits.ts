@@ -1,7 +1,14 @@
+import type { Request } from 'express';
+
 import { bodyEmailKey, clientIpKey, createRateLimiter } from '../../lib/rate-limit.js';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+
+/** The signed-in user's id, so a limit follows the account rather than the address. Falls back to the IP if `auth` did not run. */
+export function userKey(req: Request) {
+    return req.user?.id ?? clientIpKey(req);
+}
 
 /*
  * Login counts failed attempts only, so a correct password never uses one up.
@@ -63,4 +70,15 @@ export const resendVerificationEmailLimiter = createRateLimiter({
     windowMs: HOUR,
     limit: 5,
     keyGenerator: (req) => bodyEmailKey(req) || clientIpKey(req),
+});
+
+/*
+ * Email-change requests and resends each send a mail, so they share one budget per account: 5 an hour across both,
+ * whatever the IP. Mounted after `auth`, so the key is the signed-in user.
+ */
+export const emailChangeUserLimiter = createRateLimiter({
+    name: 'email-change-user',
+    windowMs: HOUR,
+    limit: 5,
+    keyGenerator: (req) => userKey(req),
 });

@@ -70,9 +70,18 @@ export function setSessionEndedHandler(handler: () => void) {
     onSessionEnded = handler;
 }
 
-/** `/auth` answers 401 as part of its normal flow: `/auth/me` for a guest, a wrong password on login. */
+/**
+ * `/auth` answers 401 as part of its normal flow: `/auth/me` for a guest, a wrong password on login. The signed-in
+ * requests under `/auth` are the exception: a 401 from them means the session ended, as it does on any page request.
+ */
 function isAuthRequest(error: unknown): boolean {
-    return axios.isAxiosError(error) && (error.config?.url ?? '').startsWith('/auth/');
+    if (!axios.isAxiosError(error)) return false;
+
+    const url = error.config?.url ?? '';
+    if (!url.startsWith('/auth/')) return false;
+
+    const isSignedInRequest = (error.config?.method === 'patch' && url === '/auth/me') || url.startsWith('/auth/me/email-change');
+    return !isSignedInRequest;
 }
 
 apiClient.interceptors.response.use(

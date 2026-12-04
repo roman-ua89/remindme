@@ -55,11 +55,33 @@ export const resendVerificationSchema = z.object({
   email: emailSchema,
 })
 
+/** An empty display name is stored as null, so "no name" has one representation. */
+export const updateProfileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .max(100, 'Display name must be 100 characters or less')
+    .transform((value) => value || null),
+})
+
+export const requestEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+})
+
+export const confirmEmailChangeSchema = z.object({
+  token: z.string().min(1),
+})
+
 export const userSchema = z.object({
   id: z.string().uuid(),
   email: z.string().email(),
   displayName: z.string().nullable(),
   emailVerified: z.boolean(),
+  /** When the account was created, as an ISO 8601 string. */
+  createdAt: z.string(),
+  /** The address that a pending email change will switch to, or null when no change is waiting for its link. */
+  pendingEmail: z.string().nullable(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
 })
@@ -74,5 +96,8 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>
+export type ConfirmEmailChangeInput = z.infer<typeof confirmEmailChangeSchema>
 export type User = z.infer<typeof userSchema>
 export type AuthMessage = z.infer<typeof authMessageSchema>

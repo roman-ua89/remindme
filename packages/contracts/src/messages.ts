@@ -15,6 +15,12 @@ export const MessageKey = {
   AUTH_EMAIL_ALREADY_VERIFIED: 'auth.email_already_verified',
   AUTH_VERIFICATION_EMAIL_SENT: 'auth.verification_email_sent',
   AUTH_TOO_MANY_ATTEMPTS: 'auth.too_many_attempts',
+  AUTH_INVALID_CURRENT_PASSWORD: 'auth.invalid_current_password',
+  AUTH_EMAIL_UNCHANGED: 'auth.email_unchanged',
+  AUTH_EMAIL_CHANGE_SENT: 'auth.email_change_sent',
+  AUTH_EMAIL_CHANGE_CANCELLED: 'auth.email_change_cancelled',
+  AUTH_EMAIL_CHANGED: 'auth.email_changed',
+  AUTH_INVALID_EMAIL_CHANGE_TOKEN: 'auth.invalid_email_change_token',
 } as const
 
 export type MessageKeyValue = (typeof MessageKey)[keyof typeof MessageKey]
@@ -43,4 +49,10 @@ export const messages = {
     'If the email is waiting for verification, a new link has been sent',
   [MessageKey.AUTH_TOO_MANY_ATTEMPTS]:
     'Too many attempts. Please try again later.',
+  [MessageKey.AUTH_INVALID_CURRENT_PASSWORD]: 'Current password is incorrect',
+  [MessageKey.AUTH_EMAIL_UNCHANGED]: 'That is already your email address',
+  [MessageKey.AUTH_EMAIL_CHANGE_SENT]: 'Confirmation link sent to the new email address',
+  [MessageKey.AUTH_EMAIL_CHANGE_CANCELLED]: 'Email change cancelled',
+  [MessageKey.AUTH_EMAIL_CHANGED]: 'Email address changed',
+  [MessageKey.AUTH_INVALID_EMAIL_CHANGE_TOKEN]: 'Invalid or expired email change link',
 } satisfies Record<MessageKeyValue, string>

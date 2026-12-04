@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
     createVerificationToken: vi.fn(),
     updateManyVerificationTokens: vi.fn(),
     deleteManyVerificationTokens: vi.fn(),
+    deleteManyChangeTokens: vi.fn(),
     sendMail: vi.fn(),
     /** Tasks given to runInBackground; a test runs them when it wants to. */
     backgroundTasks: [] as Array<() => Promise<void>>,
@@ -57,6 +58,7 @@ vi.mock('../../lib/prisma.js', () => {
             updateMany: mocks.updateManyVerificationTokens,
             deleteMany: mocks.deleteManyVerificationTokens,
         },
+        emailChangeToken: { deleteMany: mocks.deleteManyChangeTokens },
         // An array runs its queries; a callback gets the client itself as `tx`.
         $transaction: (arg: unknown): Promise<unknown> =>
             typeof arg === 'function' ? arg(client) : Promise.all(arg as Array<Promise<unknown>>),
@@ -83,7 +85,9 @@ const KNOWN_USER = {
     isActive: true,
     tokenVersion: 3,
     emailVerifiedAt: new Date('2026-11-01T00:00:00Z'),
+    createdAt: new Date('2026-10-01T00:00:00Z'),
     userRoles: [],
+    emailChangeTokens: [],
 };
 
 const UNVERIFIED_USER = { ...KNOWN_USER, emailVerifiedAt: null };
@@ -451,7 +455,7 @@ describe('forgotPassword', () => {
 });
 
 describe('expired token cleanup', () => {
-    it('deletes expired tokens of both kinds on 1 in 100 new tokens', async () => {
+    it('deletes expired tokens of all three kinds on 1 in 100 new tokens', async () => {
         vi.spyOn(Math, 'random').mockReturnValue(0.001);
         mocks.findUser.mockResolvedValue(KNOWN_USER);
 
@@ -461,6 +465,7 @@ describe('expired token cleanup', () => {
         const expired = { where: { expiresAt: { lt: expect.any(Date) } } };
         expect(mocks.deleteManyVerificationTokens).toHaveBeenCalledWith(expired);
         expect(mocks.deleteManyResetTokens).toHaveBeenCalledWith(expired);
+        expect(mocks.deleteManyChangeTokens).toHaveBeenCalledWith(expired);
         expect(mocks.sendMail).toHaveBeenCalled();
     });
 
@@ -472,6 +477,7 @@ describe('expired token cleanup', () => {
 
         expect(mocks.deleteManyVerificationTokens).not.toHaveBeenCalled();
         expect(mocks.deleteManyResetTokens).not.toHaveBeenCalled();
+        expect(mocks.deleteManyChangeTokens).not.toHaveBeenCalled();
     });
 
     it('still sends the email when the cleanup fails', async () => {

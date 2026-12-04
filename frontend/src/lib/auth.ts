@@ -38,7 +38,7 @@ export function getSafeRedirect(redirect: string | undefined): string | undefine
 }
 
 /** Pages open to everyone, signed in or not; email links land on the `/auth/*` ones. */
-const PUBLIC_PATHNAMES = ['/', '/auth/verify-email', '/auth/reset-password'];
+const PUBLIC_PATHNAMES = ['/', '/auth/verify-email', '/auth/reset-password', '/auth/confirm-email-change'];
 
 /**
  * Where the root guard should send the visitor, or `null` to let them through.
