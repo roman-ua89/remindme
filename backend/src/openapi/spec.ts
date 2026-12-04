@@ -45,7 +45,42 @@ export const openApiSpec = {
             },
         },
         '/auth/me': {
-            get: { tags: ['auth'], summary: 'Get current user profile' },
+            get: {
+                tags: ['auth'],
+                summary:
+                    'Get current user profile, with createdAt and pendingEmail (the address waiting for its confirmation link, or null)',
+            },
+            patch: {
+                tags: ['auth'],
+                summary:
+                    'Update the display name (body: { displayName }); trimmed, max 100 characters; an empty value saves no name (null); returns the profile',
+            },
+        },
+        '/auth/me/email-change': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Request an email change (body: { newEmail, currentPassword }): 422 with a currentPassword field error for a wrong password, 409 for the current or an already registered address; emails a confirmation link to the new address, and the email changes only when that link is opened; 429 after 5 requests or resends per hour per account',
+            },
+            delete: {
+                tags: ['auth'],
+                summary:
+                    'Cancel the pending email change: its link stops working; returns { message } even when nothing is pending',
+            },
+        },
+        '/auth/me/email-change/resend': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Send a new confirmation link to the pending address and stop the old one; 404 when no change is pending; shares the 5 per hour per account limit with the request',
+            },
+        },
+        '/auth/confirm-email-change': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Confirm an email change with the token from the link (body: { token }): switches the email, marks it verified, bumps token_version so every other session ends, and emails the old address a notice; a browser signed in as that user gets a new cookie; 400 for an unknown, used or expired link; 409 when the address was taken meanwhile; public, with an optional cookie',
+            },
         },
         '/auth/forgot-password': {
             post: {

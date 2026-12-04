@@ -23,6 +23,10 @@ describe('getAuthRedirect', () => {
         expect(getAuthRedirect({ isAuthenticated: true, pathname: '/auth/reset-password' })).toBeNull();
     });
 
+    it('lets a logged-in user open /auth/confirm-email-change', () => {
+        expect(getAuthRedirect({ isAuthenticated: true, pathname: '/auth/confirm-email-change' })).toBeNull();
+    });
+
     it('sends a guest from /categories home with the login dialog open', () => {
         expect(getAuthRedirect({ isAuthenticated: false, pathname: '/categories' })).toEqual({ openLogin: true });
     });

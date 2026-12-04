@@ -1,0 +1,199 @@
+import bcrypt from 'bcrypt';
+
+import type {
+    ConfirmEmailChangeInput,
+    RequestEmailChangeInput,
+    UpdateProfileInput,
+    User,
+} from '@remindme/contracts/auth';
+import { MessageKey, messages, type MessageKeyValue } from '@remindme/contracts/messages';
+
+import { env } from '../../config/env.js';
+import { runInBackground } from '../../lib/background.js';
+import { badRequestKey, conflict, notFound, unauthorized, validationError } from '../../lib/errors.js';
+import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
+import { prisma } from '../../lib/prisma.js';
+import { getUserAuthProfile, isUniqueViolation, maybePruneExpiredTokens } from './auth.service.js';
+import { confirmEmailChangeTemplate } from './emails/confirm-email-change.js';
+import { emailChangedNoticeTemplate } from './emails/email-changed-notice.js';
+import { hashToken, newOneTimeToken } from './tokens.js';
+
+const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
+// The logos and links in these mails point at the web app, so APP_URL must be a public origin (see auth.service.ts).
+const EMAIL_LOGO_URL = buildAppAssetUrl(env.APP_URL, '/logo192.png');
+const LOGIN_URL = buildAppAssetUrl(env.APP_URL, '/?auth=login');
+
+type KeyedAnswer = { message: string; messageKey: string };
+
+function answer(messageKey: MessageKeyValue): KeyedAnswer {
+    return { message: messages[messageKey], messageKey };
+}
+
+/** The latest unused, unexpired change request of the user: the one whose link still waits to be opened. */
+function findPendingChange(userId: string) {
+    return prisma.emailChangeToken.findFirst({
+        where: { userId, usedAt: null, expiresAt: { gt: new Date() } },
+        orderBy: { createdAt: 'desc' },
+        select: { newEmail: true },
+    });
+}
+
+/**
+ * Spends every unused change link of the user and issues one for `newEmail`, in one transaction, so only the newest link
+ * works. Returns the raw token that goes in the email; only its hash is stored.
+ */
+async function issueChangeLink(userId: string, newEmail: string): Promise<string> {
+    const issued = newOneTimeToken(EMAIL_CHANGE_TTL_MS);
+
+    await prisma.$transaction(async (tx) => {
+        await tx.emailChangeToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
+        await tx.emailChangeToken.create({
+            data: { userId, tokenHash: issued.tokenHash, newEmail, expiresAt: issued.expiresAt },
+        });
+    });
+
+    return issued.rawToken;
+}
+
+/** Emails the confirmation link to the new address. Runs after the response; a failed send is only logged. */
+function sendChangeLink(newEmail: string, rawToken: string): void {
+    runInBackground('Email change email', async () => {
+        await maybePruneExpiredTokens();
+        const link = buildAppLink(env.APP_URL, '/auth/confirm-email-change', rawToken);
+        await sendMail({
+            to: newEmail,
+            ...confirmEmailChangeTemplate({ link, logoUrl: EMAIL_LOGO_URL }),
+        });
+    });
+}
+
+/** Saves the display name (null removes it) and returns the refreshed profile. */
+export async function updateProfile(userId: string, input: UpdateProfileInput): Promise<User> {
+    await prisma.user.update({
+        where: { id: userId },
+        data: { displayName: input.displayName },
+    });
+
+    return getUserAuthProfile(userId);
+}
+
+/**
+ * Starts an email change: checks the current password, then emails a confirmation link to the new address.
+ * The account keeps its current email until that link is opened.
+ */
+export async function requestEmailChange(userId: string, input: RequestEmailChangeInput): Promise<KeyedAnswer> {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, passwordHash: true, isActive: true },
+    });
+
+    if (!user || !user.isActive) {
+        throw unauthorized();
+    }
+
+    // The password is checked before the addresses, so nobody learns whether an address is registered without it.
+    const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+    if (!passwordValid) {
+        throw validationError([
+            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
+        ]);
+    }
+
+    const newEmail = input.newEmail.toLowerCase();
+    if (newEmail === user.email) {
+        throw conflict(MessageKey.AUTH_EMAIL_UNCHANGED);
+    }
+
+    const taken = await prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } });
+    if (taken) {
+        throw conflict(MessageKey.AUTH_EMAIL_ALREADY_REGISTERED);
+    }
+
+    const rawToken = await issueChangeLink(userId, newEmail);
+    sendChangeLink(newEmail, rawToken);
+
+    return answer(MessageKey.AUTH_EMAIL_CHANGE_SENT);
+}
+
+/** Sends a new confirmation link to the address that is already pending. The older link stops working. */
+export async function resendEmailChange(userId: string): Promise<KeyedAnswer> {
+    const pending = await findPendingChange(userId);
+    if (!pending) {
+        throw notFound('No email change is waiting for confirmation');
+    }
+
+    const rawToken = await issueChangeLink(userId, pending.newEmail);
+    sendChangeLink(pending.newEmail, rawToken);
+
+    return answer(MessageKey.AUTH_EMAIL_CHANGE_SENT);
+}
+
+/** Withdraws the pending change: its link stops working and the banner goes away. Succeeds when nothing is pending. */
+export async function cancelEmailChange(userId: string): Promise<KeyedAnswer> {
+    await prisma.emailChangeToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
+
+    return answer(MessageKey.AUTH_EMAIL_CHANGE_CANCELLED);
+}
+
+/**
+ * Opens the link sent to the new address: switches the account to that address, marks it verified and bumps tokenVersion,
+ * which signs out every session. The old address gets a notice. Returns the new tokenVersion, so the route can keep the
+ * browser that opened the link signed in.
+ */
+export async function confirmEmailChange(
+    input: ConfirmEmailChangeInput,
+): Promise<KeyedAnswer & { userId: string; tokenVersion: number }> {
+    const change = await prisma.emailChangeToken.findUnique({
+        where: { tokenHash: hashToken(input.token) },
+        include: { user: { select: { email: true, isActive: true } } },
+    });
+
+    if (!change || change.usedAt || change.expiresAt < new Date() || !change.user.isActive) {
+        throw badRequestKey(MessageKey.AUTH_INVALID_EMAIL_CHANGE_TOKEN);
+    }
+
+    const { userId, newEmail } = change;
+    const oldEmail = change.user.email;
+    const now = new Date();
+
+    let updated: { tokenVersion: number } | null;
+    try {
+        updated = await prisma.$transaction(async (tx) => {
+            // Claims this link. A second request with the same link waits for this one, then finds it used.
+            const { count } = await tx.emailChangeToken.updateMany({
+                where: { id: change.id, usedAt: null },
+                data: { usedAt: now },
+            });
+            if (count === 0) return null;
+
+            // Spends the user's other unused change links too.
+            await tx.emailChangeToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } });
+
+            return tx.user.update({
+                where: { id: userId },
+                data: { email: newEmail, emailVerifiedAt: now, tokenVersion: { increment: 1 } },
+                select: { tokenVersion: true },
+            });
+        });
+    } catch (error) {
+        // Another account took the address after this change was requested. The transaction rolled back.
+        if (isUniqueViolation(error)) {
+            throw conflict(MessageKey.AUTH_EMAIL_ALREADY_REGISTERED);
+        }
+        throw error;
+    }
+
+    if (!updated) {
+        throw badRequestKey(MessageKey.AUTH_INVALID_EMAIL_CHANGE_TOKEN);
+    }
+
+    // Sent after the response. Only the old address gets this notice, so the previous owner hears about the change.
+    runInBackground('Email change notice', async () => {
+        await sendMail({
+            to: oldEmail,
+            ...emailChangedNoticeTemplate({ newEmail, loginUrl: LOGIN_URL, logoUrl: EMAIL_LOGO_URL }),
+        });
+    });
+
+    return { userId, tokenVersion: updated.tokenVersion, ...answer(MessageKey.AUTH_EMAIL_CHANGED) };
+}

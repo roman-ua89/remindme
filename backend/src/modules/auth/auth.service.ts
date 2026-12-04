@@ -21,6 +21,7 @@ import { signToken } from '../../lib/jwt.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { resetPasswordTemplate } from './emails/reset-password.js';
 import { verifyEmailTemplate } from './emails/verify-email.js';
+import { hashToken, newOneTimeToken } from './tokens.js';
 
 const BCRYPT_COST = 12;
 /**
@@ -31,36 +32,28 @@ const BCRYPT_COST = 12;
 const DUMMY_PASSWORD_HASH = '$2b$12$vNrmtqzjlwVOpGjSYdE8du8bqCWLJiufFEHhVir9WUAxkA84dsq6O';
 const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000;
-/** Share of new email tokens that also delete expired ones, so the two token tables don't grow forever. */
+/** Share of new email tokens that also delete expired ones, so the email token tables don't grow forever. */
 const TOKEN_PRUNE_PROBABILITY = 0.01;
 // The logo in the email header. Mail clients fetch it from the web app, so APP_URL must be a public origin.
 const EMAIL_LOGO_URL = buildAppAssetUrl(env.APP_URL, '/logo192.png');
 
-function hashToken(rawToken: string): string {
-    return crypto.createHash('sha256').update(rawToken).digest('hex');
-}
-
 /** A new verification token: the raw value goes in the email, only its hash is stored. */
 function newEmailVerificationToken() {
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    return {
-        rawToken,
-        tokenHash: hashToken(rawToken),
-        expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
-    };
+    return newOneTimeToken(EMAIL_VERIFICATION_TTL_MS);
 }
 
 /**
- * Sometimes deletes every expired email token, used or not, from both token tables; called wherever a token is
+ * Sometimes deletes every expired email token, used or not, from all three token tables; called wherever a token is
  * created. Cleanup only: a failure is logged and the task it rode on goes on.
  */
-async function maybePruneExpiredTokens(): Promise<void> {
+export async function maybePruneExpiredTokens(): Promise<void> {
     if (Math.random() >= TOKEN_PRUNE_PROBABILITY) return;
 
     const now = new Date();
     try {
         await prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: now } } });
         await prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: now } } });
+        await prisma.emailChangeToken.deleteMany({ where: { expiresAt: { lt: now } } });
     } catch (error) {
         console.error('auth: failed to prune expired tokens', error);
     }
@@ -90,6 +83,13 @@ async function getUserAuthProfile(userId: string): Promise<User> {
                     },
                 },
             },
+            // The latest unused, unexpired change request: its link is still waiting to be opened from the new address.
+            emailChangeTokens: {
+                where: { usedAt: null, expiresAt: { gt: new Date() } },
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+                select: { newEmail: true },
+            },
         },
     });
 
@@ -111,6 +111,8 @@ async function getUserAuthProfile(userId: string): Promise<User> {
         email: user.email,
         displayName: user.displayName,
         emailVerified: user.emailVerifiedAt !== null,
+        createdAt: user.createdAt.toISOString(),
+        pendingEmail: user.emailChangeTokens[0]?.newEmail ?? null,
         roles,
         permissions,
     };
@@ -192,7 +194,7 @@ export async function register(input: RegisterInput): Promise<{ message: string;
 }
 
 /** Prisma's P2002: a write hit a unique index. */
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
     return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }
 
