@@ -1,6 +1,6 @@
 # Authentication — Login Flow
 
-How sign-in works in RemindMe from the browser through the Express API. This document focuses on **login**; logout and session checks follow the same cookie-based model.
+How sign-in and the other account flows work in RemindMe, from the browser through the Express API: sign in, create account, forgot password, reset password, email verification and logout. They all use the same cookie-based session.
 
 Related docs: [ARCHITECTURE.md](ARCHITECTURE.md), [TECH_STACK.md](TECH_STACK.md), [backend/docs/ARCHITECTURE.md](../../backend/docs/ARCHITECTURE.md).
 
@@ -15,7 +15,8 @@ RemindMe uses **JWT stored in an httpOnly cookie** — not localStorage or Autho
 | Cookie name | `remindme_token` |
 | Set by | `POST /api/v1/auth/login` response (`Set-Cookie`) |
 | Sent by browser | Automatically on every API request (`withCredentials: true`) |
-| JWT payload | `{ sub, roles, permissions }` |
+| JWT payload | `{ sub, roles, permissions, ver }`; `ver` is the user's token version |
+| Sessions ended | A password reset bumps the token version, so every session issued before it stops working |
 | Session lifetime | 7 days (cookie `maxAge` + JWT expiry) |
 | JS access to token | **No** — `httpOnly: true` prevents XSS token theft |
 
@@ -43,18 +44,19 @@ flowchart LR
 
 ## 2. Frontend architecture
 
-Login code lives in `frontend/src/features/auth/` and follows the hybrid layout from [ARCHITECTURE.md](ARCHITECTURE.md): thin routes, feature hooks, shared transport.
+Auth code lives in `frontend/src/features/auth/` and follows the hybrid layout from [ARCHITECTURE.md](ARCHITECTURE.md): thin routes, feature hooks, shared transport. Sign in, create account, forgot password and check your email are four views of one dialog on Home. Reset password and verify email are pages opened from links in emails.
 
 ```mermaid
 flowchart TB
     subgraph UI["UI layer"]
-        LoginDialog["LoginDialog + LoginForm<br/>(react-hook-form + Zod)"]
+        AuthDialog["AuthDialog<br/>(sign in, create account, forgot password, check email)"]
+        EmailPages["ResetPasswordPage, VerifyEmailPage"]
         RootGuard["__root beforeLoad<br/>(route guard)"]
     end
 
     subgraph Hooks["Hook layer (React Query)"]
-        useLogin["useLogin<br/>(mutation)"]
-        currentUser["currentUserQueryOptions<br/>(query)"]
+        Mutations["useLogin, useRegister, useLogout,<br/>useLogoutEverywhere, useForgotPassword, useResetPassword,<br/>useVerifyEmail, useResendVerification"]
+        currentUser["currentUserQueryOptions<br/>(query, guest = null)"]
     end
 
     subgraph Transport["Transport layer"]
@@ -63,12 +65,14 @@ flowchart TB
     end
 
     subgraph Backend["Backend"]
-        routes["POST /auth/login"]
+        routes["/api/v1/auth routes"]
     end
 
-    LoginDialog --> useLogin
+    AuthDialog --> Mutations
+    EmailPages --> Mutations
+    Notice --> Mutations
     RootGuard --> currentUser
-    useLogin --> api
+    Mutations --> api
     currentUser --> api
     api --> client
     client --> routes
@@ -78,16 +82,33 @@ flowchart TB
 
 | File | Role |
 |------|------|
-| `routes/auth/login.tsx` | Legacy route `/auth/login` → redirects to `/?login=true` |
-| `features/auth/components/LoginForm.tsx` | Form fields and client-side validation (rendered inside the dialog) |
-| `features/auth/components/LoginDialog.tsx` | Header **Log in** button and shadcn `Dialog`; open state is the `login` search param on `/` |
-| `routes/index.tsx` | Public Home `/`; validates the `login` search param |
-| `features/auth/schemas.ts` | `loginFormSchema` (Zod) |
-| `features/auth/queries/use-login.ts` | Mutation: call API, cache user, navigate |
-| `features/auth/api.ts` | `login()` → `POST /auth/login` |
+| `routes/auth/login.tsx` | Legacy `/auth/login`; redirects to `/?auth=login` |
+| `routes/auth/reset-password.tsx` | `/auth/reset-password?token=`; validates `token`, renders `ResetPasswordPage` |
+| `routes/auth/verify-email.tsx` | `/auth/verify-email?token=`; validates `token`, renders `VerifyEmailPage` |
+| `routes/index.tsx` | Public Home `/`; validates the `auth` search param (`login`, `register`, `forgot`, `check-email`) and `redirect` (the page to open after sign-in, dropped unless `getSafeRedirect` accepts it). The legacy `?login=true` maps to `auth=login` |
+| `features/auth/components/AuthDialog.tsx` | Header **Log in** button and the one dialog on Home; the `auth` search param picks the view |
+| `features/auth/components/LoginForm.tsx` | Sign-in view: fields, validation, links to forgot password, create account and **Send a new link** (check-email view with the typed email) |
+| `features/auth/components/RegisterForm.tsx` | Create account view |
+| `features/auth/components/ForgotPasswordForm.tsx` | Forgot password view; shows the server's message after sending |
+| `features/auth/components/ResetPasswordPage.tsx` | New password form for the reset link |
+| `features/auth/components/CheckEmailView.tsx` | Check-email view after registration: **Resend link** form, email prefilled from history state |
+| `features/auth/components/VerifyEmailPage.tsx` | Sends the token once; on success the hook opens the sign-in view on Home, on failure it shows the error with **Get a new link** |
+| `features/auth/schemas.ts` | Form schemas (Zod): `loginFormSchema`, `registerFormSchema`, `forgotPasswordFormSchema`, `resetPasswordFormSchema`, `resendVerificationFormSchema` |
+| `features/auth/queries/use-login.ts` | Mutation: call API, drop the previous account's caches, cache user, open `redirect` or Home |
+| `features/auth/queries/use-register.ts` | Mutation: create account (no session), open the check-email view with the address in history state. A `409` toast offers **Send a new link** |
+| `features/auth/queries/use-forgot-password.ts` | Mutation: ask for a reset link |
+| `features/auth/queries/use-reset-password.ts` | Mutation: set the new password; `clearSessionQueries`, open the sign-in view |
+| `features/auth/utils/session-ended.ts` | `handleSessionEnded`: a `401` outside `/auth` makes a signed-in tab a guest and opens sign-in (wired in `main.tsx` through `setSessionEndedHandler` in `lib/api-client.ts`) |
+| `features/auth/queries/use-verify-email.ts` | Mutation: verify the token (no session); toast, open the sign-in view (`/?auth=login`) |
+| `features/auth/queries/use-resend-verification.ts` | Mutation: ask for a new verification link by email (guest) |
+| `features/auth/queries/use-current-user.ts`, `current-user-query.ts` | Current-user query; a guest is cached as `null` |
+| `features/auth/queries/use-logout.ts` | Mutation: set the current user to `null`, then navigate to `/` |
+| `features/auth/queries/use-logout-everywhere.ts` | Mutation: end every session (`/logout-all`), then the same as logout plus a toast |
+| `features/auth/queries/clear-session-queries.ts` | Shared by both logouts: cache the guest `null`, drop per-user stats and activity |
+| `features/auth/api.ts` | One pure Axios function per endpoint |
 | `lib/api-client.ts` | Axios instance with `withCredentials: true` |
-| `lib/auth.ts` | Error helpers, redirect logic for route guard |
-| `routes/__root.tsx` | Global auth check on every navigation; guests are sent to `/?login=true` (except `/`) |
+| `lib/auth.ts` | Error helpers and `getAuthRedirect`, the guard rules (§5) |
+| `routes/__root.tsx` | Global auth check on every navigation |
 | `routes/_app/route.tsx` | Extra guard for protected app routes |
 
 ---
@@ -131,8 +152,11 @@ flowchart TB
 
 | File | Role |
 |------|------|
-| `modules/auth/auth.routes.ts` | `POST /login` — validate, call service, set cookie |
-| `modules/auth/auth.service.ts` | Find user, bcrypt compare, build profile, sign JWT |
+| `modules/auth/auth.routes.ts` | Auth endpoints (see §8): validate, call service, set cookie |
+| `modules/auth/auth.service.ts` | Find user, bcrypt compare, build profile, sign JWT; create and check reset and verification tokens |
+| `modules/auth/auth.rate-limits.ts` | Rate limits for login, register, forgot password and resend (429) |
+| `lib/rate-limit.ts` | Limiter factory and the Postgres counter store (`rate_limit_buckets`) |
+| `lib/mailer.ts` | Sends the verification and reset emails |
 | `middleware/auth.ts` | Read `remindme_token` cookie, verify JWT, attach `req.user` |
 | `middleware/validate.ts` | Zod validation for request body |
 | `lib/jwt.ts` | `signToken`, `verifyToken`, `AUTH_COOKIE_NAME` |
@@ -178,7 +202,7 @@ sequenceDiagram
             Service-->>Routes: throw unauthorized(INVALID_CREDENTIALS)
         else password valid
             Service->>DB: load roles + permissions
-            Service->>Service: signToken({ sub, roles, permissions })
+            Service->>Service: signToken({ sub, roles, permissions, ver })
             Service-->>Routes: { user, token }
             Routes->>Routes: res.cookie(remindme_token, token, httpOnly)
             Routes-->>apiClient: 200 User JSON + Set-Cookie
@@ -193,33 +217,35 @@ sequenceDiagram
 
 #### Frontend
 
-1. **Open the dialog** — `/` is public. The header's **Log in** button sets `?login=true`, which opens the dialog. A guest who opens a protected page, or `/auth/login`, is redirected to `/?login=true`. The `__root` `beforeLoad` runs first; if already authenticated, it redirects to `/`.
+1. **Open the dialog** — `/` is public. The header's **Log in** button sets `?auth=login`, which opens the sign-in view of the dialog. A guest who opens a protected page is redirected to `/?auth=login&redirect=<that page>`. `/auth/login` (legacy) redirects there too, and `/?login=true` (legacy) is read as `auth=login`. The `__root` `beforeLoad` runs first and applies the rules in §5.
 
 2. **Form validation** — `LoginForm` uses `react-hook-form` with `zodResolver(loginFormSchema)`. Invalid email or empty password show inline `FieldError` messages — no API call yet.
 
 3. **Mutation** — On valid submit, `useLogin().mutate(values)` runs:
    - `mutationFn`: `features/auth/api.login()` → `POST /auth/login`
-   - `onSuccess`: cache the returned `User` in React Query (`queryKeys.auth.currentUser`), then `navigate({ to: '/' })`, which drops the `login` param and closes the dialog
-   - `onError`: show a Sonner toast via `getApiErrorMessage(error)`
+   - `onSuccess`: `clearSessionQueries` (drops stats and activity a previous account may have left in this tab), cache the returned `User` in React Query (`queryKeys.auth.currentUser`), then open the `redirect` page (`navigate({ href, replace: true })`) when the URL has a safe one, else `navigate({ to: '/' })`. Either drops the `auth` param and closes the dialog
+   - `onError`: show a Sonner toast via `toastApiError(error)` (`lib/auth.ts`)
 
 4. **HTTP client** — `apiClient` sends JSON with `withCredentials: true`, so the browser includes (and later stores) cookies for the API origin.
 
 #### Backend
 
-5. **Validation** — `validate({ body: loginSchema })` parses the body using the shared contract from `@remindme/contracts/auth`. Failures return `422` with field errors.
+5. **Rate limits** — `loginIpLimiter` and `loginAccountLimiter` (`modules/auth/auth.rate-limits.ts`) run first. They count failed attempts only: 20 per IP and 5 per IP + email in 15 minutes. Past that the API answers **429** and the toast shows "Too many attempts. Please try again later." (see `docs/auth-guide.md`).
 
-6. **Credential check** — `authService.login()`:
+6. **Validation** — `validate({ body: loginSchema })` parses the body using the shared contract from `@remindme/contracts/auth`. Failures return `422` with field errors.
+
+7. **Credential check** — `authService.login()`:
    - Looks up user by normalized (lowercase) email
-   - Rejects if user missing or `isActive === false`
-   - Compares password with `bcrypt.compare`
+   - Always runs one `bcrypt.compare`: against the user's hash, or a dummy cost-12 hash when the user is missing, so an unknown email takes as long as a wrong password
+   - Rejects if the user is missing, `isActive === false` or the password doesn't match
    - On failure: `unauthorized(MessageKey.AUTH_INVALID_CREDENTIALS)` → **401** (generic message — no email enumeration)
 
-7. **Profile + token** — On success:
+8. **Profile + token** — On success:
    - `getUserAuthProfile()` loads roles and permissions from Prisma
-   - `signToken()` creates a JWT with `sub`, `roles`, `permissions`
+   - `signToken()` creates a JWT with `sub`, `roles`, `permissions`, `ver` (the user's token version)
    - Route handler sets the cookie and returns the `User` JSON (no token in the body)
 
-8. **Cookie options** (`auth.routes.ts`):
+9. **Cookie options** (`auth.routes.ts`):
 
    ```ts
    {
@@ -233,6 +259,34 @@ sequenceDiagram
 
 ---
 
+## 4a. Other account flows
+
+The other flows follow the same pattern as sign in: a form in the dialog or on a page, a mutation hook in `features/auth/queries/`, and an endpoint under `/api/v1/auth`. Creating an account does **not** sign in, and neither does the verification link: it only verifies, and the user then signs in with their password. A password reset ends every session.
+
+```mermaid
+flowchart LR
+    Create["Create account<br/>(?auth=register)"] -->|"POST /register"| Mail1["Verification email"]
+    Create --> Check["Check your email<br/>(?auth=check-email)"]
+    Check -->|"Resend link: POST /resend-verification"| Mail1
+    Mail1 -->|"link"| VerifyPage["/auth/verify-email?token="]
+    VerifyPage -->|"POST /verify-email"| Verified["Email verified,<br/>sign-in view on Home"]
+    Forgot["Forgot password<br/>(?auth=forgot)"] -->|"POST /forgot-password"| Mail2["Reset email"]
+    Mail2 -->|"link"| ResetPage["/auth/reset-password?token="]
+    ResetPage -->|"POST /reset-password"| Ended["Every session ends<br/>user signs in again"]
+```
+
+| Flow | Frontend | API | Result |
+|------|----------|-----|--------|
+| **Create account** | `RegisterForm` → `useRegister` | `POST /register` `{ email, password, displayName? }` → `201` `{ message }` | No cookie: the user stays a guest. The verification email is sent after the response and the dialog switches to **Check your email** (`?auth=check-email`). Signing in before opening the link answers "Invalid email or password". A taken email answers `409`; its toast has a **Send a new link** action that opens the check-email view with that email |
+| **Forgot password** | `ForgotPasswordForm` → `useForgotPassword` | `POST /forgot-password` `{ email }` | The server's message appears in the dialog. It comes back before the email is looked up; a reset link is emailed afterwards when the account exists |
+| **Reset password** | `ResetPasswordPage` → `useResetPassword` | `POST /reset-password` `{ token, password }` | Claims the link, bumps the user's token version, so every session ends, and marks the unused reset tokens as used. `clearSessionQueries` makes the tab a guest, the message is toasted, and the sign-in view opens (`/?auth=login`). An invalid or used token, a deactivated account, or a link another request claimed first returns `400` and an error toast |
+| **Verify email** | `VerifyEmailPage` → `useVerifyEmail` | `POST /verify-email` `{ token }` → `200` `{ message }`, no cookie | Sent once when the page opens. Sets `emailVerifiedAt` and spends every unused link of the user; it starts no session, so an account already signed in on the browser stays as it is. The hook toasts "Email verified. Sign in to continue." and opens the sign-in view (`/?auth=login`). A link of an account that is already verified (opened twice, or opened by a mail scanner first) answers `200` "Email already verified. Sign in to continue." and goes the same way. An unknown link, or an expired one of an unverified account, returns `400`; the page shows the message in red with **Get a new link** and **Sign in** |
+| **Resend verification** | `CheckEmailView` → `useResendVerification` | `POST /resend-verification` `{ email }` (guest) | Same answer for every email; the server's message is toasted. Only an unverified account gets a new link. The view opens after registering, from **Send a new link** under the sign-in form, from the `409` toast on **Create account**, and from **Get a new link** on a failed verify page |
+
+The reset and verify pages open whether or not the user is signed in (§5).
+
+---
+
 ## 5. After login — session and route guards
 
 Once the cookie is set, the app treats the user as authenticated without storing the JWT in JavaScript.
@@ -240,33 +294,41 @@ Once the cookie is set, the app treats the user as authenticated without storing
 ```mermaid
 flowchart TD
     Start([User navigates to any URL]) --> RootLoad["__root beforeLoad"]
-    RootLoad --> FetchMe["fetchQuery GET /auth/me"]
-    FetchMe --> Authed{User returned?}
+    RootLoad --> FetchMe["fetchQuery GET /auth/me<br/>a 401 is cached as null"]
+    FetchMe --> PublicCheck{"Public page?<br/>/, /auth/reset-password,<br/>/auth/verify-email"}
 
-    Authed -->|Yes| CheckAuthRoute{On /auth/* ?}
-    Authed -->|No 401| CheckAppRoute{On app route?}
+    PublicCheck -->|Yes| ShowPage([Render page])
+    PublicCheck -->|No| AuthedCheck{Signed in?}
 
-    CheckAuthRoute -->|Yes| RedirectHome["redirect to /"]
-    CheckAuthRoute -->|No| ShowPage([Render page])
-
-    CheckAppRoute -->|Yes| RedirectLogin["redirect to /?login=true"]
-    CheckAppRoute -->|No| ShowPage
+    AuthedCheck -->|Yes, on an auth route| RedirectHome["redirect to /"]
+    AuthedCheck -->|Yes, elsewhere| ShowPage
+    AuthedCheck -->|No, on an auth route| ShowPage
+    AuthedCheck -->|No, elsewhere| RedirectLogin["redirect to /?auth=login<br/>&redirect=that page"]
 
     subgraph AppRoutes["_app beforeLoad (protected routes)"]
-        AppFetch["fetchQuery GET /auth/me"]
-        AppFetch --> AppAuthed{Authenticated?}
-        AppAuthed -->|No| AppRedirect["redirect to /?login=true"]
+        AppFetch["fetchQuery GET /auth/me (cached)"]
+        AppFetch --> AppAuthed{Signed in?}
+        AppAuthed -->|No| AppRedirect["redirect to /?auth=login<br/>&redirect=that page"]
         AppAuthed -->|Yes| AppShow([Render app layout])
     end
 ```
 
 | Guard | Location | Behavior |
 |-------|----------|----------|
-| Global | `routes/__root.tsx` | Fetches current user; redirects logged-in users away from `/auth/*`, guests away from every route except `/` (which opens the login dialog) |
-| App shell | `routes/_app/route.tsx` | Ensures authenticated user before any child route (`/categories`, `/player`, etc.) |
+| Global | `routes/__root.tsx` | Fetches the current user. Public pages open for everyone. Signed-in users on other `/auth/*` pages go to `/`; guests on any other page go to `/?auth=login&redirect=<that page>` |
+| App shell | `routes/_app/route.tsx` | Ensures a signed-in user before any child route (`/categories`, `/player`, etc.); guests go to `/?auth=login&redirect=<that page>` |
 | API | `middleware/auth.ts` | Protected backend routes read cookie, verify JWT, set `req.user` |
+| Open tab | `lib/api-client.ts` → `features/auth/utils/session-ended.ts` | A `401` from any request outside `/auth` means the session ended elsewhere: the tab becomes a guest and the sign-in view opens with `redirect` set to the current page |
 
-Logout (`use-logout.ts`) resets the `currentUser` query, so mounted components (header, Home stats) re-render as a guest, then navigates to `/`.
+**Guests are cached as `null`.** `GET /auth/me` answers 401 to a guest. `getCurrentUser` turns that into `null`, and the current-user query caches it. Guests are therefore not refetched on every navigation, and components read "no user" without an error state. Keep it that way: an errored query with no data refetches on every hover preload, which unmounts the sign-in dialog in a loop.
+
+**No unverified sessions.** Only login starts a session, and login refuses an unverified email, so every signed-in user is verified. The verification link only verifies: if it signed in, someone who registered another person's email could share that account with its owner, who would never learn that a stranger knows the password. There is no "please verify" notice in the app.
+
+**Logout, log out everywhere and password reset.** Logout (`use-logout.ts`) ends only this browser's session: the cookie is cleared, but a copy of the JWT would stay valid until it expires. It sets the current-user query to `null`, so mounted components (header, Home stats) re-render as a guest without a refetch, then navigates to `/`. **Log out everywhere** (user menu, confirmed in an `AlertDialog`; `use-logout-everywhere.ts`) calls `/logout-all`, which bumps `token_version`, so every session on every device ends; this tab then does the same guest update. A password reset also ends every session and does the same guest update (`use-reset-password.ts`). All three, and login, call `clearSessionQueries`, which also drops the stats and activity caches: their keys don't include the user id, so the next account in the tab would otherwise see them.
+
+**A session that ends elsewhere.** After **Log out everywhere** or a reset on another device, an expired cookie, or a role change by an admin, this tab still caches the user. Its next API call answers `401`. The `apiClient` interceptor reports that to `handleSessionEnded` (set in `main.tsx`), unless the request was under `/auth`, where `401` is a normal answer (`/auth/me` for a guest, a wrong password). If the tab still has a user, it runs `clearSessionQueries`, toasts "Your session has ended. Sign in again." and opens `/?auth=login&redirect=<current page>`; signing in brings the user back there. Later `401`s of the same burst find a guest and do nothing. The interceptor also sets `sessionEnded` on the rejected `ApiClientError`, and `toastApiError`, which every mutation uses for its error toast, skips such errors, so a failed save doesn't add "Invalid or expired session" next to "Your session has ended".
+
+**`redirect` is a same-site path only.** `getSafeRedirect` (`lib/auth.ts`) accepts a value with one leading `/` and no `//`, backslash or whitespace. Anything else is dropped, both when the search param is read and again in `useLogin`, because `navigate({ href })` with a full URL would load another site.
 
 `GET /auth/me` uses the `auth` middleware: reads `req.cookies.remindme_token`, verifies JWT, loads fresh user profile from DB.
 
@@ -279,21 +341,26 @@ Frontend and backend share types and validation via `@remindme/contracts`:
 ```ts
 // packages/contracts/src/auth.ts
 export const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
 })
 
-export type User = {
-  id: string
-  email: string
-  displayName: string | null
-  roles: string[]
-  permissions: string[]
-}
+export const userSchema = z.object({
+  id: z.string().uuid(),
+  email: z.string().email(),
+  displayName: z.string().nullable(),
+  emailVerified: z.boolean(),
+  roles: z.array(z.string()),
+  permissions: z.array(z.string()),
+})
 ```
 
-- **Backend** uses `loginSchema` in the validate middleware.
-- **Frontend** uses a separate `loginFormSchema` with friendlier error messages for the UI, but sends the same shape to the API.
+Register and reset take their password from `newPasswordSchema`: 6–20 characters (`PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`) and at most 72 bytes in UTF-8, since bcrypt ignores anything after byte 72. Login keeps 1–64 so passwords set under the old 8–64 rule still sign in.
+
+The same file also exports `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema` (`token`, `password`), `verifyEmailSchema` (`token`), `resendVerificationSchema` (`email`) and `authMessageSchema` (`{ message }`), which the password and verification endpoints answer with.
+
+- **Backend** uses these schemas in the validate middleware.
+- **Frontend** form schemas in `features/auth/schemas.ts` re-export the login and forgot-password schemas, and extend the register and reset ones with `confirmPassword` (the password rule itself is the contract's, not redefined in the form). That field is removed before the request, so the API payloads keep the contract shape.
 
 ---
 
@@ -323,20 +390,33 @@ flowchart LR
 | Invalid email format / empty password | — (client) | Red text under field |
 | Wrong credentials | 401 | Toast: "Invalid email or password" |
 | Validation error (malformed body) | 422 | Toast with validation message |
-| Expired / tampered session on `/auth/me` | 401 | Silent redirect to `/?login=true` (route guard) |
+| Expired / tampered session on `/auth/me` | 401 | Silent redirect to `/?auth=login` (route guard) |
+| Session ended while the tab was open (any request outside `/auth`) | 401 | Toast "Your session has ended. Sign in again."; the sign-in view opens, and sign-in returns to the page |
+| Reset or verification link invalid, used or expired | 400 | Reset: error toast. Verify page: the message in red. A verification link of an already verified account is not an error: `200` "Email already verified" |
+| Too many attempts (login, create account, forgot password, resend) | 429 | Toast: "Too many attempts. Please try again later." |
 | Network / server error | 5xx | Toast: generic error message |
 
 Login intentionally uses the **same error message** for unknown email and wrong password (`AUTH_INVALID_CREDENTIALS`) to avoid leaking which emails are registered.
 
 ---
 
-## 8. API reference (login-related)
+## 8. API reference
+
+All paths are under `/api/v1/auth`. Request and response bodies are JSON. `Set-Cookie` comes back from login, logout and logout-all (not from register or verify-email).
 
 | Method | Path | Auth | Request | Response |
 |--------|------|------|---------|----------|
-| `POST` | `/api/v1/auth/login` | None | `{ email, password }` | `200` + `Set-Cookie: remindme_token` + `User` body |
-| `GET` | `/api/v1/auth/me` | Cookie | — | `200` `User` or `401` |
-| `POST` | `/api/v1/auth/logout` | None | — | `200` + clears cookie |
+| `POST` | `/register` | None | `{ email, password, displayName? }` | `201` `{ message }`, no cookie. Sends the verification email after the response. `409` for a taken email |
+| `POST` | `/login` | None | `{ email, password }` | `200` + `Set-Cookie: remindme_token` + `User`. `401` for an unverified email, same as a wrong password |
+| `GET` | `/me` | Cookie | — | `200` `User`, or `401` for a guest |
+| `POST` | `/logout` | None | — | `200` `{ message }` + clears the cookie |
+| `POST` | `/logout-all` | Cookie | — | `200` `{ message }` + clears the cookie. Ends every session on every device (`token_version` + 1) |
+| `POST` | `/forgot-password` | None | `{ email }` | `200` `{ message }`. Emails a reset link when an active account exists |
+| `POST` | `/reset-password` | None | `{ token, password }` | `200` `{ message }`. Ends every session and verifies the email. `400` for an invalid, used or expired token, or a deactivated account |
+| `POST` | `/verify-email` | None | `{ token }` | `200` `{ message }`, no cookie: "Email verified", or "Email already verified" for an account that is. `400` for an unknown token, or an expired one of an unverified account |
+| `POST` | `/resend-verification` | None | `{ email }` | `200` `{ message }`, the same for every email |
+
+`/register`, `/login`, `/forgot-password` and `/resend-verification` are rate-limited and answer `429` with a `Retry-After` header when a limit is hit. The limits are listed in `docs/auth-guide.md`.
 
 **Example login request** (browser sends automatically via axios):
 
@@ -356,7 +436,7 @@ HTTP/1.1 200 OK
 Set-Cookie: remindme_token=eyJ...; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800
 Content-Type: application/json
 
-{"id":"...","email":"user@example.com","displayName":null,"roles":["user"],"permissions":[...]}
+{"id":"...","email":"user@example.com","displayName":null,"emailVerified":true,"roles":["user"],"permissions":[...]}
 ```
 
 ---
@@ -367,3 +447,4 @@ Content-Type: application/json
 2. Frontend `VITE_API_URL` is unset by default, so the app calls the relative `/api/v1`, which the Vite dev server proxies to `http://localhost:3000` (see `lib/api-client.ts` and `vite.config.ts`).
 3. Browser must allow third-party cookies only if origins differ; same-site `lax` works for typical dev setup.
 4. JWT secret and expiry configured in backend `.env` (`JWT_SECRET`, `JWT_EXPIRES_IN`).
+5. Reset and verification emails use `MAIL_DRIVER`. With the default `MAIL_DRIVER=console`, the whole email, including the raw token and link, is written to the backend log. Copy the link from there to open `/auth/reset-password?token=` or `/auth/verify-email?token=`. With `MAIL_DRIVER=mailpit` (after `docker compose up -d` in `backend/`), the emails land in the Mailpit inbox at `http://localhost:8025` instead.

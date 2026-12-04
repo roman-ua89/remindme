@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { deleteCategory } from '@/features/categories/api';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 export function useDeleteCategory() {
@@ -16,7 +15,7 @@ export function useDeleteCategory() {
             queryClient.removeQueries({ queryKey: queryKeys.categories.detail(categoryId) });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

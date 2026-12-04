@@ -9,7 +9,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { useScore } from '@/features/score/queries/use-score';
-import { getAuthRedirect, isUnauthorizedError } from '@/lib/auth';
+import { getAuthRedirect } from '@/lib/auth';
 import { queryClient } from '@/lib/query-client';
 
 import '../index.css';
@@ -18,20 +18,15 @@ export const Route = createRootRouteWithContext<{
     queryClient: QueryClient;
 }>()({
     beforeLoad: async ({ context, location }) => {
-        let isAuthenticated = false;
-        try {
-            const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
-            isAuthenticated = typeof user.id === 'string';
-        } catch (error) {
-            if (!isUnauthorizedError(error)) throw error;
-        }
+        const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
 
         const authRedirect = getAuthRedirect({
-            isAuthenticated,
+            isAuthenticated: user !== null,
             pathname: location.pathname,
         });
 
-        if (authRedirect) throw redirect({ to: '/', search: authRedirect.openLogin ? { login: true } : {} });
+        // A guest is sent to sign in with the page they asked for, so sign-in can open it.
+        if (authRedirect) throw redirect({ to: '/', search: authRedirect.openLogin ? { auth: 'login', redirect: location.href } : {} });
     },
     component: RootComponent,
 });

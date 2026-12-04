@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { createTopic } from '@/features/topics/api';
 import type { CreateTopicFormValues } from '@/features/topics/schemas';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 export function useCreateTopic(categoryId: string) {
@@ -18,7 +17,7 @@ export function useCreateTopic(categoryId: string) {
             queryClient.invalidateQueries({ queryKey: queryKeys.stats.library });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

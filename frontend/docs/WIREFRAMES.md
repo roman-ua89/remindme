@@ -53,7 +53,7 @@ export function PageContainer({ children }: { children: React.ReactNode }) {
 
 | Layout | Used on | Shell |
 |--------|---------|-------|
-| **Auth layout** | Register, Forgot password (login is a dialog on Home) | No app nav; centered card inside viewport |
+| **Auth layout** | Reset password, Verify email (sign in, create account and forgot password are one dialog on Home) | No app nav; centered card inside viewport |
 | **App layout** | Home, Categories, Category detail, Topic detail, Entity constructor (full page) | Header + `PageContainer` + page body |
 | **Player** | Player (`/player`) | Own top bar (Player heading, timer, next-drop chip, Stop); no app header |
 
@@ -91,8 +91,8 @@ All authenticated pages share the same header inside `PageContainer`.
 |---------|----------|
 | **Logo / app name** | Links to Home (`/`) |
 | **Today's Player time** | Logged in only: a timer ring with today's time in the Player against the 30-minute goal, next to the logo |
-| **Log in** (guests only) | Opens the sign-in dialog on Home (`/?login=true`); shown instead of the user menu |
-| **User menu** | Logout; profile TBD for v1 |
+| **Log in** (guests only) | Opens the sign-in dialog on Home (`/?auth=login`); shown instead of the user menu |
+| **User menu** | Log out; Log out everywhere (confirm dialog); profile TBD for v1 |
 
 Auth pages **do not** show this header.
 
@@ -134,106 +134,157 @@ Entities
 
 ## 3. Auth pages
 
-Centered card on a full-height viewport. Card is **~400px** wide inside the 1024px column.
+Auth screens are a centered card (**~400px**) on a full-height viewport, inside the 1024px column. Sign in, create account, forgot password and check your email are one dialog on Home (§3.1). Reset password and verify email are pages opened from links in emails (§3.2 and §3.3). They open whether or not the user is signed in.
 
-### 3.1 Login — dialog on Home (`/?login=true`)
+There are no separate `/auth/register` or `/auth/forgot-password` pages any more. Those screens are views of the dialog.
 
-Login is not a separate page. The **Log in** button in the header opens this dialog over the home page, and the URL becomes `/?login=true`. `/auth/login` redirects to the same place, and so does any protected page a guest opens.
+### 3.1 Auth dialog — `/?auth=login|register|forgot|check-email`
+
+Sign in, create account, forgot password and check your email are **four views of one dialog** on Home. The **Log in** button in the header opens it at `/?auth=login`. The `auth` search param picks the view (`login`, `register`, `forgot` or `check-email`), and the links inside the dialog switch between views.
+
+Legacy links still work: `/?login=true` (legacy) opens the sign-in view, and `/auth/login` (legacy) redirects to `/?auth=login`. A guest who opens a protected page is sent to `/?auth=login&redirect=<that page>`, and signing in opens that page.
+
+| View | `auth` value | Fields | Button | Links inside the view |
+|------|--------------|--------|--------|-----------------------|
+| **Sign in** | `login` | Email, Password | Sign in | **Forgot password?** → forgot view; **Create account** → create view; **Send a new link** → check-email view, with the typed email |
+| **Create account** | `register` | Email, Password, Confirm password | Create account | **Sign in** → sign-in view |
+| **Forgot password** | `forgot` | Email | Send reset link | **Back to sign in** → sign-in view |
+| **Check your email** | `check-email` | Email (prefilled when known: after registration, or the email typed on sign-in or create account) | Resend link | **Sign in** → sign-in view |
+
+**Check your email** — `/?auth=check-email`, shown after **Create account**, from **Send a new link** under the sign-in form, and from the **Send a new link** action on the "Email is already registered" toast
 
 ```
-┌──────────────────────────── Home (dimmed behind) ────────────────┐
-│  RemindMe                                            [ Log in ]  │
-│                                                                  │
-│              ┌────────────── ~400px ──────────────┐   [ × ]        │
-│              │  Sign in                           │                │
-│              │  Enter your email and password…    │                │
-│              │                                    │                │
-│              │  Email                             │                │
-│              │  ┌─────────────────────────────┐   │                │
-│              │  └─────────────────────────────┘   │                │
-│              │  Password                          │                │
-│              │  ┌─────────────────────────────┐   │                │
-│              │  └─────────────────────────────┘   │                │
-│              │  [          Sign in           ]    │                │
-│              └────────────────────────────────────┘                │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────┐
+│  Check your email                          ×   │
+│  Open the link we emailed you to verify your   │
+│  address, then sign in with your password.     │
+│  It works for 24 hours.                        │
+│                                                │
+│  Didn't get the email, or the link expired?    │
+│  Check your spam folder, or send a new link.   │
+│  Email                                         │
+│  [ you@example.com                         ]   │
+│  [            Resend link                  ]   │
+│                                                │
+│        Already verified? Sign in               │
+└────────────────────────────────────────────────┘
+```
+
+**Sign in** — `/?auth=login`
+
+```
+┌────────────────────────────────────────────────┐
+│  Sign in                                       │
+│  Enter your email and password to continue.    │
+│                                                │
+│  Email                                         │
+│  [                                          ]  │
+│  Password                      Forgot password?│
+│  [                                          ]  │
+│                                                │
+│  [                 Sign in                  ]  │
+│                                                │
+│  No account yet? Create account                │
+│  Didn't get the verification email?            │
+│  Send a new link                               │
+└────────────────────────────────────────────────┘
+```
+
+**Create account** — `/?auth=register`
+
+```
+┌────────────────────────────────────────────────┐
+│  Create account                                │
+│  Enter an email and a password to get started. │
+│                                                │
+│  Email                                         │
+│  [                                          ]  │
+│  Password                                      │
+│  [                                          ]  │
+│  Confirm password                              │
+│  [                                          ]  │
+│                                                │
+│  [              Create account              ]  │
+│                                                │
+│  Already have an account? Sign in              │
+└────────────────────────────────────────────────┘
+```
+
+**Forgot password** — `/?auth=forgot`
+
+```
+┌────────────────────────────────────────────────┐
+│  Forgot password                               │
+│  Enter your email and we will send you a link  │
+│  to reset your password.                       │
+│                                                │
+│  Email                                         │
+│  [                                          ]  │
+│                                                │
+│  [             Send reset link              ]  │
+│                                                │
+│  The server message appears here.              │
+│                                                │
+│  Back to sign in                               │
+└────────────────────────────────────────────────┘
 ```
 
 | Action | Result |
 |--------|--------|
 | Sign in | Dialog closes; user stays on Home, which now shows **Open my categories** and the **Your library** section |
+| Create account | The user is **not** signed in. The dialog switches to **Check your email**; the user opens the link in the email, then signs in with their password. Signing in before opening the link answers "Invalid email or password" |
+| Resend link | The server's message as a toast (the same for every email); a new link arrives only if the account is still unverified |
+| Send reset link | The server's message appears in the dialog; the reset link arrives by email |
 | × / Escape / click outside | Dialog closes; URL returns to `/` |
 
-Forgot password and Register are not in the dialog yet; they remain separate pages (§3.2–3.3).
+### 3.2 Reset password — `/auth/reset-password?token=`
 
----
-
-### 3.2 Registration — `/auth/register`
+Opened from the link in the reset email. It uses the auth layout (no app header) and opens whether or not the user is signed in.
 
 ```
-┌──────────────────────────── viewport ────────────────────────────┐
-│                                                                  │
-│              ┌────────────── ~400px ──────────────┐              │
-│              │  RemindMe                         │              │
-│              │                                   │              │
-│              │  Create account                   │              │
-│              │                                   │              │
-│              │  Email                            │              │
-│              │  ┌─────────────────────────────┐  │              │
-│              │  └─────────────────────────────┘  │              │
-│              │                                   │              │
-│              │  Password                         │              │
-│              │  ┌─────────────────────────────┐  │              │
-│              │  └─────────────────────────────┘  │              │
-│              │                                   │              │
-│              │  Confirm password                 │              │
-│              │  ┌─────────────────────────────┐  │              │
-│              │  └─────────────────────────────┘  │              │
-│              │                                   │              │
-│              │  [      Create account     ]      │              │
-│              │                                   │              │
-│              │  Already have an account? Sign in │              │
-│              └───────────────────────────────────┘              │
-│                                                                  │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────┐
+│  RemindMe                                      │
+│                                                │
+│  Reset password                                │
+│  Choose a new password for your account.       │
+│                                                │
+│  New password                                  │
+│  [                                          ]  │
+│  Confirm new password                          │
+│  [                                          ]  │
+│                                                │
+│  [              Reset password              ]  │
+└────────────────────────────────────────────────┘
 ```
 
-| Action | Result |
-|--------|--------|
-| Create account | Redirect to Home |
-| Sign in | → Login page |
+| Element | Behavior |
+|---------|----------|
+| **Token** | Read from the `token` search param. Without one, the page says the link is missing its token and offers **Request a new reset link** (→ `/?auth=forgot`) |
+| **Reset password** | Sends the token and the new password. On success the server's message appears as a toast, every session ends (the cached user becomes a guest) and the user goes to the sign-in dialog (`/?auth=login`) |
+| **Invalid or used link** | Error toast with the server's message; the form stays on the page |
 
----
+### 3.3 Verify email — `/auth/verify-email?token=`
 
-### 3.3 Forgot password — `/auth/forgot-password`
+Opened from the link in the verification email. It uses the auth layout (no app header) and opens whether or not the user is signed in. The page sends the token to the API once, when it opens; a valid link verifies the email but does not sign in.
 
 ```
-┌──────────────────────────── viewport ────────────────────────────┐
-│                                                                  │
-│              ┌────────────── ~400px ──────────────┐              │
-│              │  RemindMe                         │              │
-│              │                                   │              │
-│              │  Reset password                   │              │
-│              │                                   │              │
-│              │  Enter your email and we'll send  │              │
-│              │  you a reset link.                │              │
-│              │                                   │              │
-│              │  Email                            │              │
-│              │  ┌─────────────────────────────┐  │              │
-│              │  └─────────────────────────────┘  │              │
-│              │                                   │              │
-│              │  [      Send reset link    ]      │              │
-│              │                                   │              │
-│              │  Back to sign in                  │              │
-│              └───────────────────────────────────┘              │
-│                                                                  │
-└──────────────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────┐
+│  RemindMe                                      │
+│                                                │
+│  Verify email                                  │
+│  Invalid or expired verification token         │
+│                                                │
+│  Get a new link      Sign in                   │
+└────────────────────────────────────────────────┘
 ```
 
-| Action | Result |
-|--------|--------|
-| Send reset link | Success message (email sent) |
-| Back to sign in | → Login page |
+| Element | Behavior |
+|---------|----------|
+| **Token** | Sent once when the page opens. Without a token the page says the link is missing its token |
+| **While it runs** | "Verifying your email…" |
+| **Success** | "Email verified. Opening sign-in…", then Home with the sign-in view open and the toast "Email verified. Sign in to continue." An account already signed in on that browser stays signed in |
+| **Already verified** | A link opened again (or opened by a mail scanner first), or of an account verified another way: the same as success, with the toast "Email already verified. Sign in to continue." |
+| **Invalid or expired link** | The error message in red, then **Get a new link** (→ `/?auth=check-email`) and **Sign in** (→ `/?auth=login`) |
 
 ---
 
@@ -866,9 +917,9 @@ Used for destructive actions: delete category, delete topic, remove entity. The 
 
 | Wireframe | Route | Layout |
 |-----------|-------|--------|
-| Login (dialog on Home) | `/?login=true` (legacy `/auth/login` redirects) | Auth |
-| Registration | `/auth/register` | Auth |
-| Forgot password | `/auth/forgot-password` | Auth |
+| Sign in, create account, forgot password, check your email (dialog on Home, §3.1) | `/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email` (legacy `/?login=true` and `/auth/login` map to `?auth=login`) | Dialog on Home |
+| Reset password (§3.2) | `/auth/reset-password?token=` | Auth |
+| Verify email (§3.3) | `/auth/verify-email?token=` | Auth |
 | Home | `/` | App |
 | Category detail | `/categories/$categoryId` | App |
 | Topic detail | `/categories/$categoryId/topics/$topicId` | App |

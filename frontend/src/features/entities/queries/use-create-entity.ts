@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { toast } from 'sonner';
 
 import { createEntity } from '@/features/entities/api';
 import type { SaveEntityPayload } from '@/features/entities/types';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 export function useCreateEntity(categoryId: string, topicId: string) {
@@ -30,7 +29,7 @@ export function useCreateEntity(categoryId: string, topicId: string) {
             });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

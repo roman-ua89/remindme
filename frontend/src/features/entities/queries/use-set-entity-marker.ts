@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { setEntityMarker } from '@/features/entities/api';
 import { ENTITY_MARKER_OPTIONS } from '@/features/entities/markers';
 import type { Entity, EntityMarker } from '@remindme/contracts/entities';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type SetEntityMarkerVariables = {
@@ -42,7 +42,7 @@ export function useSetEntityMarker() {
             toast.success(getMarkerToastMessage(updated.marker));
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

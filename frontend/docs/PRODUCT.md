@@ -51,9 +51,9 @@ flowchart TD
 
 | Page | Purpose |
 |------|---------|
-| **Registration** | Create account |
-| **Login** | Sign-in dialog on Home (`/?login=true`), opened from **Log in** or when a guest opens a protected page; not a separate page |
-| **Forgot password** | Password recovery |
+| **Sign in, create account, forgot password, check your email** | One dialog on Home (`/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email`), opened from **Log in** or when a guest opens a protected page (signing in then opens that page). The four are views of the same dialog, not separate pages |
+| **Reset password** | Set a new password from the link in the reset email (`/auth/reset-password?token=`); opens whether or not the user is signed in |
+| **Verify email** | Confirm the address from the link in the verification email (`/auth/verify-email?token=`), then sign in with email and password; opens whether or not the user is signed in |
 | **Home** | Public landing page: slogan, **Log in** and **See how it works** for guests; logged-in users also see the tree card, **Open my categories**, **Your library** counts and the **Daily activity** and **Time in Player** charts |
 | **Categories** | List categories; add category via popover |
 | **Category detail** | List topics in a category; **Add topic**; open a topic |
@@ -66,9 +66,9 @@ flowchart TD
 ```mermaid
 flowchart LR
     subgraph auth [Auth]
-        Reg[Registration]
-        Login[Login]
-        Forgot[Forgot password]
+        Dialog["Sign in, create account, forgot password, check your email (dialog on Home)"]
+        Reset[Reset password]
+        Verify[Verify email]
     end
     subgraph main [Main app]
         Home[Home]
@@ -77,6 +77,10 @@ flowchart LR
         EntityPage[Entity constructor]
         Player[Player]
     end
+    Dialog -->|"Signed in"| Home
+    Reset -->|"Saved: sign in again"| Dialog
+    Dialog -->|"Account created: check your email"| Verify
+    Verify -->|"Verified: signed in"| Home
     Home --> CatDetail
     CatDetail --> TopicDetail
     TopicDetail --> EntityPage
@@ -89,7 +93,7 @@ flowchart LR
 
 **Home** (`/`)
 
-- Guests: slogan, **Log in** (opens the login dialog) and **See how it works** (also opens the login dialog; there is no tour yet). Below them, **Grow your tree** shows three stage cards: Sprout at Level 1, Leaves at Level 4, Apples at Level 6.
+- Guests: slogan, **Log in** (opens the sign-in dialog, `/?auth=login`) and **See how it works** (opens the same dialog; there is no tour yet). Below them, **Grow your tree** shows three stage cards: Sprout at Level 1, Leaves at Level 4, Apples at Level 6.
 - Logged in: **Your tree** card — the tree at the stage of the user's level (any of the six: Sprout, Seedling, Sapling, Leaves, Blossom or Apples), the total drops and the level ("7 drops · Level 3"), the drops earned today ("1 / 3 today") and below them one line: "Spend up to 20 more minutes in the Player to earn the rest today." while today's cap is not reached, or "Come back tomorrow to earn up to 3 more drops." once it is. When decay has lowered the level, the line "Your tree lost a level — 10 minutes in the Player brings it back" shows as well. **Open my categories** (→ `/categories`) sits on the card. Until the score loads, the tree slot stays empty and the numbers show a dash.
 - Logged in: **Your library** — counts of categories, topics and entities.
 - Logged in: **Daily activity** — stacked bar chart, one bar per day of the selected month: **Skipped** (gold) at the bottom, **Revised** (terracotta) on top. Defaults to the current month; **Prev month** / **Next** (top right, on the chart title row) page through months: Next is disabled on the current month, Prev is disabled on the first month that has any activity (or on the current month if there is none yet). Empty months in between (e.g. a long break) stay reachable. Days are the user's local calendar days. Counts come only from Player **Done** / **Skip** clicks from the moment the feature shipped. Data is cached for a day and refreshed after any Done/Skip. From 768px wide it sits beside **Time in Player**; below that the two stack.
@@ -330,9 +334,11 @@ Minimal structure — no technical detail:
 
 | Flow | Behavior |
 |------|----------|
-| **Registration** | Email + password (assumed); success → Home |
-| **Login** | Credentials in the sign-in dialog on Home → Home (dialog closes) |
-| **Forgot password** | Email → reset link flow → Login |
+| **Create account** | Email + password in the dialog on Home; success does **not** sign in. The dialog shows **Check your email**, with a **Resend link** button. Signing in before opening the link answers "Invalid email or password" |
+| **Sign in** | Credentials in the sign-in dialog on Home (`?auth=login`) → Home (dialog closes), or the page the guest was trying to open. The view also has **Send a new link** for an account still waiting for verification |
+| **Forgot password** | Email in the dialog (`?auth=forgot`) → reset link by email → reset page → new password → sign in again |
+| **Verify email** | Link in the verification email → verify page → sign-in view on Home → sign in with the password. The link verifies once and works for 24 hours; opened again, it says the email is already verified. An expired one offers **Get a new link**. A password reset also verifies the email |
+| **Sessions** | Resetting the password, **Log out everywhere** and a role change by an admin end every session. A tab whose session ended this way says so on its next action and opens sign-in, then returns to the same page |
 
 Users have roles (`user`, `admin`; extensible). Regular users see only their own categories, topics, and entities. Schema details: [DATABASE.md](DATABASE.md). Multi-device sync is an implicit benefit of accounts, not a separate feature spec.
 

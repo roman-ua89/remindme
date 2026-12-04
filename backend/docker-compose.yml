@@ -12,5 +12,14 @@ services:
         volumes:
             - remindme_pg_data:/var/lib/postgresql/data
 
+    # Local inbox for MAIL_DRIVER=mailpit: web UI at http://localhost:8025, nothing leaves the machine.
+    mailpit:
+        image: axllent/mailpit:v1.27
+        container_name: remindme-mailpit
+        restart: unless-stopped
+        ports:
+            - '8025:8025'
+            - '1025:1025'
+
 volumes:
     remindme_pg_data:

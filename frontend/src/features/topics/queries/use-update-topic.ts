@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { updateTopic } from '@/features/topics/api';
 import type { UpdateTopicFormValues } from '@/features/topics/schemas';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type UpdateTopicVariables = {
@@ -20,7 +19,7 @@ export function useUpdateTopic(categoryId: string) {
             queryClient.invalidateQueries({ queryKey: queryKeys.topics.all(categoryId) });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

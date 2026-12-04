@@ -13,6 +13,8 @@ import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AppPlayerRouteImport } from './routes/_app/player'
 import { Route as AppFrontendRouteImport } from './routes/_app/frontend'
@@ -39,6 +41,16 @@ const IndexRoute = IndexRouteImport.update({
 const AuthIndexRoute = AuthIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
@@ -92,6 +104,8 @@ export interface FileRoutesByFullPath {
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
   '/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
@@ -104,6 +118,8 @@ export interface FileRoutesByTo {
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth': typeof AuthIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
   '/categories/$categoryId': typeof AppCategoriesCategoryIdIndexRoute
@@ -119,6 +135,8 @@ export interface FileRoutesById {
   '/_app/frontend': typeof AppFrontendRoute
   '/_app/player': typeof AppPlayerRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
   '/_app/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
@@ -134,6 +152,8 @@ export interface FileRouteTypes {
     | '/frontend'
     | '/player'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth/'
     | '/categories/'
     | '/categories/$categoryId/'
@@ -146,6 +166,8 @@ export interface FileRouteTypes {
     | '/frontend'
     | '/player'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth'
     | '/categories'
     | '/categories/$categoryId'
@@ -160,6 +182,8 @@ export interface FileRouteTypes {
     | '/_app/frontend'
     | '/_app/player'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth/'
     | '/_app/categories/'
     | '/_app/categories/$categoryId/'
@@ -202,6 +226,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/auth/'
       preLoaderRoute: typeof AuthIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/verify-email': {
+      id: '/auth/verify-email'
+      path: '/verify-email'
+      fullPath: '/auth/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/reset-password': {
+      id: '/auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/auth/login': {
@@ -292,11 +330,15 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 
 interface AuthRouteRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
+  AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 

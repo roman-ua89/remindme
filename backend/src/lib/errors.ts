@@ -49,6 +49,10 @@ export function conflict(messageOrKey: string | MessageKeyValue) {
     return new AppError(messageOrKey, 409, 'CONFLICT');
 }
 
+export function tooManyRequests(messageKey: MessageKeyValue = MessageKey.AUTH_TOO_MANY_ATTEMPTS) {
+    return keyedError(messageKey, 429, 'TOO_MANY_REQUESTS');
+}
+
 export function validationError(errors: Array<{ field: string; message: string }>) {
     return new AppError('Validation failed', 422, 'VALIDATION_ERROR', errors);
 }

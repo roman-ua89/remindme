@@ -1,18 +1,13 @@
 import { Outlet, createFileRoute, redirect } from '@tanstack/react-router';
 
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
-import { isUnauthorizedError } from '@/lib/auth';
 
 export const Route = createFileRoute('/_app')({
-    beforeLoad: async ({ context }) => {
-        try {
-            const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
-            if (typeof user.id === 'string') return;
-        } catch (error) {
-            if (!isUnauthorizedError(error)) throw error;
-        }
+    beforeLoad: async ({ context, location }) => {
+        const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
+        if (user !== null) return;
 
-        throw redirect({ to: '/', search: { login: true } });
+        throw redirect({ to: '/', search: { auth: 'login', redirect: location.href } });
     },
     component: AppLayout,
 });

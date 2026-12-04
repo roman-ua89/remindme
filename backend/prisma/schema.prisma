@@ -28,13 +28,16 @@ model User {
   passwordHash    String   @map("password_hash")
   displayName     String?  @map("display_name")
   isActive        Boolean  @default(true) @map("is_active")
+  /// Signed into the JWT as `ver`; bumped on password reset so older sessions stop validating
+  tokenVersion    Int      @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  userRoles            UserRole[]
-  passwordResetTokens  PasswordResetToken[]
-  categories           Category[]
+  userRoles               UserRole[]
+  passwordResetTokens     PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  categories              Category[]
   mediaAssets          MediaAsset[]
   dailyActivity        UserDailyActivity[]
 
@@ -117,6 +120,31 @@ model PasswordResetToken {
 
   @@index([userId, createdAt])
   @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("email_verification_tokens")
+}
+
+/// Fixed-window hit counters for the auth rate limits (lib/rate-limit.ts), shared by every API instance.
+/// `key` is the limiter name plus a SHA-256 of the client key (IP, email or user id), so no raw emails are stored.
+model RateLimitBucket {
+  key     String   @id
+  hits    Int
+  resetAt DateTime @map("reset_at") @db.Timestamptz(6)
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
 }
 
 model Category {

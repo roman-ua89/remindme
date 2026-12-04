@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { deleteEntity } from '@/features/entities/api';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type DeleteEntityVariables = {
@@ -27,7 +26,7 @@ export function useDeleteEntity(categoryId: string, topicId: string) {
             queryClient.invalidateQueries({ queryKey: queryKeys.stats.library });
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

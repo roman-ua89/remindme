@@ -31,7 +31,7 @@ export const GuestHome = () => {
                 <p className='mt-5 max-w-[640px] text-[23px] leading-[1.6] text-muted-foreground'>
                     Make your own cards, review them in short daily sessions, and watch your tree grow as your knowledge sticks.
                 </p>
-                <Button size='xl' className='mt-9 px-[34px] text-[21px]' onClick={() => navigate({ to: '/', search: { login: true } })}>
+                <Button size='xl' className='mt-9 px-[34px] text-[21px]' onClick={() => navigate({ to: '/', search: { auth: 'login' } })}>
                     See how it works
                 </Button>
             </section>

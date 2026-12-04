@@ -36,7 +36,7 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included entities in the topic, else in the category, else `0` (createEntity) |
 | `visibility` | Default `'included'` on `entities` INSERT |
 
-All database writes go through **Prisma ORM** — there is no raw SQL in application code.
+All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `$executeRaw`) is the rate-limit counter store in `lib/rate-limit.ts`, which needs an atomic increment-or-reset.
 
 ---
 
@@ -44,7 +44,7 @@ All database writes go through **Prisma ORM** — there is no raw SQL in applica
 
 | Domain | Write operations | Read-only operations |
 |--------|------------------|----------------------|
-| Auth | register, forgotPassword, resetPassword | login, getCurrentUser, logout |
+| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere (+ rate-limit counters on login, register, forgot-password, resend) | login, getCurrentUser, logout |
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
@@ -54,7 +54,7 @@ All database writes go through **Prisma ORM** — there is no raw SQL in applica
 | Media | uploadMedia | getMediaFile |
 | Seed | permissions, roles, role_permissions, admin user | — |
 
-**Not implemented:** delete user, create user (admin), change email, verify email, reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their entity), RBAC admin CRUD, password-reset token cleanup.
+**Not implemented:** delete user, create user (admin), change email, reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their entity), RBAC admin CRUD, password-reset and email-verification token cleanup.
 
 ---
 
@@ -72,10 +72,18 @@ All database writes go through **Prisma ORM** — there is no raw SQL in applica
 |-------|-----------|-------------|
 | `users` | INSERT | `email`, `password_hash`, `display_name` |
 | `user_roles` | INSERT | `user_id`, `role_id` (default `user` role) |
+| `email_verification_tokens` | INSERT | `user_id`, `token_hash`, `expires_at` (now + 24 hours) |
 
-**Defaults:** `users.id`, `users.is_active = true`, `users.created_at`, `users.updated_at`
+**Defaults:** `users.id`, `users.is_active = true`, `users.email_verified_at = NULL`, `users.created_at`, `users.updated_at`, `email_verification_tokens.id`, `email_verification_tokens.used_at = NULL`, `email_verification_tokens.created_at`
 
-**Note:** The route also calls `login()` (READ only) and sets an auth cookie — no extra writes.
+**Note:** The user row, its roles and its first verification token are written by one nested Prisma create, so they succeed or fail together. Two sign-ups with one email at the same moment both pass the email lookup; the unique index on `users.email` stops the slower INSERT (Prisma `P2002`), which `register` answers with the same `409` as a taken email. The verification link (`APP_URL/auth/verify-email?token=<raw>`) is emailed after the response (`runInBackground` in `lib/background.ts`) through `lib/mailer.ts`, with no DB write except the token cleanup below. A send failure is only logged; registration still succeeds. No session is started and no cookie is set: the user opens the link, then signs in with their password (see Verify email, Login).
+
+**Token cleanup:** every place that creates an email token (register, forgot-password, resend) has a 1-in-100 chance to delete every expired token of both kinds, used or not, in the same background task. A failure there is only logged.
+
+```sql
+DELETE FROM email_verification_tokens WHERE expires_at < now();
+DELETE FROM password_reset_tokens WHERE expires_at < now();
+```
 
 ```sql
 -- Illustrative
@@ -84,6 +92,9 @@ VALUES (gen_random_uuid(), 'user@example.com', '$2b$...', 'Display Name', true, 
 
 INSERT INTO user_roles (user_id, role_id)
 VALUES ('<user_id>', '<user_role_id>');
+
+INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, created_at)
+VALUES (gen_random_uuid(), '<user_id>', '<sha256_hash>', now() + interval '24 hours', now());
 ```
 
 ---
@@ -93,9 +104,13 @@ VALUES ('<user_id>', '<user_role_id>');
 - **Service:** `login()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
 - **Route:** `POST /api/v1/auth/login`
 - **Transaction:** no
-- **DB impact:** READ only
+- **DB impact:** READ only for the account. The route's rate limiters write `rate_limit_buckets` first (see Rate-limit counters)
 
 **Tables read:** `users`, `user_roles`, `roles`, `role_permissions`, `permissions`
+
+The JWT carries `ver` = `users.token_version` at login. Every authenticated request (`middleware/auth.ts`) also READs `users.token_version` and `users.is_active` and rejects the session when the account is inactive or `ver` no longer matches.
+
+**Note:** `email_verified_at` is read here: an account whose email is not verified gets the same `auth.invalid_credentials` (401) as a wrong password, so every signed-in user is verified.
 
 ---
 
@@ -114,6 +129,20 @@ VALUES ('<user_id>', '<user_role_id>');
 
 ---
 
+#### Log out everywhere
+
+- **Service:** `logoutEverywhere()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
+- **Route:** `POST /api/v1/auth/logout-all` (signed in)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | UPDATE | `token_version` + 1 |
+
+Every JWT issued before carries the old `ver`, so `auth` rejects it with `401` on every device. The route also clears this browser's cookie.
+
+---
+
 #### Forgot password
 
 - **Service:** `forgotPassword()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
@@ -126,7 +155,7 @@ VALUES ('<user_id>', '<user_role_id>');
 
 **Defaults:** `id`, `created_at`. `used_at` stays NULL until reset.
 
-**Note:** If email is not found, no row is inserted (silent no-op).
+**Note:** The route answers before the lookup; the lookup, the INSERT and the email run after the response (`runInBackground` in `lib/background.ts`, kept alive on Vercel by `waitUntil`). If the email is not found, or its account is inactive, no row is inserted (silent no-op). The INSERT may come with the token cleanup (see Register user). The response is the same either way, takes the same time and never contains the token. For a known email, the link `APP_URL/auth/reset-password?token=<raw>` is emailed through `lib/mailer.ts` (no DB write for the email). If sending fails, the error is logged and the response is still the same.
 
 ```sql
 INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, created_at)
@@ -143,14 +172,92 @@ VALUES (gen_random_uuid(), '<user_id>', '<sha256_hash>', now() + interval '1 hou
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `users` | UPDATE | `password_hash` |
-| `password_reset_tokens` | UPDATE | `used_at` |
+| `password_reset_tokens` | UPDATE | `used_at` (this token first, as a claim; then every other unused token of the user) |
+| `users` | UPDATE | `password_hash`, `token_version` (+1); `email_verified_at` (only while it is NULL) |
+
+**Tables read:** `password_reset_tokens` (with `users.is_active`).
+
+**Effect:** the new `token_version` makes every JWT issued before the reset fail the `ver` check in `middleware/auth.ts`, so existing sessions stop working. The reset link proves the user reads the inbox, so an unverified email becomes verified. An unknown, used or expired token, or one of an inactive account, gets `auth.invalid_reset_token` (400) and nothing is written. The claim `UPDATE … WHERE used_at IS NULL` lets only one of two racing requests with the same link through; the other gets the same 400, so one link saves one password.
 
 ```sql
 BEGIN;
-UPDATE users SET password_hash = '$2b$...', updated_at = now() WHERE id = '<user_id>';
-UPDATE password_reset_tokens SET used_at = now() WHERE id = '<token_id>';
+UPDATE password_reset_tokens SET used_at = now() WHERE id = '<token_row_id>' AND used_at IS NULL; -- 0 rows → 400
+UPDATE password_reset_tokens SET used_at = now() WHERE user_id = '<user_id>' AND used_at IS NULL;
+UPDATE users SET password_hash = '$2b$...', token_version = token_version + 1, updated_at = now() WHERE id = '<user_id>';
+UPDATE users SET email_verified_at = now(), updated_at = now() WHERE id = '<user_id>' AND email_verified_at IS NULL;
 COMMIT;
+```
+
+---
+
+#### Verify email
+
+- **Service:** `verifyEmail()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
+- **Route:** `POST /api/v1/auth/verify-email` (public; body `{ token }`); on success returns `{ message }` and sets no cookie: the user signs in with their password next
+- **Transaction:** yes (interactive)
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `email_verification_tokens` | UPDATE | `used_at` (this token first, as a claim; then every other unused token of the user) |
+| `users` | UPDATE | `email_verified_at` (only while it is NULL, so the first time is kept) |
+
+**Tables read:** `email_verification_tokens` (with `users.is_active`, `users.email_verified_at`).
+
+**Note:** The token is looked up by its SHA-256 hash. An unknown token, or one of an inactive account, gets `auth.invalid_verification_token` (400). Any token of an account that is already verified, used or expired or not, gets `200` `auth.email_already_verified` and nothing is written. Otherwise a used or expired token (older than 24 hours) gets the 400. The link verifies once: the claim `UPDATE … WHERE used_at IS NULL` lets only one of two racing requests through, the other answers `auth.email_already_verified`, and the user's other links are spent with it. Expired tokens disappear with the token cleanup (see Register user).
+
+```sql
+BEGIN;
+UPDATE email_verification_tokens SET used_at = now() WHERE id = '<token_row_id>' AND used_at IS NULL; -- 0 rows → "already verified"
+UPDATE email_verification_tokens SET used_at = now() WHERE user_id = '<user_id>' AND used_at IS NULL;
+UPDATE users SET email_verified_at = now(), updated_at = now() WHERE id = '<user_id>' AND email_verified_at IS NULL;
+COMMIT;
+```
+
+---
+
+#### Resend verification
+
+- **Service:** `resendVerification()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
+- **Route:** `POST /api/v1/auth/resend-verification` (public; body `{ email }`)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | READ | `id`, `email`, `is_active`, `email_verified_at` |
+| `email_verification_tokens` | INSERT | `user_id`, `token_hash`, `expires_at` (now + 24 hours) |
+
+**Note:** Like forgot-password, the response (`auth.verification_email_sent`) comes before the lookup, the same for every email; the lookup, insert and email run after it (`lib/background.ts`). Only an active account with `email_verified_at IS NULL` gets a new token and email. A mail failure is only logged. The INSERT may come with the token cleanup (see Register user).
+
+```sql
+SELECT id, email, is_active, email_verified_at FROM users WHERE email = '<lowercased_email>';
+
+INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, created_at)
+VALUES (gen_random_uuid(), '<user_id>', '<sha256_hash>', now() + interval '24 hours', now());
+```
+
+---
+
+#### Rate-limit counters
+
+- **Code:** `PrismaRateLimitStore` in [lib/rate-limit.ts](../src/lib/rate-limit.ts); limits in [auth.rate-limits.ts](../src/modules/auth/auth.rate-limits.ts)
+- **Routes:** `POST /api/v1/auth/login`, `/register`, `/forgot-password`, `/resend-verification`, before validation
+- **Transaction:** no (each statement is atomic)
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `rate_limit_buckets` | INSERT … ON CONFLICT UPDATE | `key`; `hits` +1, or 1 when the window has ended; `reset_at` = now + window when a window starts |
+| `rate_limit_buckets` | UPDATE | `hits` −1, login only, when the attempt succeeds, so correct passwords don't count |
+| `rate_limit_buckets` | DELETE | Expired rows, on about 1 in 100 increments |
+
+**Note:** One row per limiter and client. `key` is `<limiter>:<sha256 of the client key>` (IP, IP + email, email or user id), so no raw email is stored. Each request adds a hit to every limiter on its route (login and forgot-password have two). Once `hits` passes the limit, the route answers 429 and the service never runs. Times use the database clock (`now()`).
+
+```sql
+INSERT INTO rate_limit_buckets (key, hits, reset_at)
+VALUES ('login-account:<sha256>', 1, now() + interval '15 minutes')
+ON CONFLICT (key) DO UPDATE SET
+    hits = CASE WHEN rate_limit_buckets.reset_at <= now() THEN 1 ELSE rate_limit_buckets.hits + 1 END,
+    reset_at = CASE WHEN rate_limit_buckets.reset_at <= now() THEN EXCLUDED.reset_at ELSE rate_limit_buckets.reset_at END
+RETURNING hits, reset_at;
 ```
 
 ---
@@ -163,16 +270,22 @@ COMMIT;
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `users` | UPDATE | `is_active`, `display_name` (when provided) |
-| `user_roles` | DELETE | all rows for `user_id` (when `roleCodes` provided) |
+| `users` | UPDATE | `is_active`, `display_name` (when provided); `token_version` +1 when the roles change |
+| `user_roles` | DELETE | all rows for `user_id` (when `roleCodes` differ from the current roles) |
 | `user_roles` | INSERT | `user_id`, `role_id` per role (replaces previous assignments) |
 
-```sql
-UPDATE users SET is_active = false, display_name = 'New Name', updated_at = now()
-WHERE id = '<user_id>';
+**Tables read:** `roles` (the codes sent), `user_roles` (the current roles, when `roleCodes` is sent).
 
+**Note:** Roles and permissions are signed into the session JWT, and `middleware/auth.ts` reads only `is_active` and `token_version` from the database. So a role change bumps `token_version`: the user's sessions end, and the next sign-in signs the new roles into the token. The same set of roles sent again changes neither `user_roles` nor `token_version`.
+
+```sql
+BEGIN;
+SELECT role_id FROM user_roles WHERE user_id = '<user_id>';
 DELETE FROM user_roles WHERE user_id = '<user_id>';
 INSERT INTO user_roles (user_id, role_id) VALUES ('<user_id>', '<admin_role_id>');
+UPDATE users SET is_active = false, display_name = 'New Name', token_version = token_version + 1, updated_at = now()
+WHERE id = '<user_id>';
+COMMIT;
 ```
 
 ---
@@ -588,7 +701,7 @@ VALUES (gen_random_uuid(), '<user_id>', '<uuid>.png', 'image/png', 12345, 'photo
 | Permissions loop | `permissions` | UPSERT | `code`, `name`, `description` |
 | Roles loop | `roles` | UPSERT | `code`, `name`, `description` |
 | Role-permissions loop | `role_permissions` | UPSERT | `role_id`, `permission_id` |
-| Admin user (if missing) | `users` | INSERT | `email`, `password_hash`, `display_name` |
+| Admin user (if missing) | `users` | INSERT | `email`, `password_hash`, `display_name`, `email_verified_at` |
 | Admin user (if missing) | `user_roles` | INSERT | `user_id`, `role_id` (admin role) |
 
 ---
@@ -610,6 +723,7 @@ flowchart TD
     categories["DELETE categories CASCADE"]
     mediaAssets["DELETE media_assets CASCADE"]
     resetTokens["DELETE password_reset_tokens CASCADE"]
+    verifyTokens["DELETE email_verification_tokens CASCADE"]
     dailyActivity["DELETE user_daily_activity CASCADE"]
 
     deleteCategory -->|"topics.category_id ON DELETE RESTRICT"| stopCategory
@@ -620,12 +734,13 @@ flowchart TD
     deleteUser --> categories
     deleteUser --> mediaAssets
     deleteUser --> resetTokens
+    deleteUser --> verifyTokens
     deleteUser --> dailyActivity
 ```
 
 | Parent DELETE | Child effect | FK rule |
 |---------------|--------------|---------|
-| `users` | `user_roles`, `password_reset_tokens`, `categories`, `media_assets`, `user_daily_activity` | CASCADE |
+| `users` | `user_roles`, `password_reset_tokens`, `email_verification_tokens`, `categories`, `media_assets`, `user_daily_activity` | CASCADE |
 | `categories` | `topics` | **RESTRICT** (app also blocks if topics exist) |
 | `topics` | `entities` → `entity_blocks` → `list_block_rows` | CASCADE chain |
 | `entities` | `entity_blocks` → `list_block_rows` | CASCADE chain |
@@ -638,7 +753,7 @@ flowchart TD
 
 ## 5. Column usage matrix
 
-Every column across all 12 tables, and how the application uses it today.
+Every column across all 15 tables, and how the application uses it today.
 
 **Legend:** ✅ Written by app · 👁 Read only · ⚙ Auto/default · 🌱 Seed only · ➕ Create-only · ⬆ Increment-only · ❌ Unused
 
@@ -650,8 +765,9 @@ Every column across all 12 tables, and how the application uses it today.
 | `email` | ✅ ➕ | Set at register; no update-email API |
 | `password_hash` | ✅ | register, resetPassword |
 | `display_name` | ✅ | register, updateUser (admin) |
-| `is_active` | ✅ | updateUser (admin); default true on register |
-| `email_verified_at` | ❌ | Schema only — no verify-email flow |
+| `is_active` | ✅ 👁 | updateUser (admin); default true on register; read on every authenticated request (session check) |
+| `token_version` | ✅ 👁 | resetPassword (+1); read at login (JWT `ver`) and on every authenticated request (session check) |
+| `email_verified_at` | ✅ 👁 🌱 | verifyEmail and resetPassword (set once, while NULL); migration `verify_existing_users` set it for accounts older than verification; seed sets it for the dev admin; read by login (unverified → 401), for `emailVerified` in the profile and by resendVerification; NULL on register |
 | `created_at` | ⚙ 👁 | Default; exposed in admin user list |
 | `updated_at` | ⚙ | Auto on user UPDATE |
 
@@ -700,6 +816,27 @@ Every column across all 12 tables, and how the application uses it today.
 | `created_at` | ⚙ | Default on insert |
 
 **Gap:** expired/used tokens are never deleted — table grows over time.
+
+### `email_verification_tokens`
+
+| Column | Usage | Notes |
+|--------|-------|-------|
+| `id` | ⚙ 👁 | |
+| `user_id` | ✅ 👁 | register, resendVerification (insert), verifyEmail (read) |
+| `token_hash` | ✅ 👁 | register, resendVerification (insert), verifyEmail (lookup) |
+| `expires_at` | ✅ 👁 | register, resendVerification (insert), verifyEmail (check) |
+| `used_at` | ✅ 👁 | verifyEmail (this token, then every unused token of the user) |
+| `created_at` | ⚙ | Default on insert |
+
+**Gap:** expired/used tokens are never deleted — table grows over time.
+
+### `rate_limit_buckets`
+
+| Column | Usage | Notes |
+|--------|-------|-------|
+| `key` | ✅ 👁 | `<limiter>:<sha256>`, written by every rate-limited auth route |
+| `hits` | ✅ 👁 | +1 per request, reset to 1 when the window ends; −1 after a successful login |
+| `reset_at` | ✅ 👁 | End of the current window; expired rows are pruned on about 1 in 100 increments |
 
 ### `categories`
 
@@ -793,13 +930,12 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 
 | Operation | Relevant columns/tables |
 |-----------|-------------------------|
-| Delete user | `users` + CASCADE to `user_roles`, `categories`, `media_assets`, `password_reset_tokens`, `user_daily_activity` |
+| Delete user | `users` + CASCADE to `user_roles`, `categories`, `media_assets`, `password_reset_tokens`, `email_verification_tokens`, `user_daily_activity` |
 | Create user (admin) | `users`, `user_roles` |
 | Change email | `users.email` |
-| Verify email | `users.email_verified_at` |
 | Reorder categories/topics/entities | `categories.position`, `topics.position`, `entities.position` |
 | Delete media asset | `media_assets` (+ stored file); no endpoint, assets are deleted only with their entity today |
-| Password reset token cleanup | `password_reset_tokens` |
+| Password reset and email verification token cleanup | `password_reset_tokens`, `email_verification_tokens` |
 | RBAC management | `roles`, `permissions`, `role_permissions` |
 
 ---
@@ -815,6 +951,7 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 
 ```
 backend/src/modules/auth/auth.service.ts
+backend/src/lib/rate-limit.ts
 backend/src/modules/users/users.service.ts
 backend/src/modules/categories/categories.service.ts
 backend/src/modules/topics/topics.service.ts
