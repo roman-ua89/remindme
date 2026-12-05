@@ -82,3 +82,15 @@ export const emailChangeUserLimiter = createRateLimiter({
     limit: 5,
     keyGenerator: (req) => userKey(req),
 });
+
+/*
+ * Account deletion checks the password, so wrong attempts are capped per account like login. A success deletes the
+ * account, so only failures count.
+ */
+export const deleteAccountUserLimiter = createRateLimiter({
+    name: 'delete-account-user',
+    windowMs: 15 * MINUTE,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => userKey(req),
+});

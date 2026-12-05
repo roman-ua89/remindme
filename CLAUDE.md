@@ -37,6 +37,7 @@ npm run db:generate               # regenerate Prisma client
 npm run db:seed:base              # roles, permissions
 npm run db:seed:dev               # dev admin admin@remindme.local / admin12345
 npm run db:studio
+npm run test:integration          # backend tests against the real DB (migrated + db:seed:base); not part of `npm run ci`
 
 # Frontend (run in frontend/)
 npm run lint                      # eslint (@tanstack/eslint-config)

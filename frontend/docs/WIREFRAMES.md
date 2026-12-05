@@ -475,11 +475,13 @@ Signed-in users only. Opened from **Account settings** in the user menu, which s
 | Element | Behavior |
 |---------|----------|
 | **Breadcrumb `Home`** | Goes to Home (`/`) |
-| **Section nav** | **Profile** is the only section with a page, shown as current. Password & security, Sessions, Revision, Notifications, Appearance, Your data and Delete account are disabled, each with a "Later" hint |
+| **Section nav** | **Profile** is the only section with a page, shown as current. **Delete account** scrolls to the Delete account card. Password & security, Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
 | **Display name** | Optional, trimmed, max 100 characters. An empty name saves as no name. **Save profile** (green) is enabled only when the name differs from the saved one and is valid; saving shows "Profile saved" |
 | **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email card below and focuses **New email**; it is hidden while the card is open |
 | **Change email card** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the card. While a request is pending the card stays open, and Cancel does not touch the request |
 | **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the card open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
+| **Delete account card** | Last card, with a red tint. It says what is removed: the account, the library counts (categories, topics, entities from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
+| **Delete account dialog** | "Delete your account?" with **Password** and **Type your email** (must match the account email, case ignored). **Delete forever** (solid red) is enabled once both are valid. A wrong password or email shows under its field; the last admin gets an error toast. On success the session ends, the app goes to Home as a guest and shows "Your account has been deleted". **Cancel** clears the fields |
 
 ---
 
@@ -1002,6 +1004,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-04 | Delete account card and confirmation dialog on Account settings (§4b) |
 | 2026-12-04 | Account settings (`/account`) with the Profile and Change email cards, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
 | 2026-11-23 | Redesign: Home (guest and logged in), list pages on the shared `ListRow`, Constructor and Player match the shipped design; Add topic is a popover; the Player has its own top bar |
 | 2026-08-31 | Code template: **Blured by default** checkbox below the editor (§7.1, §7.5) |

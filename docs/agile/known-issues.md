@@ -54,3 +54,4 @@
 - The email logo loads from `${APP_URL}/logo192.png`, so in development (`APP_URL=http://localhost:5173`) real inboxes show a broken image; it only loads once `APP_URL` is the public site origin.
 - Cancelling a pending email change (banner **Cancel**) runs at once, without an `AlertDialog`: it deletes no data, only spends the link, and a new request can be sent at any time.
 - Because the email row and menu read the cached `/auth/me`, a tab that stayed open on another device after an email change shows the old address until its next request gets the `401` and opens sign-in.
+- The last-admin check in `deleteAccount` runs before the delete transaction and takes no lock: two admins deleting their accounts at the same moment can both succeed and leave no admin. Accepted as rare.

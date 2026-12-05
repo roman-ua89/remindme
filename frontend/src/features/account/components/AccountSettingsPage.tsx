@@ -6,6 +6,7 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { AccountSettingsNav } from '@/features/account/components/AccountSettingsNav';
 import { ChangeEmailCard } from '@/features/account/components/ChangeEmailCard';
+import { DeleteAccountCard } from '@/features/account/components/DeleteAccountCard';
 import { ProfileCard } from '@/features/account/components/ProfileCard';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 
@@ -45,6 +46,7 @@ export const AccountSettingsPage = () => {
                         {isEmailFormVisible ? (
                             <ChangeEmailCard user={user} focusNewEmail={isEmailFormOpen} onClose={() => setIsEmailFormOpen(false)} />
                         ) : null}
+                        <DeleteAccountCard user={user} />
                     </div>
                 </div>
             </PageContainer>

@@ -44,7 +44,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 
 | Domain | Write operations | Read-only operations |
 |--------|------------------|----------------------|
-| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange (+ rate-limit counters on login, register, forgot-password, resend, email change) | login, getCurrentUser, logout |
+| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange, deleteAccount (+ rate-limit counters on login, register, forgot-password, resend, email change, delete account) | login, getCurrentUser, logout |
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
@@ -54,7 +54,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 | Media | uploadMedia | getMediaFile |
 | Seed | permissions, roles, role_permissions, admin user | — |
 
-**Not implemented:** delete user, create user (admin), reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their entity), RBAC admin CRUD.
+**Not implemented:** delete user by an admin (users delete their own account: deleteAccount), create user (admin), reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their entity), RBAC admin CRUD.
 
 ---
 
@@ -355,6 +355,37 @@ UPDATE email_change_tokens SET used_at = now() WHERE id = '<token_row_id>' AND u
 UPDATE email_change_tokens SET used_at = now() WHERE user_id = '<user_id>' AND used_at IS NULL;
 UPDATE users SET email = 'new@example.com', email_verified_at = now(), token_version = token_version + 1, updated_at = now()
 WHERE id = '<user_id>';
+COMMIT;
+```
+
+---
+
+#### Delete account
+
+- **Service:** `deleteAccount()` — [account.service.ts](../src/modules/auth/account.service.ts)
+- **Route:** `DELETE /api/v1/auth/me` (signed in; body `{ currentPassword, confirmEmail }`; per-account limit of 5 failed attempts per 15 minutes)
+- **Transaction:** yes (batch, so a large library's cascades are not cut off by the interactive-transaction timeout), for the deletes; the `media_assets` read runs just before it
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | READ | `email`, `password_hash`, `is_active`, with `user_roles` → `roles.code` |
+| `users` | READ (count) | only for an admin: other active users with the `admin` role |
+| `media_assets` | READ | `storage_key` of every asset of the user |
+| `topics` | DELETE | every topic in the user's categories; `entities`, `entity_blocks`, `list_block_rows` cascade |
+| `categories` | DELETE | every category of the user |
+| `users` | DELETE | the user row; `user_roles`, `password_reset_tokens`, `email_verification_tokens`, `email_change_tokens`, `media_assets`, `user_daily_activity` cascade |
+
+**Note:** The checks run in this order, and nothing is written until they all pass. A wrong password answers `422` with a field error on `currentPassword`; a `confirmEmail` that does not match `users.email` (case ignored) answers `422` with a field error on `confirmEmail`. An admin is refused with `409` `auth.last_admin` when no other active user has the `admin` role. `topics.category_id` is `ON DELETE RESTRICT`, so the topics are deleted before the categories; a delete of the user row alone would fail on it. After the commit the stored image files are deleted through the storage driver (`runInBackground`; a failed delete is only logged and leaves an orphan file). Rate-limit buckets keyed by this user stay until they expire.
+
+**Effect:** the route clears this browser's cookie. Every other session of the user fails `auth` with `401` on its next request, because the user row is gone.
+
+```sql
+SELECT storage_key FROM media_assets WHERE user_id = '<user_id>';
+
+BEGIN;
+DELETE FROM topics WHERE category_id IN (SELECT id FROM categories WHERE user_id = '<user_id>');
+DELETE FROM categories WHERE user_id = '<user_id>';
+DELETE FROM users WHERE id = '<user_id>';
 COMMIT;
 ```
 

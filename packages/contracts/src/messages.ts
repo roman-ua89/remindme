@@ -21,6 +21,9 @@ export const MessageKey = {
   AUTH_EMAIL_CHANGE_CANCELLED: 'auth.email_change_cancelled',
   AUTH_EMAIL_CHANGED: 'auth.email_changed',
   AUTH_INVALID_EMAIL_CHANGE_TOKEN: 'auth.invalid_email_change_token',
+  AUTH_CONFIRM_EMAIL_MISMATCH: 'auth.confirm_email_mismatch',
+  AUTH_LAST_ADMIN: 'auth.last_admin',
+  AUTH_ACCOUNT_DELETED: 'auth.account_deleted',
 } as const
 
 export type MessageKeyValue = (typeof MessageKey)[keyof typeof MessageKey]
@@ -55,4 +58,8 @@ export const messages = {
   [MessageKey.AUTH_EMAIL_CHANGE_CANCELLED]: 'Email change cancelled',
   [MessageKey.AUTH_EMAIL_CHANGED]: 'Email address changed',
   [MessageKey.AUTH_INVALID_EMAIL_CHANGE_TOKEN]: 'Invalid or expired email change link',
+  [MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH]: 'Type your email exactly as shown',
+  [MessageKey.AUTH_LAST_ADMIN]:
+    'You are the only admin. Make another user an admin before deleting your account.',
+  [MessageKey.AUTH_ACCOUNT_DELETED]: 'Your account has been deleted',
 } satisfies Record<MessageKeyValue, string>

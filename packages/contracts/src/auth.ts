@@ -69,6 +69,12 @@ export const requestEmailChangeSchema = z.object({
   currentPassword: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
 })
 
+/** Deleting the account asks for the password and the account email typed out, so it can't happen by a stray click. */
+export const deleteAccountSchema = z.object({
+  currentPassword: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  confirmEmail: z.string().trim().min(1, 'Type your email to confirm').max(100, 'Email must be 100 characters or less'),
+})
+
 export const confirmEmailChangeSchema = z.object({
   token: z.string().min(1),
 })
@@ -98,6 +104,7 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
 export type ConfirmEmailChangeInput = z.infer<typeof confirmEmailChangeSchema>
 export type User = z.infer<typeof userSchema>
 export type AuthMessage = z.infer<typeof authMessageSchema>

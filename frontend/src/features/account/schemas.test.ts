@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
-import { createEmailChangeFormSchema, profileFormSchema } from '@/features/account/schemas';
+import { createDeleteAccountFormSchema, createEmailChangeFormSchema, profileFormSchema } from '@/features/account/schemas';
 
 const CURRENT_EMAIL = 'anna@example.com';
 
@@ -62,5 +62,23 @@ describe('createEmailChangeFormSchema', () => {
 
     it('requires the current password', () => {
         expect(messagesFor({ ...VALID, currentPassword: '' }, schema)).toContain('Password is required');
+    });
+});
+
+describe('createDeleteAccountFormSchema', () => {
+    const schema = createDeleteAccountFormSchema(CURRENT_EMAIL);
+
+    it('accepts the account email typed in any case, with surrounding spaces', () => {
+        expect(messagesFor({ currentPassword: 'secret', confirmEmail: '  Anna@Example.com ' }, schema)).toEqual([]);
+    });
+
+    it('rejects an email that is not the account email', () => {
+        expect(messagesFor({ currentPassword: 'secret', confirmEmail: 'anna@example.org' }, schema)).toEqual(['Type your email exactly as shown']);
+    });
+
+    it('requires the password and the email', () => {
+        expect(messagesFor({ currentPassword: '', confirmEmail: '' }, schema)).toEqual(
+            expect.arrayContaining(['Password is required', 'Type your email to confirm']),
+        );
     });
 });
