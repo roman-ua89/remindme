@@ -6,7 +6,7 @@ export type JwtPayload = {
     sub: string;
     roles: string[];
     permissions: string[];
-    /** The user's tokenVersion when the token was issued; a later password reset makes it stale. */
+    /** The user's tokenVersion when the token was issued; a later password reset or change, email change, logout-everywhere or role change makes it stale. */
     ver?: number;
 };
 

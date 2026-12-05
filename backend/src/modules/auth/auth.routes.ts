@@ -1,6 +1,7 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 
 import {
+    changePasswordSchema,
     confirmEmailChangeSchema,
     deleteAccountSchema,
     forgotPasswordSchema,
@@ -11,6 +12,7 @@ import {
     resetPasswordSchema,
     updateProfileSchema,
     verifyEmailSchema,
+    type User,
 } from '@remindme/contracts/auth';
 import { MessageKey, messages } from '@remindme/contracts/messages';
 
@@ -20,6 +22,7 @@ import { AUTH_COOKIE_NAME, signToken } from '../../lib/jwt.js';
 import { env } from '../../config/env.js';
 import { SESSION_MAX_AGE_MS } from '../../config/session.js';
 import {
+    changePasswordUserLimiter,
     deleteAccountUserLimiter,
     emailChangeUserLimiter,
     forgotPasswordEmailLimiter,
@@ -42,6 +45,21 @@ const cookieOptions = {
     maxAge: SESSION_MAX_AGE_MS,
     path: '/',
 };
+
+/**
+ * Re-issues this browser's session cookie for `user` with a new tokenVersion. Used after a change that bumps
+ * tokenVersion, so the browser that made the change stays signed in while every other session ends. It reads nothing,
+ * so it can't fail after the change has committed.
+ */
+function setSessionCookie(res: Response, user: Pick<User, 'id' | 'roles' | 'permissions'>, tokenVersion: number): void {
+    const token = signToken({
+        sub: user.id,
+        roles: user.roles,
+        permissions: user.permissions,
+        ver: tokenVersion,
+    });
+    res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
+}
 
 // No cookie: the new account signs in with its password once the link in its verification email is opened.
 router.post('/register', registerLimiter, validate({ body: registerSchema }), async (req, res, next) => {
@@ -109,6 +127,25 @@ router.delete(
         try {
             const result = await accountService.deleteAccount(req.user!.id, req.body);
             res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    },
+);
+
+// Other sessions end (tokenVersion is bumped); this browser gets a new cookie, so it stays signed in.
+router.post(
+    '/me/password',
+    auth,
+    changePasswordUserLimiter,
+    validate({ body: changePasswordSchema }),
+    async (req, res, next) => {
+        try {
+            // Read before the change, so nothing that runs after the commit can fail and leave this browser signed out.
+            const profile = await authService.getCurrentUser(req.user!.id);
+            const { tokenVersion, ...result } = await accountService.changePassword(req.user!.id, req.body);
+            setSessionCookie(res, profile, tokenVersion);
             res.json(result);
         } catch (error) {
             next(error);
@@ -194,14 +231,7 @@ router.post(
         try {
             const { userId, tokenVersion, ...result } = await accountService.confirmEmailChange(req.body);
             if (req.user?.id === userId) {
-                const user = await authService.getCurrentUser(userId);
-                const token = signToken({
-                    sub: user.id,
-                    roles: user.roles,
-                    permissions: user.permissions,
-                    ver: tokenVersion,
-                });
-                res.cookie(AUTH_COOKIE_NAME, token, cookieOptions);
+                setSessionCookie(res, await authService.getCurrentUser(userId), tokenVersion);
             }
             res.json(result);
         } catch (error) {

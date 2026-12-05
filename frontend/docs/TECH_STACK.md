@@ -1120,7 +1120,7 @@ These are **not** part of the chosen stack. Decide when implementing the relevan
 | Toast library | sonner or shadcn toast | Unspecified for now |
 | Admin panel | Settings, layout, and permissions UX | Deferred — not defined for now |
 | Charts (statistics) | Recharts or TanStack Charts | TBD |
-| Frontend testing | Vitest + React Testing Library | Vitest unit tests for pure utils and contract schemas (step 1.4); no React component tests yet |
+| Frontend testing | Vitest + React Testing Library | Vitest unit tests (`*.test.ts`, Node) for pure utils and contract schemas; component tests (`*.test.tsx`) run in jsdom through `src/test/jsdom-environment.ts` (see `vitest.config.ts`), e.g. `PasswordSecurityCard.test.tsx` |
 | Email provider | Transactional email for password reset and email verification | Resend (`backend/src/lib/mailer.ts`; console driver in dev) |
 | Package manager | pnpm or npm workspaces | TBD |
 

@@ -28,7 +28,7 @@ model User {
   passwordHash    String   @map("password_hash")
   displayName     String?  @map("display_name")
   isActive        Boolean  @default(true) @map("is_active")
-  /// Signed into the JWT as `ver`; bumped on password reset so older sessions stop validating
+  /// Signed into the JWT as `ver`; bumped on password reset or change, email change, logout-everywhere and role change, so older sessions stop validating
   tokenVersion    Int      @default(0) @map("token_version")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)

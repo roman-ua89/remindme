@@ -1,4 +1,11 @@
-import type { AuthMessage, ConfirmEmailChangeInput, DeleteAccountInput, RequestEmailChangeInput, User } from '@remindme/contracts/auth';
+import type {
+    AuthMessage,
+    ChangePasswordInput,
+    ConfirmEmailChangeInput,
+    DeleteAccountInput,
+    RequestEmailChangeInput,
+    User,
+} from '@remindme/contracts/auth';
 
 import type { ProfileFormValues } from '@/features/account/schemas';
 import { apiClient } from '@/lib/api-client';
@@ -36,5 +43,11 @@ export async function confirmEmailChange(input: ConfirmEmailChangeInput): Promis
 /** Deletes the account with its whole library after checking the password and the typed email. The API clears the session cookie. */
 export async function deleteAccount(input: DeleteAccountInput): Promise<AuthMessage> {
     const { data } = await apiClient.delete<AuthMessage>('/auth/me', { data: input });
+    return data;
+}
+
+/** Checks the current password and sets the new one. The API re-issues this browser's cookie and ends every other session. */
+export async function changePassword(input: ChangePasswordInput): Promise<AuthMessage> {
+    const { data } = await apiClient.post<AuthMessage>('/auth/me/password', input);
     return data;
 }

@@ -4,15 +4,17 @@ import bcrypt from 'bcrypt';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { prisma } from '../../lib/prisma.js';
-import { deleteAccount } from './account.service.js';
+import { changePassword, deleteAccount } from './account.service.js';
 
 /*
- * Runs against the real database (npm run test:integration): proves that deleting an account leaves no row of that user
- * in any table, and that another user's data is untouched. Every row is created here with unique emails and removed at
- * the end, so the suite can run on the dev database.
+ * Runs against the real database (npm run test:integration). Two proofs: deleting an account leaves no row of that user
+ * in any table, and another user's data is untouched; changing a password stores the new hash, bumps token_version by
+ * one and spends the unused reset token (its notice goes through the configured MAIL_DRIVER). Every row is created here
+ * with unique emails and removed at the end, so the suite can run on the dev database.
  */
 
 const PASSWORD = 'integration-password';
+const NEW_PASSWORD = 'integration-new-password';
 const runId = crypto.randomUUID().slice(0, 8);
 const createdUserIds: string[] = [];
 
@@ -116,5 +118,43 @@ describe('deleteAccount (database)', () => {
 
         // The bystander was built the same way, so it must still hold exactly what the target held before.
         expect(await countUserRows(bystanderIds)).toEqual(before);
+    });
+});
+
+describe('changePassword (database)', () => {
+    it('stores the new password, bumps token_version, and spends the unused reset link', async () => {
+        const role = await prisma.role.findUniqueOrThrow({ where: { code: 'user' } });
+        const user = await prisma.user.create({
+            data: {
+                email: `change-password-${runId}@integration.test`,
+                passwordHash: await bcrypt.hash(PASSWORD, 4),
+                emailVerifiedAt: new Date(),
+                userRoles: { create: { roleId: role.id } },
+            },
+        });
+        createdUserIds.push(user.id);
+        await prisma.passwordResetToken.create({
+            data: {
+                userId: user.id,
+                tokenHash: `reset-change-${user.id}`,
+                expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+            },
+        });
+        const before = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { tokenVersion: true } });
+
+        const result = await changePassword(user.id, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+
+        const after = await prisma.user.findUniqueOrThrow({
+            where: { id: user.id },
+            select: { passwordHash: true, tokenVersion: true },
+        });
+        expect(await bcrypt.compare(NEW_PASSWORD, after.passwordHash)).toBe(true);
+        expect(after.tokenVersion).toBe(before.tokenVersion + 1);
+        expect(result.tokenVersion).toBe(after.tokenVersion);
+
+        const reset = await prisma.passwordResetToken.findUniqueOrThrow({
+            where: { tokenHash: `reset-change-${user.id}` },
+        });
+        expect(reset.usedAt).not.toBeNull();
     });
 });

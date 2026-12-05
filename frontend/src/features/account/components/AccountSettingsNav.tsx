@@ -1,6 +1,7 @@
 import { Bell, Database, Lock, Monitor, Play, Sun, TriangleAlert, User } from 'lucide-react';
 
 import { DELETE_ACCOUNT_SECTION_ID } from '@/features/account/components/DeleteAccountCard';
+import { PASSWORD_SECURITY_SECTION_ID } from '@/features/account/components/PasswordSecurityCard';
 import { cn } from '@/lib/utils';
 
 type SettingsSection = {
@@ -12,10 +13,15 @@ type SettingsSection = {
     href?: string;
 };
 
-/** The sections are listed for the layout. Only Profile has a page; Delete account is a card on it; the others are "Later". */
+/** The sections are listed for the layout. Only Profile has a page; Password & security and Delete account are cards on it; the others are "Later". */
 const SECTIONS: SettingsSection[] = [
     { label: 'Profile', icon: User, tileClassName: 'bg-block-text-soft text-block-text' },
-    { label: 'Password & security', icon: Lock, tileClassName: 'bg-block-link-soft text-block-link' },
+    {
+        label: 'Password & security',
+        icon: Lock,
+        tileClassName: 'bg-block-link-soft text-block-link',
+        href: `#${PASSWORD_SECURITY_SECTION_ID}`,
+    },
     { label: 'Sessions', icon: Monitor, tileClassName: 'bg-block-code-soft text-block-code' },
     { label: 'Revision', icon: Play, tileClassName: 'bg-block-list-soft text-block-list' },
     { label: 'Notifications', icon: Bell, tileClassName: 'bg-block-image-soft text-block-image' },

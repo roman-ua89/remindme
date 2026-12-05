@@ -33,9 +33,11 @@ export const registerSchema = z.object({
 })
 
 // Up to 64, not PASSWORD_MAX_LENGTH: accounts created under the old 8–64 rule must still sign in.
+const currentPasswordSchema = z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less')
+
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  password: currentPasswordSchema,
 })
 
 export const forgotPasswordSchema = z.object({
@@ -66,13 +68,19 @@ export const updateProfileSchema = z.object({
 
 export const requestEmailChangeSchema = z.object({
   newEmail: emailSchema,
-  currentPassword: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  currentPassword: currentPasswordSchema,
 })
 
 /** Deleting the account asks for the password and the account email typed out, so it can't happen by a stray click. */
 export const deleteAccountSchema = z.object({
-  currentPassword: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  currentPassword: currentPasswordSchema,
   confirmEmail: z.string().trim().min(1, 'Type your email to confirm').max(100, 'Email must be 100 characters or less'),
+})
+
+/** Changing the password asks for the current one; the new one follows the same rules as a password being set. */
+export const changePasswordSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  newPassword: newPasswordSchema,
 })
 
 export const confirmEmailChangeSchema = z.object({
@@ -105,6 +113,7 @@ export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
 export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
 export type ConfirmEmailChangeInput = z.infer<typeof confirmEmailChangeSchema>
 export type User = z.infer<typeof userSchema>
 export type AuthMessage = z.infer<typeof authMessageSchema>

@@ -23,7 +23,7 @@ import { resetPasswordTemplate } from './emails/reset-password.js';
 import { verifyEmailTemplate } from './emails/verify-email.js';
 import { hashToken, newOneTimeToken } from './tokens.js';
 
-const BCRYPT_COST = 12;
+export const BCRYPT_COST = 12;
 /**
  * A bcrypt hash (cost 12, like real ones) of a random value that was thrown away, so no password matches it.
  * Login compares against it when the email has no active account, so an unknown email takes as long as a wrong

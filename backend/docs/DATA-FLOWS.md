@@ -44,7 +44,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 
 | Domain | Write operations | Read-only operations |
 |--------|------------------|----------------------|
-| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange, deleteAccount (+ rate-limit counters on login, register, forgot-password, resend, email change, delete account) | login, getCurrentUser, logout |
+| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange, changePassword, deleteAccount (+ rate-limit counters on login, register, forgot-password, resend, email change, change password, delete account) | login, getCurrentUser, logout |
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
@@ -184,7 +184,7 @@ VALUES (gen_random_uuid(), '<user_id>', '<sha256_hash>', now() + interval '1 hou
 BEGIN;
 UPDATE password_reset_tokens SET used_at = now() WHERE id = '<token_row_id>' AND used_at IS NULL; -- 0 rows → 400
 UPDATE password_reset_tokens SET used_at = now() WHERE user_id = '<user_id>' AND used_at IS NULL;
-UPDATE users SET password_hash = '$2b$...', token_version = token_version + 1, updated_at = now() WHERE id = '<user_id>';
+UPDATE users SET password_hash = '$2b$...', token_version = token_version + 1, updated_at = now() WHERE id = '<user_id>' AND token_version = <read_version>;  -- 0 rows → ROLLBACK, 401
 UPDATE users SET email_verified_at = now(), updated_at = now() WHERE id = '<user_id>' AND email_verified_at IS NULL;
 COMMIT;
 ```
@@ -266,7 +266,7 @@ UPDATE users SET display_name = 'New Name', updated_at = now() WHERE id = '<user
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `users` | READ | `email`, `password_hash`, `is_active` (the signed-in account) |
+| `users` | READ | roles and permissions for the re-issued cookie (the route, before the change); `email`, `password_hash`, `is_active`, `token_version` (the signed-in account) |
 | `users` | READ | `id` where `email` is the lowercased `newEmail` (is the address taken?) |
 | `email_change_tokens` | UPDATE | `used_at` on every unused token of the user |
 | `email_change_tokens` | INSERT | `user_id`, `token_hash`, `new_email` (lowercased), `expires_at` (now + 24 hours) |
@@ -360,6 +360,31 @@ COMMIT;
 
 ---
 
+#### Change password
+
+- **Service:** `changePassword()` — [account.service.ts](../src/modules/auth/account.service.ts); the cookie re-issue is in the route, [auth.routes.ts](../src/modules/auth/auth.routes.ts)
+- **Route:** `POST /api/v1/auth/me/password` (signed in; body `{ currentPassword, newPassword }`; per-account limit of 5 failed attempts per 15 minutes)
+- **Transaction:** yes (interactive)
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | READ | `email`, `password_hash`, `is_active` (the signed-in account) |
+| `users` | UPDATE | `password_hash` (bcrypt, cost 12), `token_version` + 1, `updated_at`, only while `token_version` is still the value read |
+| `password_reset_tokens` | UPDATE | `used_at` on every unused token of the user |
+
+**Note:** The checks run in this order, and nothing is written until they all pass. The current password is compared with bcrypt; a wrong one answers `422` with a field error on `currentPassword`. A new password equal to the current one answers `422` with a field error on `newPassword`. Only then is the new password hashed. The transaction saves the hash and bumps `token_version` only if `token_version` is still the value read; if a parallel password change, reset, email change or logout-everywhere moved it, that change already ended this session, so nothing is written and the request answers `401`. It then spends the unused reset links, so a link requested before the change can't replace the new password. The notice goes to `users.email` after the response (`runInBackground`); a failed send is only logged.
+
+**Effect:** the new `token_version` makes every JWT issued before fail the `ver` check, so every other session ends with `401` on its next request. The route reads the roles and permissions before the change and re-issues this browser's cookie with the new `ver` (the same options as login), so nothing after the commit reads the database, so the browser that made the change stays signed in. Sessions of other users are not affected. The email does not change.
+
+```sql
+BEGIN;
+UPDATE users SET password_hash = '$2b$...', token_version = token_version + 1, updated_at = now() WHERE id = '<user_id>';
+UPDATE password_reset_tokens SET used_at = now() WHERE user_id = '<user_id>' AND used_at IS NULL;
+COMMIT;
+```
+
+---
+
 #### Delete account
 
 - **Service:** `deleteAccount()` — [account.service.ts](../src/modules/auth/account.service.ts)
@@ -394,13 +419,13 @@ COMMIT;
 #### Rate-limit counters
 
 - **Code:** `PrismaRateLimitStore` in [lib/rate-limit.ts](../src/lib/rate-limit.ts); limits in [auth.rate-limits.ts](../src/modules/auth/auth.rate-limits.ts)
-- **Routes:** `POST /api/v1/auth/login`, `/register`, `/forgot-password`, `/resend-verification`, before validation; `POST /api/v1/auth/me/email-change` and `/me/email-change/resend`, after `auth` (keyed by user id)
+- **Routes:** `POST /api/v1/auth/login`, `/register`, `/forgot-password`, `/resend-verification`, before validation; `POST /api/v1/auth/me/email-change` and `/me/email-change/resend`, and `POST /api/v1/auth/me/password`, after `auth` (keyed by user id)
 - **Transaction:** no (each statement is atomic)
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
 | `rate_limit_buckets` | INSERT … ON CONFLICT UPDATE | `key`; `hits` +1, or 1 when the window has ended; `reset_at` = now + window when a window starts |
-| `rate_limit_buckets` | UPDATE | `hits` −1, login only, when the attempt succeeds, so correct passwords don't count |
+| `rate_limit_buckets` | UPDATE | `hits` −1, on the limiters that count failed attempts only (login, change password, delete account), when the attempt succeeds, so correct passwords don't count |
 | `rate_limit_buckets` | DELETE | Expired rows, on about 1 in 100 increments |
 
 **Note:** One row per limiter and client. `key` is `<limiter>:<sha256 of the client key>` (IP, IP + email, email or user id), so no raw email is stored. Each request adds a hit to every limiter on its route (login and forgot-password have two). Once `hits` passes the limit, the route answers 429 and the service never runs. Times use the database clock (`now()`).
@@ -919,10 +944,10 @@ Every column across all 16 tables, and how the application uses it today.
 |--------|-------|-------|
 | `id` | ⚙ | PK, referenced by FKs |
 | `email` | ✅ | Set at register; changed by confirmEmailChange (to the address of the confirmed link) |
-| `password_hash` | ✅ | register, resetPassword |
+| `password_hash` | ✅ | register, resetPassword, changePassword |
 | `display_name` | ✅ | register, updateUser (admin), updateProfile (`NULL` when the name is empty) |
 | `is_active` | ✅ 👁 | updateUser (admin); default true on register; read on every authenticated request (session check) |
-| `token_version` | ✅ 👁 | resetPassword and confirmEmailChange (+1); read at login (JWT `ver`) and on every authenticated request (session check) |
+| `token_version` | ✅ 👁 | resetPassword, changePassword, logoutEverywhere, confirmEmailChange and updateUser when the roles change (+1); read at login (JWT `ver`) and on every authenticated request (session check) |
 | `email_verified_at` | ✅ 👁 🌱 | verifyEmail and resetPassword (set once, while NULL), confirmEmailChange (set to now); migration `verify_existing_users` set it for accounts older than verification; seed sets it for the dev admin; read by login (unverified → 401), for `emailVerified` in the profile and by resendVerification; NULL on register |
 | `created_at` | ⚙ 👁 | Default; exposed in admin user list and as `createdAt` on `GET /auth/me` |
 | `updated_at` | ⚙ | Auto on user UPDATE |
@@ -968,7 +993,7 @@ Every column across all 16 tables, and how the application uses it today.
 | `user_id` | ✅ 👁 | forgotPassword |
 | `token_hash` | ✅ 👁 | forgotPassword (insert), resetPassword (lookup) |
 | `expires_at` | ✅ 👁 | forgotPassword |
-| `used_at` | ✅ 👁 | resetPassword |
+| `used_at` | ✅ 👁 | resetPassword, changePassword (every unused token of the user) |
 | `created_at` | ⚙ | Default on insert |
 
 **Gap:** expired/used tokens are never deleted — table grows over time.
@@ -1119,6 +1144,7 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 
 ```
 backend/src/modules/auth/auth.service.ts
+backend/src/modules/auth/account.service.ts
 backend/src/lib/rate-limit.ts
 backend/src/modules/users/users.service.ts
 backend/src/modules/categories/categories.service.ts

@@ -48,6 +48,7 @@ describe('apiClient 401 handling', () => {
         ['POST', '/auth/me/email-change'],
         ['POST', '/auth/me/email-change/resend'],
         ['DELETE', '/auth/me/email-change'],
+        ['POST', '/auth/me/password'],
     ])('reports a 401 from the signed-in %s %s, because the session ended', async (method, url) => {
         const onSessionEnded = vi.fn();
         setSessionEndedHandler(onSessionEnded);
