@@ -338,7 +338,7 @@ Minimal structure — no technical detail:
 | **Sign in** | Credentials in the sign-in dialog on Home (`?auth=login`) → Home (dialog closes), or the page the guest was trying to open. The view also has **Send a new link** for an account still waiting for verification |
 | **Forgot password** | Email in the dialog (`?auth=forgot`) → reset link by email → reset page → new password → sign in again |
 | **Verify email** | Link in the verification email → verify page → sign-in view on Home → sign in with the password. The link verifies once and works for 24 hours; opened again, it says the email is already verified. An expired one offers **Get a new link**. A password reset also verifies the email |
-| **Sessions** | Resetting the password, **Log out everywhere** and a role change by an admin end every session. A tab whose session ended this way says so on its next action and opens sign-in, then returns to the same page |
+| **Sessions** | Resetting the password, **Log out everywhere** and a role change by an admin end every session. Changing the password on Account settings ends every other session and keeps this browser signed in. A tab whose session ended this way says so on its next action and opens sign-in, then returns to the same page |
 
 Users have roles (`user`, `admin`; extensible). Regular users see only their own categories, topics, and entities. Schema details: [DATABASE.md](DATABASE.md). Multi-device sync is an implicit benefit of accounts, not a separate feature spec.
 

@@ -80,7 +80,8 @@ function isAuthRequest(error: unknown): boolean {
     const url = error.config?.url ?? '';
     if (!url.startsWith('/auth/')) return false;
 
-    const isSignedInRequest = (error.config?.method === 'patch' && url === '/auth/me') || url.startsWith('/auth/me/email-change');
+    const isSignedInRequest =
+        (error.config?.method === 'patch' && url === '/auth/me') || url.startsWith('/auth/me/email-change') || url === '/auth/me/password';
     return !isSignedInRequest;
 }
 

@@ -94,3 +94,15 @@ export const deleteAccountUserLimiter = createRateLimiter({
     skipSuccessfulRequests: true,
     keyGenerator: (req) => userKey(req),
 });
+
+/*
+ * Password change checks the current password, so wrong attempts are capped per account like login and account deletion.
+ * A success changes the password and signs out the other sessions, so only failures count.
+ */
+export const changePasswordUserLimiter = createRateLimiter({
+    name: 'change-password-user',
+    windowMs: 15 * MINUTE,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => userKey(req),
+});

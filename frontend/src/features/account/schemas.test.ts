@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
-import { createDeleteAccountFormSchema, createEmailChangeFormSchema, profileFormSchema } from '@/features/account/schemas';
+import { changePasswordFormSchema, createDeleteAccountFormSchema, createEmailChangeFormSchema, profileFormSchema } from '@/features/account/schemas';
 
 const CURRENT_EMAIL = 'anna@example.com';
 
@@ -80,5 +80,50 @@ describe('createDeleteAccountFormSchema', () => {
         expect(messagesFor({ currentPassword: '', confirmEmail: '' }, schema)).toEqual(
             expect.arrayContaining(['Password is required', 'Type your email to confirm']),
         );
+    });
+});
+
+describe('change password', () => {
+    const VALID = { currentPassword: 'old-pass', newPassword: 'new-pass1', confirmPassword: 'new-pass1' };
+
+    /** The message and field path of each issue, so a test can check which field shows it. */
+    const issuesFor = (input: unknown) => {
+        const result = changePasswordFormSchema.safeParse(input);
+
+        return result.success ? [] : result.error.issues.map((issue) => ({ message: issue.message, path: issue.path }));
+    };
+
+    it('accepts a new password that matches its confirmation and differs from the current one', () => {
+        expect(issuesFor(VALID)).toEqual([]);
+    });
+
+    it('rejects a confirmation that does not match, under the confirmation field', () => {
+        expect(issuesFor({ ...VALID, confirmPassword: 'new-pass2' })).toEqual([{ message: 'Passwords do not match', path: ['confirmPassword'] }]);
+    });
+
+    it('rejects a new password equal to the current one, under the new password field', () => {
+        expect(issuesFor({ currentPassword: 'same-pass', newPassword: 'same-pass', confirmPassword: 'same-pass' })).toEqual([
+            { message: 'New password must be different from the current one', path: ['newPassword'] },
+        ]);
+    });
+
+    it('reports a new password equal to the current one before the confirmation is filled', () => {
+        expect(issuesFor({ currentPassword: 'same-pass', newPassword: 'same-pass', confirmPassword: '' })).toEqual([
+            { message: 'Confirm your password', path: ['confirmPassword'] },
+            { message: 'New password must be different from the current one', path: ['newPassword'] },
+        ]);
+    });
+
+    it('reports a mismatched confirmation while the current password is still empty', () => {
+        expect(issuesFor({ currentPassword: '', newPassword: 'new-pass1', confirmPassword: 'new-pass2' })).toEqual([
+            { message: 'Password is required', path: ['currentPassword'] },
+            { message: 'Passwords do not match', path: ['confirmPassword'] },
+        ]);
+    });
+
+    it('rejects a new password shorter than 6 characters', () => {
+        expect(issuesFor({ currentPassword: 'old-pass', newPassword: 'abc', confirmPassword: 'abc' })).toEqual([
+            { message: 'Password must be at least 6 characters', path: ['newPassword'] },
+        ]);
     });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { confirmEmailChangeTemplate } from './confirm-email-change.js';
 import { emailChangedNoticeTemplate } from './email-changed-notice.js';
+import { passwordChangedNoticeTemplate } from './password-changed-notice.js';
 import { resetPasswordTemplate } from './reset-password.js';
 import { verifyEmailTemplate } from './verify-email.js';
 
@@ -14,6 +15,7 @@ const VERIFY_PREHEADER = 'Verify your email to finish setting up RemindMe. The l
 const RESET_PREHEADER = 'Reset your RemindMe password. The link expires in 1 hour.';
 const CHANGE_PREHEADER = 'Confirm your new email address for RemindMe. The link expires in 24 hours.';
 const NOTICE_PREHEADER = 'The email address for your RemindMe account was changed.';
+const PASSWORD_NOTICE_PREHEADER = 'The password for your RemindMe account was changed.';
 
 describe('verifyEmailTemplate', () => {
     const email = verifyEmailTemplate({ link: VERIFY_LINK, logoUrl: LOGO_URL });
@@ -218,5 +220,59 @@ describe('emailChangedNoticeTemplate', () => {
 
         expect(hostile.html).toContain('changed to x&quot;&lt;&gt;&amp;@example.com.');
         expect(hostile.html).not.toContain('x"<>&@example.com');
+    });
+});
+
+describe('passwordChangedNoticeTemplate', () => {
+    const notice = passwordChangedNoticeTemplate({ loginUrl: LOGIN_URL, logoUrl: LOGO_URL });
+
+    it('uses the password notice subject', () => {
+        expect(notice.subject).toBe('Your RemindMe password was changed');
+    });
+
+    it('says other signed-in devices were signed out, in the text and the html', () => {
+        expect(notice.text).toContain('Other signed-in devices have been signed out.');
+        expect(notice.html).toContain('Other signed-in devices have been signed out.');
+    });
+
+    it('points someone who did not make the change to Forgot password, in the text and the html', () => {
+        expect(notice.text).toContain("If you didn't make this change, use Forgot password on the sign-in page");
+        expect(notice.html).toContain("If you didn't make this change, use Forgot password on the sign-in page");
+    });
+
+    it('links the call-to-action to the sign-in page', () => {
+        expect(notice.html).toContain(`href="${LOGIN_URL}"`);
+        expect(notice.html).toContain('>Sign in to RemindMe</a>');
+    });
+
+    it('signs off in the text and the html', () => {
+        expect(notice.text).toContain('— The RemindMe team');
+        expect(notice.html).toContain('— The RemindMe team');
+    });
+
+    it('shows the security notice eyebrow and the heading in the html', () => {
+        expect(notice.html).toContain('>Security notice</p>');
+        expect(notice.html).toContain('>Your password was changed</h1>');
+    });
+
+    it('puts the preheader in a hidden div ahead of the card', () => {
+        const hidden = notice.html.match(/<div style="display:none[^"]*">([^<]*)<\/div>/);
+
+        expect(hidden?.[1]).toBe(PASSWORD_NOTICE_PREHEADER);
+        expect(notice.html.indexOf(PASSWORD_NOTICE_PREHEADER)).toBeLessThan(notice.html.indexOf('<table'));
+    });
+
+    it('shows the logo as a 32px image with the alt text RemindMe', () => {
+        expect(notice.html).toContain(`<img src="${LOGO_URL}" width="32" height="32" alt="RemindMe"`);
+    });
+
+    it('escapes the sign-in link in the html', () => {
+        const hostile = passwordChangedNoticeTemplate({
+            loginUrl: 'http://localhost:5173/?auth=login&x="<>',
+            logoUrl: LOGO_URL,
+        });
+
+        expect(hostile.html).toContain('href="http://localhost:5173/?auth=login&amp;x=&quot;&lt;&gt;"');
+        expect(hostile.html).not.toContain('x="<>');
     });
 });

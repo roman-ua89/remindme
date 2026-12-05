@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { Controller, useForm } from 'react-hook-form';
 
 import { FieldError } from '@/components/shared/FieldError';
+import { PasswordInput } from '@/components/shared/PasswordInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,7 +50,7 @@ export const RegisterForm = () => {
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
                         <Label htmlFor='password'>Password</Label>
-                        <Input id='password' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
+                        <PasswordInput id='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
                 )}
@@ -61,7 +62,7 @@ export const RegisterForm = () => {
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
                         <Label htmlFor='confirmPassword'>Confirm password</Label>
-                        <Input id='confirmPassword' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
+                        <PasswordInput id='confirmPassword' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
                 )}

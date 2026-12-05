@@ -18,7 +18,7 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 |---|---|
 | `backend/src/modules/auth/auth.service.ts` | All auth logic |
 | `backend/src/modules/auth/auth.routes.ts` | Endpoints, cookie |
-| `backend/src/modules/auth/account.service.ts` | Display name and change email (`/auth/me`, `/auth/confirm-email-change`) |
+| `backend/src/modules/auth/account.service.ts` | Display name, change email, change password and delete account (`/auth/me`, `/auth/me/password`, `/auth/confirm-email-change`) |
 | `backend/src/modules/auth/auth.rate-limits.ts` | Rate limits per endpoint |
 | `backend/src/lib/rate-limit.ts` | Limiter factory, Postgres counter store |
 | `backend/src/lib/background.ts` | Work after the response (registration, forgot-password and resend emails) |
@@ -26,7 +26,8 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 | `backend/src/lib/mailer.ts`, `modules/auth/emails/` | Mail drivers, email templates |
 | `packages/contracts/src/auth.ts` | Request/response schemas |
 | `frontend/src/features/auth/` | Dialog, forms, pages, hooks; `utils/session-ended.ts` |
-| `frontend/src/features/account/` | Account settings page, profile and change email cards, confirm-email-change page |
+| `frontend/src/features/account/` | Account settings page, profile, change email, password & security and delete account cards, confirm-email-change page |
+| `frontend/src/components/shared/PasswordInput.tsx` | Password field with the show/hide toggle (account cards, Sign in, Create account) |
 | `frontend/src/lib/auth.ts` | Route guard rules, `getSafeRedirect` |
 | `frontend/src/lib/api-client.ts` | Reports a `401` outside `/auth` as an ended session |
 
@@ -182,6 +183,7 @@ Base `/api/v1/auth`. Errors are `{ message, messageKey, code, errors? }`; unexpe
 | `POST /me/email-change` | `200` `{ message }`; the link goes to the new address | `401` · `409` the current address (`auth.email_unchanged`) or one already registered · `422` wrong password (field `currentPassword`) or invalid address · `429` |
 | `POST /me/email-change/resend` | `200` `{ message }` | `401` · `404` nothing pending · `429` |
 | `DELETE /me/email-change` | `200` `{ message }`, also when nothing is pending | `401` |
+| `POST /me/password` | `200` `{ message }`; every other session of the user ends; this browser gets a new cookie and stays signed in | `401` (also when a parallel change already ended this session; nothing is written) · `422` wrong current password (field `currentPassword`) or a new password equal to it (field `newPassword`) · `429` |
 | `POST /confirm-email-change` | `200` `{ message }`; every other session of the user ends; the same browser keeps its session when it is signed in as that user | `400` unknown, used or expired link, or a deactivated account · `409` the address was taken meanwhile · `422` |
 
 ### Rate limits
@@ -198,6 +200,7 @@ Going over a limit returns `429 TOO_MANY_REQUESTS` "Too many attempts. Please tr
 | `POST /resend-verification` | 5 per hour | email |
 | | 10 per hour | IP |
 | `POST /me/email-change` and `/me/email-change/resend` | 5 per hour, both together | signed-in user |
+| `POST /me/password` | 5 failed per 15 min (successes don't count) | signed-in user |
 
 - **Login counts failed attempts only.** A correct password doesn't use one up. There is no per-email-only limit, so a stranger can't lock the owner out from another IP. A sign-in attempt on an unverified account counts as failed.
 - **Verify-email has no limit:** its tokens are 256-bit random values, so they can't be guessed.
@@ -257,7 +260,7 @@ Run the migration immediately before the new code goes live.
 - **No per-account limit across IPs.** Each IP gets 5 failed logins per 15 min for each account, so a botnet can keep guessing one account. There is no CAPTCHA, lockout or alert. Accepted, so that a stranger can't lock the owner out.
 - **Weak passwords are accepted.** The rule is 6–20 characters, nothing checks for common or leaked passwords, and generated passwords longer than 20 characters are refused.
 - **Old long passwords keep bcrypt's cut-off.** Passwords set under the old 8–64 rule still sign in. If one is longer than 72 bytes (for example more than 36 Cyrillic letters), everything after byte 72 is still ignored, until its owner resets it under the 6–20 rule.
-- **Account settings are partial.** The display name and change email are on `/account`. There is no change password (only reset by email), delete account, or list of active sessions.
+- **Account settings are partial.** The display name, change email, change password and delete account are on `/account`. There is no list of active sessions.
 - **No security emails.** Nothing is sent after a password reset, **Log out everywhere**, or a sign-in from a new device, so the owner can't spot someone else's action.
 - **Logout keeps the JWT valid** until it expires (7 days). Deliberate, see §3.
 - **Thin test coverage.** The backend auth tests use a mocked Prisma, so neither the race handling in the database (the verify-email and reset-password claims, the `P2002` catch on register) nor the routes (cookie set and cleared, no cookie from verify-email, limiter order, `429` shape) are tested. The frontend auth pages have no tests, since vitest has no DOM here (`known-issues.md`); the redirect check, the `401` handler and the session-ended cache clearing are tested without one.

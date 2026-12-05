@@ -14,7 +14,7 @@ export const resendVerificationFormSchema = resendVerificationSchema;
 
 export type ResendVerificationFormValues = ResendVerificationInput;
 
-const confirmPasswordSchema = z.string().min(1, 'Confirm your password');
+export const confirmPasswordSchema = z.string().min(1, 'Confirm your password');
 
 const passwordsMatch = (values: { password: string; confirmPassword: string }) => values.password === values.confirmPassword;
 

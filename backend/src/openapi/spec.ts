@@ -61,6 +61,13 @@ export const openApiSpec = {
                     'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, entities, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
             },
         },
+        '/auth/me/password': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Change the password (body: { currentPassword, newPassword }): 401 when a parallel change (password, reset, email, logout-everywhere) already ended this session; 422 with a currentPassword field error for a wrong current password or a newPassword field error when the new one equals it; bumps token_version so every other session ends, re-issues the auth cookie for this browser, spends unused reset links, and emails a notice to the account address after the response; 429 after 5 failed attempts per 15 minutes per account',
+            },
+        },
         '/auth/me/email-change': {
             post: {
                 tags: ['auth'],

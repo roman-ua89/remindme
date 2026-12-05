@@ -9,6 +9,8 @@ export const MessageKey = {
   AUTH_LOGGED_OUT: 'auth.logged_out',
   AUTH_LOGGED_OUT_EVERYWHERE: 'auth.logged_out_everywhere',
   AUTH_PASSWORD_RESET: 'auth.password_reset',
+  AUTH_PASSWORD_CHANGED: 'auth.password_changed',
+  AUTH_PASSWORD_UNCHANGED: 'auth.password_unchanged',
   AUTH_RESET_EMAIL_SENT: 'auth.reset_email_sent',
   AUTH_INVALID_VERIFICATION_TOKEN: 'auth.invalid_verification_token',
   AUTH_EMAIL_VERIFIED: 'auth.email_verified',
@@ -41,6 +43,8 @@ export const messages = {
   [MessageKey.AUTH_LOGGED_OUT]: 'Logged out',
   [MessageKey.AUTH_LOGGED_OUT_EVERYWHERE]: 'Logged out on all devices',
   [MessageKey.AUTH_PASSWORD_RESET]: 'Password has been reset',
+  [MessageKey.AUTH_PASSWORD_CHANGED]: 'Password changed. Other devices were signed out.',
+  [MessageKey.AUTH_PASSWORD_UNCHANGED]: 'New password must be different from the current one',
   [MessageKey.AUTH_RESET_EMAIL_SENT]:
     'If the email exists, a reset link has been sent',
   [MessageKey.AUTH_INVALID_VERIFICATION_TOKEN]:

@@ -3,6 +3,7 @@ import { Link, useSearch } from '@tanstack/react-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { FieldError } from '@/components/shared/FieldError';
+import { PasswordInput } from '@/components/shared/PasswordInput';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -56,7 +57,7 @@ export const LoginForm = () => {
                                 Forgot password?
                             </Link>
                         </div>
-                        <Input id='password' type='password' autoComplete='current-password' aria-invalid={fieldState.invalid} {...field} />
+                        <PasswordInput id='password' autoComplete='current-password' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
                 )}

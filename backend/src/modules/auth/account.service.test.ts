@@ -6,6 +6,7 @@ import { updateProfileSchema } from '@remindme/contracts/auth';
 
 import {
     cancelEmailChange,
+    changePassword,
     confirmEmailChange,
     deleteAccount,
     requestEmailChange,
@@ -17,6 +18,7 @@ import { hashToken } from './tokens.js';
 const mocks = vi.hoisted(() => ({
     findUser: vi.fn(),
     updateUser: vi.fn(),
+    updateManyUsers: vi.fn(),
     countUsers: vi.fn(),
     deleteUser: vi.fn(),
     findMediaAssets: vi.fn(),
@@ -27,6 +29,7 @@ const mocks = vi.hoisted(() => ({
     findPendingChange: vi.fn(),
     createChangeToken: vi.fn(),
     updateManyChangeTokens: vi.fn(),
+    updatePasswordResetTokens: vi.fn(),
     pruneChangeTokens: vi.fn(),
     pruneVerificationTokens: vi.fn(),
     prunePasswordResetTokens: vi.fn(),
@@ -44,6 +47,7 @@ vi.mock('../../lib/prisma.js', () => {
         user: {
             findUnique: mocks.findUser,
             update: mocks.updateUser,
+            updateMany: mocks.updateManyUsers,
             count: mocks.countUsers,
             delete: mocks.deleteUser,
         },
@@ -59,7 +63,7 @@ vi.mock('../../lib/prisma.js', () => {
         },
         // The token cleanup runs over all three tables, so their deletes are mocked too.
         emailVerificationToken: { deleteMany: mocks.pruneVerificationTokens },
-        passwordResetToken: { deleteMany: mocks.prunePasswordResetTokens },
+        passwordResetToken: { deleteMany: mocks.prunePasswordResetTokens, updateMany: mocks.updatePasswordResetTokens },
         // An array runs its queries; a callback gets the client itself as `tx`.
         $transaction: (arg: unknown): Promise<unknown> =>
             typeof arg === 'function' ? arg(client) : Promise.all(arg as Array<Promise<unknown>>),
@@ -386,6 +390,121 @@ describe('confirmEmailChange', () => {
             messageKey: 'auth.email_already_registered',
         });
         expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+});
+
+describe('changePassword', () => {
+    const input = { currentPassword: 'correct-password', newPassword: 'brand-new-password' };
+
+    it('rejects a wrong current password with a field error on currentPassword, and writes nothing', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+
+        await expect(
+            changePassword(KNOWN_USER.id, { ...input, currentPassword: 'wrong-password' }),
+        ).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+        });
+        expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+        expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
+        expect(mocks.sendMail).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+
+    it('rejects a new password equal to the current one with a field error on newPassword, and writes nothing', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+
+        await expect(
+            changePassword(KNOWN_USER.id, { currentPassword: 'correct-password', newPassword: 'correct-password' }),
+        ).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'newPassword', message: 'New password must be different from the current one' }],
+        });
+        expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+        expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+
+    it('checks the current password first, so a wrong current password is reported even when both passwords match', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+
+        await expect(
+            changePassword(KNOWN_USER.id, { currentPassword: 'wrong-password', newPassword: 'wrong-password' }),
+        ).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'currentPassword' }],
+        });
+        expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+    });
+
+    it('rejects an inactive account with 401, and writes nothing', async () => {
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, isActive: false });
+
+        await expect(changePassword(KNOWN_USER.id, input)).rejects.toMatchObject({ statusCode: 401 });
+        expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+    });
+
+    it('stores a hash of the new password, bumps tokenVersion, and spends the unused reset links', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        mocks.updateManyUsers.mockResolvedValue({ count: 1 });
+        mocks.updatePasswordResetTokens.mockResolvedValue({ count: 1 });
+
+        await changePassword(KNOWN_USER.id, input);
+
+        expect(mocks.updateManyUsers).toHaveBeenCalledWith({
+            where: { id: KNOWN_USER.id, tokenVersion: KNOWN_USER.tokenVersion },
+            data: { passwordHash: expect.any(String), tokenVersion: { increment: 1 } },
+        });
+        const { passwordHash } = mocks.updateManyUsers.mock.calls[0][0].data;
+        expect(await bcrypt.compare('brand-new-password', passwordHash)).toBe(true);
+        expect(await bcrypt.compare('correct-password', passwordHash)).toBe(false);
+
+        expect(mocks.updatePasswordResetTokens).toHaveBeenCalledWith({
+            where: { userId: KNOWN_USER.id, usedAt: null },
+            data: { usedAt: expect.any(Date) },
+        });
+    });
+
+    it('fails with 401 and spends no reset link when tokenVersion moved since it was read', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        // A parallel change bumped tokenVersion, so the guarded update matches no row.
+        mocks.updateManyUsers.mockResolvedValue({ count: 0 });
+
+        await expect(changePassword(KNOWN_USER.id, input)).rejects.toMatchObject({ statusCode: 401 });
+        expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+
+    it('returns the new tokenVersion with the confirmation message', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        mocks.updateManyUsers.mockResolvedValue({ count: 1 });
+        mocks.updatePasswordResetTokens.mockResolvedValue({ count: 0 });
+
+        const result = await changePassword(KNOWN_USER.id, input);
+
+        expect(result).toEqual({
+            tokenVersion: 4,
+            message: 'Password changed. Other devices were signed out.',
+            messageKey: 'auth.password_changed',
+        });
+    });
+
+    it('queues the notice to the account address after the response', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        mocks.updateManyUsers.mockResolvedValue({ count: 1 });
+        mocks.updatePasswordResetTokens.mockResolvedValue({ count: 0 });
+
+        await changePassword(KNOWN_USER.id, input);
+
+        expect(mocks.sendMail).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(1);
+        await mocks.backgroundTasks[0]();
+        expect(mocks.sendMail).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: KNOWN_USER.email,
+                subject: 'Your RemindMe password was changed',
+            }),
+        );
     });
 });
 

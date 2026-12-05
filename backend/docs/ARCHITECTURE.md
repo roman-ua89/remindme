@@ -424,7 +424,7 @@ sequenceDiagram
 | Read cookie → `req.user` | `middleware/auth.ts` | Runs on protected routers |
 | Permission gate | `middleware/require-permission.ts` | Checks `req.user.permissions` |
 
-JWT payload carries `sub` (user id), `roles`, `permissions`, and `ver`. `ver` is the user's `tokenVersion` at login; a password reset bumps it, and `middleware/auth.ts` rejects a token whose `ver` no longer matches (or whose account is inactive). Permissions come from the token, so most routes avoid extra DB lookups for authorization.
+JWT payload carries `sub` (user id), `roles`, `permissions`, and `ver`. `ver` is the user's `tokenVersion` at login. Each of these bumps it, so every session issued before it ends: a password reset, a password change, a confirmed email change, **Log out everywhere**, and a role change by an admin. `middleware/auth.ts` rejects a token whose `ver` no longer matches (or whose account is inactive). A browser that makes a password change, or a confirmed email change while signed in as that user, is re-issued a cookie with the new `ver`, so it stays signed in. Permissions come from the token, so most routes avoid extra DB lookups for authorization.
 
 ### Authorization layers
 

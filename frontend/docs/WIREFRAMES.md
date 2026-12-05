@@ -151,6 +151,8 @@ Legacy links still work: `/?login=true` (legacy) opens the sign-in view, and `/a
 | **Forgot password** | `forgot` | Email | Send reset link | **Back to sign in** → sign-in view |
 | **Check your email** | `check-email` | Email (prefilled when known: after registration, or the email typed on sign-in or create account) | Resend link | **Sign in** → sign-in view |
 
+Each password field in **Sign in** and **Create account** has an eye button that shows or hides the typed password. It is not a submit button, so pressing Enter in a field still submits the form.
+
 **Check your email** — `/?auth=check-email`, shown after **Create account**, from **Send a new link** under the sign-in form, and from the **Send a new link** action on the "Email is already registered" toast
 
 ```
@@ -475,11 +477,14 @@ Signed-in users only. Opened from **Account settings** in the user menu, which s
 | Element | Behavior |
 |---------|----------|
 | **Breadcrumb `Home`** | Goes to Home (`/`) |
-| **Section nav** | **Profile** is the only section with a page, shown as current. **Delete account** scrolls to the Delete account card. Password & security, Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
+| **Section nav** | **Profile** is the only section with a page, shown as current. **Password & security** and **Delete account** scroll to their cards. Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
 | **Display name** | Optional, trimmed, max 100 characters. An empty name saves as no name. **Save profile** (green) is enabled only when the name differs from the saved one and is valid; saving shows "Profile saved" |
 | **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email card below and focuses **New email**; it is hidden while the card is open |
 | **Change email card** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the card. While a request is pending the card stays open, and Cancel does not touch the request |
 | **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the card open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
+| **Password & security card** | Between the email cards and Delete account. Its header says changing the password signs out all other devices. **Current password** (required), **New password** and **Confirm new password**, each with the eye toggle; the confirmation shows a green **Passwords match** hint when it matches. **Update password** (green) is enabled once the form is valid: the new password is 6–20 characters, the confirmation matches it, and it differs from the current one. On success the fields clear, this browser stays signed in, every other session ends, and the toast says "Password changed. Other devices were signed out." A wrong current password, or a new one equal to it, shows under its field, with no toast |
+| **Forgot it? link** | Under **Current password**: "Forgot it? Reset by email". It emails a reset link to the account address straight away, with no form, and toasts "We sent a reset link to {email}". Disabled while the request is pending |
+| **Strength meter** | Under **New password**: four bars and a hint such as "Good · 6–20 characters". The label is Too short, Weak, Fair, Good or Strong, and it updates as you type. It is advisory and never blocks **Update password**. A field error replaces the hint; until something is typed, only a field error shows |
 | **Delete account card** | Last card, with a red tint. It says what is removed: the account, the library counts (categories, topics, entities from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
 | **Delete account dialog** | "Delete your account?" with **Password** and **Type your email** (must match the account email, case ignored). **Delete forever** (solid red) is enabled once both are valid. A wrong password or email shows under its field; the last admin gets an error toast. On success the session ends, the app goes to Home as a guest and shows "Your account has been deleted". **Cancel** clears the fields |
 
@@ -1004,6 +1009,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-05 | Password & security card on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
 | 2026-12-04 | Delete account card and confirmation dialog on Account settings (§4b) |
 | 2026-12-04 | Account settings (`/account`) with the Profile and Change email cards, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
 | 2026-11-23 | Redesign: Home (guest and logged in), list pages on the shared `ListRow`, Constructor and Player match the shipped design; Add topic is a popover; the Player has its own top bar |

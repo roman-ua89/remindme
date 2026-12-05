@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 
 import type {
+    ChangePasswordInput,
     ConfirmEmailChangeInput,
     DeleteAccountInput,
     RequestEmailChangeInput,
@@ -15,9 +16,10 @@ import { badRequestKey, conflict, notFound, unauthorized, validationError } from
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../lib/storage.js';
-import { getUserAuthProfile, isUniqueViolation, maybePruneExpiredTokens } from './auth.service.js';
+import { BCRYPT_COST, getUserAuthProfile, isUniqueViolation, maybePruneExpiredTokens } from './auth.service.js';
 import { confirmEmailChangeTemplate } from './emails/confirm-email-change.js';
 import { emailChangedNoticeTemplate } from './emails/email-changed-notice.js';
+import { passwordChangedNoticeTemplate } from './emails/password-changed-notice.js';
 import { hashToken, newOneTimeToken } from './tokens.js';
 
 const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -199,6 +201,64 @@ export async function confirmEmailChange(
     });
 
     return { userId, tokenVersion: updated.tokenVersion, ...answer(MessageKey.AUTH_EMAIL_CHANGED) };
+}
+
+/**
+ * Changes the password after checking the current one. Bumps tokenVersion, which signs out every session, and spends the
+ * unused reset links, so an older link can't undo the change. If tokenVersion moved since it was read (a parallel change
+ * already ended this session), nothing is written and the request fails with 401. Returns the new tokenVersion, so the
+ * route can keep the browser that made the change signed in.
+ */
+export async function changePassword(
+    userId: string,
+    input: ChangePasswordInput,
+): Promise<KeyedAnswer & { tokenVersion: number }> {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { email: true, passwordHash: true, isActive: true, tokenVersion: true },
+    });
+
+    if (!user || !user.isActive) {
+        throw unauthorized();
+    }
+
+    const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+    if (!passwordValid) {
+        throw validationError([
+            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
+        ]);
+    }
+
+    if (input.newPassword === input.currentPassword) {
+        throw validationError([{ field: 'newPassword', message: messages[MessageKey.AUTH_PASSWORD_UNCHANGED] }]);
+    }
+
+    const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
+    const now = new Date();
+
+    await prisma.$transaction(async (tx) => {
+        // Writes only if tokenVersion is still the one read above. A parallel password change, reset, email change or
+        // logout-everywhere bumped it and already ended this session, so this request fails as signed out (401).
+        const { count } = await tx.user.updateMany({
+            where: { id: userId, tokenVersion: user.tokenVersion },
+            data: { passwordHash, tokenVersion: { increment: 1 } },
+        });
+        if (count === 0) {
+            throw unauthorized();
+        }
+        // Spends the unused reset links, so a link requested before this change can't replace the new password.
+        await tx.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: now } });
+    });
+
+    // Sent after the response. The notice goes to the account address, so the owner hears about the change.
+    runInBackground('Password change notice', async () => {
+        await sendMail({
+            to: user.email,
+            ...passwordChangedNoticeTemplate({ loginUrl: LOGIN_URL, logoUrl: EMAIL_LOGO_URL }),
+        });
+    });
+
+    return { tokenVersion: user.tokenVersion + 1, ...answer(MessageKey.AUTH_PASSWORD_CHANGED) };
 }
 
 /**
