@@ -493,6 +493,8 @@ flowchart LR
 | `notFound` | 404 | Row does not exist |
 | `conflict` | 409 | Business rule violation (e.g. delete category with topics) |
 | `badRequest` | 400 | Other client mistakes |
+| Prisma `P2025` | 404 | Mapped in `errorHandler`: the row was deleted by a concurrent request |
+| Prisma `P2003` | 409 | Mapped in `errorHandler`: a referenced row was deleted meanwhile (e.g. Player Done racing an account deletion) |
 | (unknown) | 500 | Logged server-side, generic message to client |
 
 ---
@@ -617,7 +619,7 @@ When something breaks, follow the request **down the stack**:
 4. **422?** → Body/params failed Zod → contracts schema vs what frontend sends.
 5. **404?** → `ownership.ts` or service `findUnique` — id wrong or row belongs to another user.
 6. **409?** → Business rule in service (e.g. delete category with topics).
-7. **500?** → Unhandled exception — check server logs; often Prisma constraint or missing `next(error)` in route.
+7. **500?** → Unhandled exception — check server logs; often a Prisma constraint (other than P2025/P2003, which are mapped) or missing `next(error)` in route.
 
 ---
 

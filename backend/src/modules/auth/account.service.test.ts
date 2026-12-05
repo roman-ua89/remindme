@@ -7,6 +7,7 @@ import { updateProfileSchema } from '@remindme/contracts/auth';
 import {
     cancelEmailChange,
     confirmEmailChange,
+    deleteAccount,
     requestEmailChange,
     resendEmailChange,
     updateProfile,
@@ -16,6 +17,12 @@ import { hashToken } from './tokens.js';
 const mocks = vi.hoisted(() => ({
     findUser: vi.fn(),
     updateUser: vi.fn(),
+    countUsers: vi.fn(),
+    deleteUser: vi.fn(),
+    findMediaAssets: vi.fn(),
+    deleteTopics: vi.fn(),
+    deleteCategories: vi.fn(),
+    deleteStoredFile: vi.fn(),
     findChangeToken: vi.fn(),
     findPendingChange: vi.fn(),
     createChangeToken: vi.fn(),
@@ -37,7 +44,12 @@ vi.mock('../../lib/prisma.js', () => {
         user: {
             findUnique: mocks.findUser,
             update: mocks.updateUser,
+            count: mocks.countUsers,
+            delete: mocks.deleteUser,
         },
+        mediaAsset: { findMany: mocks.findMediaAssets },
+        topic: { deleteMany: mocks.deleteTopics },
+        category: { deleteMany: mocks.deleteCategories },
         emailChangeToken: {
             findUnique: mocks.findChangeToken,
             findFirst: mocks.findPendingChange,
@@ -58,6 +70,9 @@ vi.mock('../../lib/mailer.js', () => ({
     sendMail: mocks.sendMail,
     buildAppLink: (baseUrl: string, path: string, token: string) => `${baseUrl}${path}?token=${token}`,
     buildAppAssetUrl: (baseUrl: string, path: string) => `${baseUrl}${path}`,
+}));
+vi.mock('../../lib/storage.js', () => ({
+    storage: { delete: mocks.deleteStoredFile },
 }));
 vi.mock('../../lib/background.js', () => ({
     runInBackground: (_label: string, task: () => Promise<void>) => {
@@ -370,6 +385,104 @@ describe('confirmEmailChange', () => {
             statusCode: 409,
             messageKey: 'auth.email_already_registered',
         });
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+});
+
+describe('deleteAccount', () => {
+    const input = { currentPassword: 'correct-password', confirmEmail: 'Known@Example.com' };
+    const adminRoles = [{ role: { code: 'admin' } }];
+
+    it('rejects a wrong password with a currentPassword field error and deletes nothing', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+
+        await expect(deleteAccount(KNOWN_USER.id, { ...input, currentPassword: 'wrong' })).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'currentPassword' }],
+        });
+        expect(mocks.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('rejects an email that does not match the account with a confirmEmail field error', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+
+        await expect(
+            deleteAccount(KNOWN_USER.id, { ...input, confirmEmail: 'other@example.com' }),
+        ).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'confirmEmail' }],
+        });
+        expect(mocks.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('rejects an inactive account', async () => {
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, isActive: false });
+
+        await expect(deleteAccount(KNOWN_USER.id, input)).rejects.toMatchObject({ statusCode: 401 });
+    });
+
+    it('refuses to delete the last active admin', async () => {
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, userRoles: adminRoles });
+        mocks.countUsers.mockResolvedValue(0);
+
+        await expect(deleteAccount(KNOWN_USER.id, input)).rejects.toMatchObject({
+            statusCode: 409,
+            messageKey: 'auth.last_admin',
+        });
+        expect(mocks.deleteUser).not.toHaveBeenCalled();
+    });
+
+    it('lets an admin delete their account when another active admin exists', async () => {
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, userRoles: adminRoles });
+        mocks.countUsers.mockResolvedValue(1);
+        mocks.findMediaAssets.mockResolvedValue([]);
+
+        await deleteAccount(KNOWN_USER.id, input);
+
+        expect(mocks.countUsers).toHaveBeenCalledWith({
+            where: {
+                id: { not: KNOWN_USER.id },
+                isActive: true,
+                userRoles: { some: { role: { code: 'admin' } } },
+            },
+        });
+        expect(mocks.deleteUser).toHaveBeenCalledWith({ where: { id: KNOWN_USER.id } });
+    });
+
+    it('deletes topics, then categories, then the user, and removes the stored files after the response', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        mocks.findMediaAssets.mockResolvedValue([{ storageKey: 'a.png' }, { storageKey: 'b.png' }]);
+        mocks.deleteStoredFile.mockResolvedValue(undefined);
+
+        const result = await deleteAccount(KNOWN_USER.id, input);
+
+        expect(result).toEqual({ message: 'Your account has been deleted', messageKey: 'auth.account_deleted' });
+        expect(mocks.countUsers).not.toHaveBeenCalled();
+        expect(mocks.deleteTopics).toHaveBeenCalledWith({ where: { category: { userId: KNOWN_USER.id } } });
+        expect(mocks.deleteCategories).toHaveBeenCalledWith({ where: { userId: KNOWN_USER.id } });
+        expect(mocks.deleteUser).toHaveBeenCalledWith({ where: { id: KNOWN_USER.id } });
+
+        // Topics block their category's delete (RESTRICT), so they must go first. The batch transaction runs its queries
+        // in array order, which is the order they are built in.
+        const topicsOrder = mocks.deleteTopics.mock.invocationCallOrder[0];
+        const categoriesOrder = mocks.deleteCategories.mock.invocationCallOrder[0];
+        const userOrder = mocks.deleteUser.mock.invocationCallOrder[0];
+        expect(topicsOrder).toBeLessThan(categoriesOrder);
+        expect(categoriesOrder).toBeLessThan(userOrder);
+
+        expect(mocks.deleteStoredFile).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(1);
+        await mocks.backgroundTasks[0]();
+        expect(mocks.deleteStoredFile).toHaveBeenCalledWith('a.png');
+        expect(mocks.deleteStoredFile).toHaveBeenCalledWith('b.png');
+    });
+
+    it('starts no cleanup when the user stored no files', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        mocks.findMediaAssets.mockResolvedValue([]);
+
+        await deleteAccount(KNOWN_USER.id, input);
+
         expect(mocks.backgroundTasks).toHaveLength(0);
     });
 });

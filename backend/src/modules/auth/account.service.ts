@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 
 import type {
     ConfirmEmailChangeInput,
+    DeleteAccountInput,
     RequestEmailChangeInput,
     UpdateProfileInput,
     User,
@@ -13,12 +14,14 @@ import { runInBackground } from '../../lib/background.js';
 import { badRequestKey, conflict, notFound, unauthorized, validationError } from '../../lib/errors.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
+import { storage } from '../../lib/storage.js';
 import { getUserAuthProfile, isUniqueViolation, maybePruneExpiredTokens } from './auth.service.js';
 import { confirmEmailChangeTemplate } from './emails/confirm-email-change.js';
 import { emailChangedNoticeTemplate } from './emails/email-changed-notice.js';
 import { hashToken, newOneTimeToken } from './tokens.js';
 
 const EMAIL_CHANGE_TTL_MS = 24 * 60 * 60 * 1000;
+const ADMIN_ROLE_CODE = 'admin';
 // The logos and links in these mails point at the web app, so APP_URL must be a public origin (see auth.service.ts).
 const EMAIL_LOGO_URL = buildAppAssetUrl(env.APP_URL, '/logo192.png');
 const LOGIN_URL = buildAppAssetUrl(env.APP_URL, '/?auth=login');
@@ -196,4 +199,75 @@ export async function confirmEmailChange(
     });
 
     return { userId, tokenVersion: updated.tokenVersion, ...answer(MessageKey.AUTH_EMAIL_CHANGED) };
+}
+
+/**
+ * Deletes the account and everything it owns, after checking the password and the typed email. The last active admin
+ * can't delete themselves, so the app always keeps someone with `users:manage`.
+ *
+ * `topics.category_id` is ON DELETE RESTRICT, so the topics go first (their entities, blocks and list rows cascade), then
+ * the categories, then the user row, whose delete cascades roles, tokens, media assets and daily activity. Stored image
+ * files are removed after the commit; a failed file delete is only logged.
+ */
+export async function deleteAccount(userId: string, input: DeleteAccountInput): Promise<KeyedAnswer> {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: {
+            email: true,
+            passwordHash: true,
+            isActive: true,
+            userRoles: { select: { role: { select: { code: true } } } },
+        },
+    });
+
+    if (!user || !user.isActive) {
+        throw unauthorized();
+    }
+
+    const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
+    if (!passwordValid) {
+        throw validationError([
+            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
+        ]);
+    }
+
+    if (input.confirmEmail.toLowerCase() !== user.email.toLowerCase()) {
+        throw validationError([{ field: 'confirmEmail', message: messages[MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH] }]);
+    }
+
+    const isAdmin = user.userRoles.some((userRole) => userRole.role.code === ADMIN_ROLE_CODE);
+    if (isAdmin) {
+        const otherAdmins = await prisma.user.count({
+            where: {
+                id: { not: userId },
+                isActive: true,
+                userRoles: { some: { role: { code: ADMIN_ROLE_CODE } } },
+            },
+        });
+        if (otherAdmins === 0) {
+            throw conflict(MessageKey.AUTH_LAST_ADMIN);
+        }
+    }
+
+    const assets = await prisma.mediaAsset.findMany({ where: { userId }, select: { storageKey: true } });
+    const storageKeys = assets.map((asset) => asset.storageKey);
+
+    // A batch transaction, not an interactive one: the cascades of a large library can outrun the interactive 5 s timeout.
+    await prisma.$transaction([
+        prisma.topic.deleteMany({ where: { category: { userId } } }),
+        prisma.category.deleteMany({ where: { userId } }),
+        prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    if (storageKeys.length > 0) {
+        runInBackground('Deleted account media cleanup', async () => {
+            const results = await Promise.allSettled(storageKeys.map((key) => storage.delete(key)));
+            const failed = results.filter((result) => result.status === 'rejected').length;
+            if (failed > 0) {
+                throw new Error(`${failed} of ${storageKeys.length} stored files could not be deleted`);
+            }
+        });
+    }
+
+    return answer(MessageKey.AUTH_ACCOUNT_DELETED);
 }

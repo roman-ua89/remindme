@@ -55,6 +55,11 @@ export const openApiSpec = {
                 summary:
                     'Update the display name (body: { displayName }); trimmed, max 100 characters; an empty value saves no name (null); returns the profile',
             },
+            delete: {
+                tags: ['auth'],
+                summary:
+                    'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, entities, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
+            },
         },
         '/auth/me/email-change': {
             post: {

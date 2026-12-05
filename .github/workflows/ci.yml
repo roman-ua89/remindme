@@ -77,3 +77,8 @@ jobs:
 
       - name: Seed base data (second run, must be idempotent)
         run: npm run db:seed:base -w backend
+
+      - name: Integration tests (real database)
+        run: npm run test:integration -w backend
+        env:
+          JWT_SECRET: integration-test-secret

@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import {
     confirmEmailChangeSchema,
+    deleteAccountSchema,
     forgotPasswordSchema,
     loginSchema,
     registerSchema,
@@ -19,6 +20,7 @@ import { AUTH_COOKIE_NAME, signToken } from '../../lib/jwt.js';
 import { env } from '../../config/env.js';
 import { SESSION_MAX_AGE_MS } from '../../config/session.js';
 import {
+    deleteAccountUserLimiter,
     emailChangeUserLimiter,
     forgotPasswordEmailLimiter,
     forgotPasswordIpLimiter,
@@ -96,6 +98,23 @@ router.patch('/me', auth, validate({ body: updateProfileSchema }), async (req, r
         next(error);
     }
 });
+
+// Deletes the account and its whole library, then ends this session. Other sessions fail auth: the user row is gone.
+router.delete(
+    '/me',
+    auth,
+    deleteAccountUserLimiter,
+    validate({ body: deleteAccountSchema }),
+    async (req, res, next) => {
+        try {
+            const result = await accountService.deleteAccount(req.user!.id, req.body);
+            res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+            res.json(result);
+        } catch (error) {
+            next(error);
+        }
+    },
+);
 
 // Requests and resends share one per-account limit, so a request can't be replayed to send more mail.
 router.post(
