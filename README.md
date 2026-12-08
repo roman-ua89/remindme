@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/tree-growth.png" width="720" alt="Your tree grows from a sprout on day 1 to an apple tree on day 15 as you revise daily" />
+  <img src="docs/images/tree-growth.png" width="720" alt="Your tree grows from a sprout at level 1 to an apple tree at level 6 as you revise daily" />
 </p>
 
 <p align="center">
@@ -21,7 +21,62 @@
 
 <!-- TODO: live demo link and demo account, once production is deployed -->
 
-<!-- TODO: hero screenshot (Player or logged-in Home at 1280px), e.g. docs/images/player.png -->
+## Preview
+
+The app is not released yet, so here is a tour with demo data. Click any image to see it full size.
+
+```mermaid
+flowchart LR
+    A["Build<br/>Category → Topic → Entity"] --> B["Revise<br/>in the Player"]
+    B --> C["Earn drops<br/>10 min = 1 drop"]
+    C --> D["Grow your tree<br/>6 levels"]
+    D -.->|"come back tomorrow"| B
+```
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/home-guest.png" target="_blank"><img src="docs/images/home-guest.png" width="400" alt="Home, signed out" /></a><br />
+<b>Home, signed out</b><br />
+<sub>What a new visitor sees: the idea and how the tree grows.</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/home-user.png" target="_blank"><img src="docs/images/home-user.png" width="400" alt="Home, signed in" /></a><br />
+<b>Home, signed in</b><br />
+<sub>Your tree, today's drops, library totals and monthly activity charts.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/categories.png" target="_blank"><img src="docs/images/categories.png" width="400" alt="Categories" /></a><br />
+<b>Categories</b><br />
+<sub>Topic and entity counts, round completion, and one click to revise.</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/entities.png" target="_blank"><img src="docs/images/entities.png" width="400" alt="Entities" /></a><br />
+<b>Entities</b><br />
+<sub>Search, revision counts and a switch to hide a card from the Player.</sub>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/constructor.png" target="_blank"><img src="docs/images/constructor.png" width="400" alt="Entity constructor" /></a><br />
+<b>Entity constructor</b><br />
+<sub>Build a card from text, code, image, list and link blocks; drag to reorder.</sub>
+</td>
+<td width="50%" valign="top" align="center">
+<a href="docs/images/player.png" target="_blank"><img src="docs/images/player.png" width="400" alt="Player" /></a><br />
+<b>Player</b><br />
+<sub>Revise one card at a time: <kbd>D</kbd> for Done, <kbd>S</kbd> for Skip.</sub>
+</td>
+</tr>
+</table>
+
+### Progress tree: all levels
+
+<p align="center">
+  <a href="docs/images/tree-levels.png" target="_blank"><img src="docs/images/tree-levels.png" width="100%" alt="The six tree levels: Sprout, Seedling, Sapling, Leaves, Blossom and Apples, with the drops each one needs" /></a>
+</p>
 
 ## Agentic workflow
 
@@ -73,7 +128,7 @@ Source: [docs/orchestrator.md](docs/orchestrator.md).
 - **Entity constructor.** An entity is a title plus up to 20 ordered blocks: rich text (TipTap), code (CodeMirror), image, list or link. Reorder blocks by drag and drop and preview before saving.
 - **Player.** Revise entities in small packs, least-revised first, with a timer and pack progress. **Done** and **Skip** (keyboard: `D` / `S`) update each entity's revision counts.
 - **Fair scheduling.** New entities join the current revision tier instead of jumping the queue.
-- **Progress.** Monthly **Daily activity** and **Time in Player** charts, counted by your local day, plus a tree card with six growth stages (its score is a placeholder for now).
+- **Progress.** Monthly **Daily activity** and **Time in Player** charts, counted by your local day, plus a tree with six growth levels: time in the Player earns drops, missed days take them away.
 - **Visibility and markers.** Hide whole topics or single entities from the Player without deleting them.
 - **Accounts.** Cookie-based login with roles and permissions; admins can manage users.
 
@@ -207,7 +262,6 @@ remindme/
 ## Roadmap
 
 - Automated production deploys on Vercel, with smoke tests and rollback.
-- A real score for the tree, earned through revision.
 
 <!-- TODO: add your next items -->
 

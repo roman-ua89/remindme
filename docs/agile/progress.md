@@ -133,3 +133,4 @@ Each line: date (YYYY-mm-dd), what had been done.
 2026-12-05 Task 68 step 3: documented the change-password endpoint, the Password & security card and the show/hide toggle in `WIREFRAMES.md`, `AUTH.md`, `PRODUCT.md`, `DATA-FLOWS.md`, `ARCHITECTURE.md` and `auth-guide.md`, and checked the whole flow in the browser with a throwaway account.
 2026-12-05 Task 68: review fixes. The hidden username field for password managers now comes before the password fields in the Password & security card, and two comments were corrected.
 2026-12-05 Task 69: the `commit-message` skill now writes the commit body as area blocks (`Frontend`, `Backend`, `Other`), each the area name on its own line followed by bullets, with a blank line between areas, instead of a one-sentence summary.
+2026-12-08 Task 71: the README got a Preview section with screenshots of the main screens, a flow diagram and the six tree levels, and its text now describes the drop-based tree score.
