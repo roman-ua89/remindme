@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import { setEntityVisibility } from '@/features/entities/api';
 import type { EntityVisibility } from '@/features/entities/types';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type SetEntityVisibilityVariables = {
@@ -29,7 +28,7 @@ export function useSetEntityVisibility() {
             ]);
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

@@ -21,22 +21,106 @@ export const openApiSpec = {
             get: { tags: ['health'], summary: 'Health check: status and deployed commit (APP_COMMIT_SHA or "local")' },
         },
         '/auth/register': {
-            post: { tags: ['auth'], summary: 'Register a new user' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
+            },
         },
         '/auth/login': {
-            post: { tags: ['auth'], summary: 'Login and set auth cookie' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Login and set auth cookie; an unverified email gets the same 401 as a wrong password; 429 after 5 failed attempts per IP + email or 20 per IP in 15 minutes',
+            },
         },
         '/auth/logout': {
             post: { tags: ['auth'], summary: 'Logout and clear auth cookie' },
         },
+        '/auth/logout-all': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Logout on every device: bump token_version so every issued session is rejected, and clear the auth cookie',
+            },
+        },
         '/auth/me': {
-            get: { tags: ['auth'], summary: 'Get current user profile' },
+            get: {
+                tags: ['auth'],
+                summary:
+                    'Get current user profile, with createdAt and pendingEmail (the address waiting for its confirmation link, or null)',
+            },
+            patch: {
+                tags: ['auth'],
+                summary:
+                    'Update the display name (body: { displayName }); trimmed, max 100 characters; an empty value saves no name (null); returns the profile',
+            },
+            delete: {
+                tags: ['auth'],
+                summary:
+                    'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, entities, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
+            },
+        },
+        '/auth/me/password': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Change the password (body: { currentPassword, newPassword }): 401 when a parallel change (password, reset, email, logout-everywhere) already ended this session; 422 with a currentPassword field error for a wrong current password or a newPassword field error when the new one equals it; bumps token_version so every other session ends, re-issues the auth cookie for this browser, spends unused reset links, and emails a notice to the account address after the response; 429 after 5 failed attempts per 15 minutes per account',
+            },
+        },
+        '/auth/me/email-change': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Request an email change (body: { newEmail, currentPassword }): 422 with a currentPassword field error for a wrong password, 409 for the current or an already registered address; emails a confirmation link to the new address, and the email changes only when that link is opened; 429 after 5 requests or resends per hour per account',
+            },
+            delete: {
+                tags: ['auth'],
+                summary:
+                    'Cancel the pending email change: its link stops working; returns { message } even when nothing is pending',
+            },
+        },
+        '/auth/me/email-change/resend': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Send a new confirmation link to the pending address and stop the old one; 404 when no change is pending; shares the 5 per hour per account limit with the request',
+            },
+        },
+        '/auth/confirm-email-change': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Confirm an email change with the token from the link (body: { token }): switches the email, marks it verified, bumps token_version so every other session ends, and emails the old address a notice; a browser signed in as that user gets a new cookie; 400 for an unknown, used or expired link; 409 when the address was taken meanwhile; public, with an optional cookie',
+            },
         },
         '/auth/forgot-password': {
-            post: { tags: ['auth'], summary: 'Request password reset token' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Email a password reset link (the response never includes the token); 429 after 5 per hour per email or 10 per IP',
+            },
         },
         '/auth/reset-password': {
-            post: { tags: ['auth'], summary: 'Reset password with token' },
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Reset password with token; also verifies the email and ends every session; single use, even for two requests at once; 400 for an inactive account',
+            },
+        },
+        '/auth/verify-email': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Verify email with the token from the verification link (body: { token }); returns { message }, no session cookie (sign in with the password next); verifies once, expires after 24 hours; any link of an already verified account returns 200 "Email already verified"',
+            },
+        },
+        '/auth/resend-verification': {
+            post: {
+                tags: ['auth'],
+                summary:
+                    'Email a new verification link to an unverified account (body: { email }); same answer for every email; 429 after 5 per hour per email or 10 per IP',
+            },
         },
         '/categories': {
             get: { tags: ['categories'], summary: 'List categories' },
@@ -153,7 +237,10 @@ export const openApiSpec = {
         },
         '/users/{id}': {
             get: { tags: ['users'], summary: 'Get user (admin)' },
-            patch: { tags: ['users'], summary: 'Update user (admin)' },
+            patch: {
+                tags: ['users'],
+                summary: 'Update user (admin); a change of roles bumps token_version, so the user signs in again',
+            },
         },
     },
     components: {

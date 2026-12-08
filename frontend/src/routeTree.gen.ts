@@ -13,9 +13,13 @@ import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthIndexRouteImport } from './routes/auth/index'
+import { Route as AuthVerifyEmailRouteImport } from './routes/auth/verify-email'
+import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
+import { Route as AuthConfirmEmailChangeRouteImport } from './routes/auth/confirm-email-change'
 import { Route as AppPlayerRouteImport } from './routes/_app/player'
 import { Route as AppFrontendRouteImport } from './routes/_app/frontend'
+import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppCategoriesIndexRouteImport } from './routes/_app/categories/index'
 import { Route as AppCategoriesCategoryIdIndexRouteImport } from './routes/_app/categories/$categoryId/index'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdIndexRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/index'
@@ -41,9 +45,24 @@ const AuthIndexRoute = AuthIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthConfirmEmailChangeRoute = AuthConfirmEmailChangeRouteImport.update({
+  id: '/confirm-email-change',
+  path: '/confirm-email-change',
   getParentRoute: () => AuthRouteRoute,
 } as any)
 const AppPlayerRoute = AppPlayerRouteImport.update({
@@ -54,6 +73,11 @@ const AppPlayerRoute = AppPlayerRouteImport.update({
 const AppFrontendRoute = AppFrontendRouteImport.update({
   id: '/frontend',
   path: '/frontend',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAccountRoute = AppAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
@@ -89,9 +113,13 @@ const AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/account': typeof AppAccountRoute
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
+  '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
   '/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
@@ -101,9 +129,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account': typeof AppAccountRoute
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
+  '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth': typeof AuthIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
   '/categories/$categoryId': typeof AppCategoriesCategoryIdIndexRoute
@@ -116,9 +148,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
+  '/_app/account': typeof AppAccountRoute
   '/_app/frontend': typeof AppFrontendRoute
   '/_app/player': typeof AppPlayerRoute
+  '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
+  '/auth/reset-password': typeof AuthResetPasswordRoute
+  '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
   '/_app/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
@@ -131,9 +167,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/account'
     | '/frontend'
     | '/player'
+    | '/auth/confirm-email-change'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth/'
     | '/categories/'
     | '/categories/$categoryId/'
@@ -143,9 +183,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account'
     | '/frontend'
     | '/player'
+    | '/auth/confirm-email-change'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth'
     | '/categories'
     | '/categories/$categoryId'
@@ -157,9 +201,13 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
+    | '/_app/account'
     | '/_app/frontend'
     | '/_app/player'
+    | '/auth/confirm-email-change'
     | '/auth/login'
+    | '/auth/reset-password'
+    | '/auth/verify-email'
     | '/auth/'
     | '/_app/categories/'
     | '/_app/categories/$categoryId/'
@@ -204,11 +252,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthIndexRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/auth/verify-email': {
+      id: '/auth/verify-email'
+      path: '/verify-email'
+      fullPath: '/auth/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/reset-password': {
+      id: '/auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/auth/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
     '/auth/login': {
       id: '/auth/login'
       path: '/login'
       fullPath: '/auth/login'
       preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/auth/confirm-email-change': {
+      id: '/auth/confirm-email-change'
+      path: '/confirm-email-change'
+      fullPath: '/auth/confirm-email-change'
+      preLoaderRoute: typeof AuthConfirmEmailChangeRouteImport
       parentRoute: typeof AuthRouteRoute
     }
     '/_app/player': {
@@ -223,6 +292,13 @@ declare module '@tanstack/react-router' {
       path: '/frontend'
       fullPath: '/frontend'
       preLoaderRoute: typeof AppFrontendRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/account': {
+      id: '/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AppAccountRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/categories/': {
@@ -264,6 +340,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteRouteChildren {
+  AppAccountRoute: typeof AppAccountRoute
   AppFrontendRoute: typeof AppFrontendRoute
   AppPlayerRoute: typeof AppPlayerRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
@@ -274,6 +351,7 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppAccountRoute: AppAccountRoute,
   AppFrontendRoute: AppFrontendRoute,
   AppPlayerRoute: AppPlayerRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
@@ -291,12 +369,18 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
 )
 
 interface AuthRouteRouteChildren {
+  AuthConfirmEmailChangeRoute: typeof AuthConfirmEmailChangeRoute
   AuthLoginRoute: typeof AuthLoginRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
 const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthConfirmEmailChangeRoute: AuthConfirmEmailChangeRoute,
   AuthLoginRoute: AuthLoginRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
+  AuthVerifyEmailRoute: AuthVerifyEmailRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 

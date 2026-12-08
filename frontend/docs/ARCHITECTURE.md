@@ -153,7 +153,9 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Entity hi
 
 | Page | Route |
 |------|-------|
-| Home (public landing; login dialog; stats when logged in) | `/` |
+| Home (public landing; sign-in, create account and forgot password dialog via `?auth=`; stats when logged in) | `/` |
+| Reset password (from the reset email) | `/auth/reset-password?token=` |
+| Verify email (from the verification email) | `/auth/verify-email?token=` |
 | Category list | `/categories` |
 | Category detail | `/categories/$categoryId` |
 | Topic detail | `/categories/$categoryId/topics/$topicId` |
@@ -166,12 +168,12 @@ Category creation uses a **popover on the Categories page** (`/categories`) — 
 ```
 src/routes/
   __root.tsx                   # root layout — providers, global outlet, devtools, auth guard
-  index.tsx                    # / — public Home (landing; login dialog via ?login=true; stats when logged in)
+  index.tsx                    # / — public Home (landing; auth dialog via ?auth=; stats when logged in)
   auth/
     route.tsx                  # auth layout (no app chrome)
-    login.tsx                  # /auth/login — redirects to /?login=true
-    register.tsx               # /auth/register
-    forgot-password.tsx        # /auth/forgot-password
+    login.tsx                  # legacy /auth/login — redirects to /?auth=login
+    reset-password.tsx         # /auth/reset-password?token= — opened from the reset email
+    verify-email.tsx           # /auth/verify-email?token= — opened from the verification email
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
     player.tsx                 # /player — revision (search: categoryId | topicId | entityId)
@@ -199,7 +201,7 @@ src/routes/
 
 ### Conventions
 
-- **`beforeLoad`** guards: `__root.tsx` sends unauthenticated visitors to `/?login=true` (the Home page opens the login dialog) for every route except `/`; `_app/route.tsx` applies the same rule to app routes.
+- **`beforeLoad`** guards: `__root.tsx` sends guests to `/?auth=login` (the Home page opens the sign-in view of the auth dialog) for every route except the public ones (`/`, `/auth/reset-password`, `/auth/verify-email`); `_app/route.tsx` applies the same rule to app routes.
 - **Loaders** prefetch Query data when it avoids a loading waterfall (e.g. topic name on entity constructor page).
 - **Search params** encode shareable UI state when needed (e.g. Player scope on `/player`, filter flags on topic detail).
 - **Page components** are imported from `features/*/components/*Page.tsx` (or similar), not defined inline in route files.
@@ -330,31 +332,43 @@ export type { Entity, EntityListPage, CreateEntityPayload } from '@remindme/cont
 
 ### 5.1 `features/auth/`
 
-Registration, login, forgot password, session/profile reads.
+Sign in, create account, forgot password and check your email (one dialog on Home, driven by the `auth` search param), reset password and verify email (pages opened from email links; the verification link only verifies, then the sign-in view opens), and the current-user query.
 
 ```
 features/auth/
-  api.ts              # login, register, logout, forgotPassword, getCurrentUser
-  types.ts            # User, LoginPayload — re-exported from @remindme/contracts/auth
+  api.ts              # one pure Axios function per endpoint: login, register, logout, logoutEverywhere, getCurrentUser, forgotPassword, resetPassword, verifyEmail, resendVerification
+  constants.ts        # AUTH_LINK_CLASS_NAME, AUTH_VIEWS; HistoryState.registeredEmail, the email prefilled in the check-email view
   queries/
+    current-user-query.ts     # queryOptions for the current user (guest = null); used by the route guards
     use-current-user.ts
     use-login.ts
     use-register.ts
     use-logout.ts
-  schemas.ts          # loginSchema, registerSchema, forgotPasswordSchema
+    use-logout-everywhere.ts
+    clear-session-queries.ts  # cache cleanup shared by both logouts, login, reset and an ended session
+    use-forgot-password.ts
+    use-reset-password.ts
+    use-verify-email.ts
+    use-resend-verification.ts
+  schemas.ts          # loginFormSchema, registerFormSchema, forgotPasswordFormSchema, resetPasswordFormSchema, resendVerificationFormSchema
   components/
-    LoginForm.tsx            # sign-in fields + validation; rendered inside the dialog
-    LoginDialog.tsx          # "Log in" button + shadcn Dialog (used by the header on Home)
-    RegisterPage.tsx
-    ForgotPasswordPage.tsx
-    AuthFormLayout.tsx   # shared wrapper for auth screens (if needed)
+    AuthDialog.tsx            # "Log in" header button + the one dialog on Home; the view comes from the auth search param
+    LoginForm.tsx             # sign-in view
+    RegisterForm.tsx          # create account view
+    ForgotPasswordForm.tsx    # forgot password view
+    CheckEmailView.tsx        # check-email view (after registration, or from Send a new link); Resend link form
+    ResetPasswordPage.tsx     # /auth/reset-password (opened from the reset email)
+    VerifyEmailPage.tsx       # /auth/verify-email (opened from the verification email); success opens the sign-in view on Home
+  utils/
+    session-ended.ts          # handleSessionEnded: a 401 outside /auth makes a signed-in tab a guest and opens sign-in
 ```
 
 | File | Contents |
 |------|----------|
-| `api.ts` | Auth endpoints; types inline or re-exported from `types.ts` |
-| `queries/*` | One hook per file; mutations invalidate user query; 401 handling coordinated with `lib/api-client.ts` |
-| `schemas.ts` | Re-export auth contract schemas; extend for `confirmPassword` etc. |
+| `api.ts` | Auth endpoints; types come from `@remindme/contracts/auth` |
+| `queries/*` | One hook per file; mutations update or invalidate the current-user query |
+| `utils/session-ended.ts` | What a `401` outside `/auth` does; `main.tsx` passes it to `setSessionEndedHandler` in `lib/api-client.ts` |
+| `schemas.ts` | Form schemas that extend the contract schemas (`confirmPassword` on register and reset) |
 
 ---
 
@@ -628,7 +642,7 @@ src/lib/
   query-client.ts     # QueryClient defaults (retry, staleTime)
   query-keys.ts       # centralized query key factory
   utils.ts            # cn() — clsx + tailwind-merge
-  auth.ts             # auth helpers: getAuthRedirect (route guard), getApiErrorMessage, isUnauthorizedError
+  auth.ts             # auth helpers: getAuthRedirect (route guard), getSafeRedirect, getApiErrorMessage, toastApiError (error toast for mutations), isUnauthorizedError
 ```
 
 | Module | Responsibility |
@@ -789,4 +803,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-07-13 | Image blocks: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove |
 | 2026-08-18 | Player batched client session: `POST /player/batch`, pack progress, continue modal, round reset |
 | 2026-07-13 | Add `features/player/` and `/player` route; Play button on list rows; replace deferred-revision language |
-| 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (`/?login=true`); category list moved to `/categories`; add `features/home/` |
+| 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (legacy `?login=true`, now `?auth=login`); category list moved to `/categories`; add `features/home/` |

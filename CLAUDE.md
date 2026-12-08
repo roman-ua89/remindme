@@ -31,12 +31,13 @@ npm run dev:backend               # tsx watch, http://localhost:3000/api/v1
 npm run dev:frontend              # vite, http://localhost:5173
 
 # Backend DB (run in backend/, or via root `npm run db:* `)
-docker compose up -d              # local Postgres (backend/docker-compose.yml)
+docker compose up -d              # local Postgres + Mailpit inbox at http://localhost:8025 (MAIL_DRIVER=mailpit)
 npm run db:migrate                # prisma migrate dev — also use after editing schema.prisma
 npm run db:generate               # regenerate Prisma client
 npm run db:seed:base              # roles, permissions
 npm run db:seed:dev               # dev admin admin@remindme.local / admin12345
 npm run db:studio
+npm run test:integration          # backend tests against the real DB (migrated + db:seed:base); not part of `npm run ci`
 
 # Frontend (run in frontend/)
 npm run lint                      # eslint (@tanstack/eslint-config)

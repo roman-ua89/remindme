@@ -412,7 +412,7 @@ sequenceDiagram
     Route->>Svc: login(body)
     Svc->>DB: find user, bcrypt.compare
     Svc->>DB: load roles + permissions
-    Svc->>JWT: signToken({ sub, roles, permissions })
+    Svc->>JWT: signToken({ sub, roles, permissions, ver })
     Svc-->>Route: { user, token }
     Route->>FE: Set-Cookie: remindme_token (httpOnly)<br/>JSON user profile
 ```
@@ -424,7 +424,7 @@ sequenceDiagram
 | Read cookie → `req.user` | `middleware/auth.ts` | Runs on protected routers |
 | Permission gate | `middleware/require-permission.ts` | Checks `req.user.permissions` |
 
-JWT payload carries `sub` (user id), `roles`, and `permissions` so most routes avoid extra DB lookups for authorization.
+JWT payload carries `sub` (user id), `roles`, `permissions`, and `ver`. `ver` is the user's `tokenVersion` at login. Each of these bumps it, so every session issued before it ends: a password reset, a password change, a confirmed email change, **Log out everywhere**, and a role change by an admin. `middleware/auth.ts` rejects a token whose `ver` no longer matches (or whose account is inactive). A browser that makes a password change, or a confirmed email change while signed in as that user, is re-issued a cookie with the new `ver`, so it stays signed in. Permissions come from the token, so most routes avoid extra DB lookups for authorization.
 
 ### Authorization layers
 
@@ -493,6 +493,8 @@ flowchart LR
 | `notFound` | 404 | Row does not exist |
 | `conflict` | 409 | Business rule violation (e.g. delete category with topics) |
 | `badRequest` | 400 | Other client mistakes |
+| Prisma `P2025` | 404 | Mapped in `errorHandler`: the row was deleted by a concurrent request |
+| Prisma `P2003` | 409 | Mapped in `errorHandler`: a referenced row was deleted meanwhile (e.g. Player Done racing an account deletion) |
 | (unknown) | 500 | Logged server-side, generic message to client |
 
 ---
@@ -585,7 +587,7 @@ The **entities** module is the most complex: saving an entity can touch `entitie
 
 Used in:
 - `entities.service` — create/update entity with many blocks
-- `auth.service` — reset password + mark token used
+- `auth.service` — reset password + mark token used; verify email + mark token used
 
 ---
 
@@ -617,7 +619,7 @@ When something breaks, follow the request **down the stack**:
 4. **422?** → Body/params failed Zod → contracts schema vs what frontend sends.
 5. **404?** → `ownership.ts` or service `findUnique` — id wrong or row belongs to another user.
 6. **409?** → Business rule in service (e.g. delete category with topics).
-7. **500?** → Unhandled exception — check server logs; often Prisma constraint or missing `next(error)` in route.
+7. **500?** → Unhandled exception — check server logs; often a Prisma constraint (other than P2025/P2003, which are mapped) or missing `next(error)` in route.
 
 ---
 
@@ -637,7 +639,8 @@ backend/
     lib/
       prisma.ts           # singleton PrismaClient
       errors.ts           # AppError + helpers
-      jwt.ts              # sign/verify JWT, cookie name
+      jwt.ts              # sign/verify JWT (sub, roles, permissions, ver), cookie name
+      mailer.ts           # sendMail (MAIL_DRIVER: console, mailpit or resend) and buildAppLink for emailed links; takes { to, subject, text, html }
       storage.ts          # media storage driver: local disk or Vercel Blob (STORAGE_DRIVER)
       ownership.ts        # getCategory/Topic/EntityForUser + getTopicByIdForUser
     middleware/
@@ -646,7 +649,8 @@ backend/
       validate.ts         # Zod parse body/params/query
       error-handler.ts    # last middleware — JSON errors
     modules/
-      auth/               # register, login, logout, me, password reset
+      auth/               # register, login, logout, logout-all, me, password reset, email verification
+        emails/           # verifyEmailTemplate and resetPasswordTemplate return { subject, text, html }; layout.ts is the shared HTML shell
       categories/         # CRUD root of content tree
       topics/             # nested under category
       entities/           # nested under topic; blocks; revise/skip

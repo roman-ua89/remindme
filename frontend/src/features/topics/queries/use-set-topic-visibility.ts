@@ -1,10 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
 
 import type { EntityVisibility } from '@remindme/contracts/entities';
 
 import { setTopicVisibility } from '@/features/topics/api';
-import { getApiErrorMessage } from '@/lib/auth';
+import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
 type SetTopicVisibilityVariables = {
@@ -29,7 +28,7 @@ export function useSetTopicVisibility() {
             ]);
         },
         onError: (error) => {
-            toast.error(getApiErrorMessage(error));
+            toastApiError(error);
         },
     });
 }

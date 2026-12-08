@@ -28,6 +28,10 @@ export async function createApp() {
 
     const app = express();
 
+    // Vercel's proxy puts the client address in X-Forwarded-For. Trusting that one hop makes req.ip the client,
+    // not the proxy, which the auth rate limits key on. Without a proxy in front, clients could set req.ip themselves.
+    app.set('trust proxy', 1);
+
     app.use(
         pinoHttp({
             autoLogging: env.NODE_ENV !== 'test',

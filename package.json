@@ -16,6 +16,7 @@
     "lint": "npm run lint -w frontend",
     "format:check": "npm run check -w frontend && npm run format:check -w backend",
     "test": "npm run test -w frontend && npm run test -w backend",
+    "test:integration": "npm run test:integration -w backend",
     "build": "npm run build -w frontend && npm run build -w backend",
     "ci": "npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build",
     "db:migrate": "npm run db:migrate -w backend",

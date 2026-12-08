@@ -7,15 +7,37 @@ export const emailSchema = z
   .max(100, 'Email must be 100 characters or less')
   .email('Enter a valid email')
 
+export const PASSWORD_MIN_LENGTH = 6
+export const PASSWORD_MAX_LENGTH = 20
+/**
+ * bcrypt reads only the first 72 bytes of a password and ignores the rest. Zod counts code points, and a code point
+ * takes up to 4 bytes in UTF-8: 20 letters of any alphabet fit (at most 60 bytes), but 20 emoji are 80. The byte
+ * check makes every character of an accepted password count.
+ */
+const BCRYPT_MAX_BYTES = 72
+
+/** A password being set (register, reset). Login takes any old password instead: see loginSchema. */
+export const newPasswordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Password must be ${PASSWORD_MAX_LENGTH} characters or less`)
+  .refine(
+    (password) => new TextEncoder().encode(password).length <= BCRYPT_MAX_BYTES,
+    'Password is too long: emoji count as more than one character',
+  )
+
 export const registerSchema = z.object({
   email: emailSchema,
-  password: z.string().min(8).max(64, 'Password must be 64 characters or less'),
+  password: newPasswordSchema,
   displayName: z.string().min(1).max(100).optional(),
 })
 
+// Up to 64, not PASSWORD_MAX_LENGTH: accounts created under the old 8–64 rule must still sign in.
+const currentPasswordSchema = z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less')
+
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  password: currentPasswordSchema,
 })
 
 export const forgotPasswordSchema = z.object({
@@ -24,13 +46,56 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1),
-  password: z.string().min(8).max(64, 'Password must be 64 characters or less'),
+  password: newPasswordSchema,
+})
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1),
+})
+
+export const resendVerificationSchema = z.object({
+  email: emailSchema,
+})
+
+/** An empty display name is stored as null, so "no name" has one representation. */
+export const updateProfileSchema = z.object({
+  displayName: z
+    .string()
+    .trim()
+    .max(100, 'Display name must be 100 characters or less')
+    .transform((value) => value || null),
+})
+
+export const requestEmailChangeSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: currentPasswordSchema,
+})
+
+/** Deleting the account asks for the password and the account email typed out, so it can't happen by a stray click. */
+export const deleteAccountSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  confirmEmail: z.string().trim().min(1, 'Type your email to confirm').max(100, 'Email must be 100 characters or less'),
+})
+
+/** Changing the password asks for the current one; the new one follows the same rules as a password being set. */
+export const changePasswordSchema = z.object({
+  currentPassword: currentPasswordSchema,
+  newPassword: newPasswordSchema,
+})
+
+export const confirmEmailChangeSchema = z.object({
+  token: z.string().min(1),
 })
 
 export const userSchema = z.object({
   id: z.string().uuid(),
   email: z.string().email(),
   displayName: z.string().nullable(),
+  emailVerified: z.boolean(),
+  /** When the account was created, as an ISO 8601 string. */
+  createdAt: z.string(),
+  /** The address that a pending email change will switch to, or null when no change is waiting for its link. */
+  pendingEmail: z.string().nullable(),
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
 })
@@ -43,5 +108,12 @@ export type RegisterInput = z.infer<typeof registerSchema>
 export type LoginInput = z.infer<typeof loginSchema>
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
+export type ConfirmEmailChangeInput = z.infer<typeof confirmEmailChangeSchema>
 export type User = z.infer<typeof userSchema>
 export type AuthMessage = z.infer<typeof authMessageSchema>
