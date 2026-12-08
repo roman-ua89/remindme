@@ -213,6 +213,61 @@ Include scope metadata (`categoryId`, `topicId`, `entityId`, session size, posit
 
 ---
 
+## Admin Overview metrics (for the future)
+
+> **Status: for the future.** Not implemented. Candidate tiles for **Account settings → Administration → Overview** (admin only). Today the Overview design shows only *Registered users* plus placeholder tiles.
+
+All of these come from existing tables. Each is one SQL aggregate, so no new tracking or event logging is needed.
+
+"Active" means *used the Player that day*, i.e. has a `user_daily_activity` row. There is no last-login column; a real "last seen" would need a new field and is out of scope here.
+
+### Users (`users`, `user_daily_activity`)
+
+| Metric | Example | How to calculate |
+|--------|---------|------------------|
+| Active today | 41 | `COUNT(*)` in `user_daily_activity` where `activity_date` = today |
+| Active this week | 138 · 64% | `COUNT(DISTINCT user_id)` over the last 7 days (and ÷ registered users) |
+| New this week | +9 | `users.created_at` within the last 7 days |
+| Never revised | 23 | users with no row in `user_daily_activity` (signed up, never used the Player) |
+| Not verified | 11 | `users.email_verified_at IS NULL` |
+| Deactivated | 3 | `users.is_active = false` |
+
+### Revision (`user_daily_activity`)
+
+| Metric | Example | How to calculate |
+|--------|---------|------------------|
+| Cards revised today | 1 280 | `SUM(revised_count)` for today |
+| Cards revised this month | 24 900 | `SUM(revised_count)` for the current month |
+| Skip rate | 12% | `SUM(skipped_count) / SUM(revised_count + skipped_count)` this month. A rising rate can mean cards are too hard or poorly built |
+| Time in Player today | 31 h | `SUM(player_seconds)` for today |
+| Average session per active user | 18 min | `SUM(player_seconds) / COUNT(DISTINCT user_id)` over the last 7 days |
+
+### Content (`categories`, `topics`, `entities`, `entity_blocks`)
+
+| Metric | Example | How to calculate |
+|--------|---------|------------------|
+| Entities total | 18 640 | `COUNT(*)` in `entities` |
+| Entities created this week | +612 | `entities.created_at` within the last 7 days |
+| Average entities per user | 87 | entities ÷ users with at least one entity (join via topic → category) |
+| Marked "Needs edit" / "To remove" | 140 / 52 | `entities.marker` = 1 / 2 |
+| Hidden from Player | 4% | share of entities with `visibility = excluded` |
+
+### Storage (`media_assets`)
+
+| Metric | Example | How to calculate |
+|--------|---------|------------------|
+| Image storage | 2.1 GB | `SUM(byte_size)` |
+| Images uploaded this week | 96 | `media_assets.created_at` within the last 7 days |
+
+### Suggested Overview layout (8 tiles, two rows)
+
+1. **Row 1:** Registered users · Active this week · New this week · Never revised (growth and activation).
+2. **Row 2:** Cards revised today · Time in Player today · Skip rate · Image storage (engagement, quality and cost).
+
+*Not verified* and *Deactivated* fit better as counts on the Users table filter tabs than as Overview tiles.
+
+---
+
 ## Summary
 
 The strongest metrics for RemindMe are:
