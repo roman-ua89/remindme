@@ -31,6 +31,9 @@ export const queryKeys = {
         all: ['stats'] as const,
         library: ['stats', 'library'] as const,
     },
+    admin: {
+        overview: ['admin', 'overview'] as const,
+    },
     player: {
         all: ['player'] as const,
         batch: (scopeKey: string) => ['player', 'batch', scopeKey] as const,

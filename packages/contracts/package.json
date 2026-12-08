@@ -15,6 +15,7 @@
     "./activity": "./src/activity.ts",
     "./score": "./src/score.ts",
     "./stats": "./src/stats.ts",
+    "./admin": "./src/admin.ts",
     "./common/errors": "./src/common/errors.ts",
     "./common/pagination": "./src/common/pagination.ts",
     "./messages": "./src/messages.ts"

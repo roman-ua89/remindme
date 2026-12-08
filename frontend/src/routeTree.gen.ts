@@ -19,8 +19,9 @@ import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthConfirmEmailChangeRouteImport } from './routes/auth/confirm-email-change'
 import { Route as AppPlayerRouteImport } from './routes/_app/player'
 import { Route as AppFrontendRouteImport } from './routes/_app/frontend'
-import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppCategoriesIndexRouteImport } from './routes/_app/categories/index'
+import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index'
+import { Route as AppAccountAdminRouteImport } from './routes/_app/account/admin'
 import { Route as AppCategoriesCategoryIdIndexRouteImport } from './routes/_app/categories/$categoryId/index'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdIndexRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/index'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/entities/new'
@@ -75,14 +76,19 @@ const AppFrontendRoute = AppFrontendRouteImport.update({
   path: '/frontend',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppAccountRoute = AppAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
   id: '/categories/',
   path: '/categories/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
+  id: '/account/',
+  path: '/account/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAccountAdminRoute = AppAccountAdminRouteImport.update({
+  id: '/account/admin',
+  path: '/account/admin',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppCategoriesCategoryIdIndexRoute =
@@ -113,7 +119,6 @@ const AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
-  '/account': typeof AppAccountRoute
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
@@ -121,6 +126,8 @@ export interface FileRoutesByFullPath {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
+  '/account/admin': typeof AppAccountAdminRoute
+  '/account/': typeof AppAccountIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
   '/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
   '/categories/$categoryId/topics/$topicId/': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
@@ -129,7 +136,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/account': typeof AppAccountRoute
   '/frontend': typeof AppFrontendRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
@@ -137,6 +143,8 @@ export interface FileRoutesByTo {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth': typeof AuthIndexRoute
+  '/account/admin': typeof AppAccountAdminRoute
+  '/account': typeof AppAccountIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
   '/categories/$categoryId': typeof AppCategoriesCategoryIdIndexRoute
   '/categories/$categoryId/topics/$topicId': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
@@ -148,7 +156,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
-  '/_app/account': typeof AppAccountRoute
   '/_app/frontend': typeof AppFrontendRoute
   '/_app/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
@@ -156,6 +163,8 @@ export interface FileRoutesById {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
+  '/_app/account/admin': typeof AppAccountAdminRoute
+  '/_app/account/': typeof AppAccountIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
   '/_app/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
   '/_app/categories/$categoryId/topics/$topicId/': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
@@ -167,7 +176,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/account'
     | '/frontend'
     | '/player'
     | '/auth/confirm-email-change'
@@ -175,6 +183,8 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/verify-email'
     | '/auth/'
+    | '/account/admin'
+    | '/account/'
     | '/categories/'
     | '/categories/$categoryId/'
     | '/categories/$categoryId/topics/$topicId/'
@@ -183,7 +193,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/account'
     | '/frontend'
     | '/player'
     | '/auth/confirm-email-change'
@@ -191,6 +200,8 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/verify-email'
     | '/auth'
+    | '/account/admin'
+    | '/account'
     | '/categories'
     | '/categories/$categoryId'
     | '/categories/$categoryId/topics/$topicId'
@@ -201,7 +212,6 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
-    | '/_app/account'
     | '/_app/frontend'
     | '/_app/player'
     | '/auth/confirm-email-change'
@@ -209,6 +219,8 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/verify-email'
     | '/auth/'
+    | '/_app/account/admin'
+    | '/_app/account/'
     | '/_app/categories/'
     | '/_app/categories/$categoryId/'
     | '/_app/categories/$categoryId/topics/$topicId/'
@@ -294,18 +306,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppFrontendRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/account': {
-      id: '/_app/account'
-      path: '/account'
-      fullPath: '/account'
-      preLoaderRoute: typeof AppAccountRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
     '/_app/categories/': {
       id: '/_app/categories/'
       path: '/categories'
       fullPath: '/categories/'
       preLoaderRoute: typeof AppCategoriesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/account/': {
+      id: '/_app/account/'
+      path: '/account'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AppAccountIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/account/admin': {
+      id: '/_app/account/admin'
+      path: '/account/admin'
+      fullPath: '/account/admin'
+      preLoaderRoute: typeof AppAccountAdminRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/categories/$categoryId/': {
@@ -340,9 +359,10 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteRouteChildren {
-  AppAccountRoute: typeof AppAccountRoute
   AppFrontendRoute: typeof AppFrontendRoute
   AppPlayerRoute: typeof AppPlayerRoute
+  AppAccountAdminRoute: typeof AppAccountAdminRoute
+  AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppCategoriesCategoryIdIndexRoute: typeof AppCategoriesCategoryIdIndexRoute
   AppCategoriesCategoryIdTopicsTopicIdIndexRoute: typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
@@ -351,9 +371,10 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
-  AppAccountRoute: AppAccountRoute,
   AppFrontendRoute: AppFrontendRoute,
   AppPlayerRoute: AppPlayerRoute,
+  AppAccountAdminRoute: AppAccountAdminRoute,
+  AppAccountIndexRoute: AppAccountIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppCategoriesCategoryIdIndexRoute: AppCategoriesCategoryIdIndexRoute,
   AppCategoriesCategoryIdTopicsTopicIdIndexRoute:
