@@ -215,7 +215,7 @@ Include scope metadata (`categoryId`, `topicId`, `entityId`, session size, posit
 
 ## Admin Overview metrics (for the future)
 
-> **Status: for the future.** Not implemented. Candidate tiles for **Account settings → Administration → Overview** (admin only). Today the Overview design shows only *Registered users* plus placeholder tiles.
+> **Status: for the future.** Candidates only. The Overview built in task 72 ([ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md)) shows the design's 4 tiles: *Registered users*, *Active in last 7 days*, *Not verified yet* and *Entities total*; the rest stay ideas for **Account settings → Administration → Overview**.
 
 All of these come from existing tables. Each is one SQL aggregate, so no new tracking or event logging is needed.
 

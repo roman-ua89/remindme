@@ -576,7 +576,7 @@ features/player/
 
 **Statistics page** — removed from the product spec; do **not** scaffold `features/statistics/` for v1.
 
-**Admin panel** — backend may expose admin API endpoints (`users:manage`); no v1 frontend feature, routes, or settings. Page layout and permissions UX are **not defined for now** — add `features/admin/` when the product spec exists.
+**Admin panel** — only **Overview** exists: `features/admin/` and the route `/account/admin` (`users:manage`), spec in [ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md). Users, Feedback, Audit log and Maintenance are "Later" in the settings nav.
 
 ---
 

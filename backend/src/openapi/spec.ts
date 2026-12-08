@@ -242,6 +242,13 @@ export const openApiSpec = {
                 summary: 'Update user (admin); a change of roles bumps token_version, so the user signs in again',
             },
         },
+        '/admin/overview': {
+            get: {
+                tags: ['admin'],
+                summary:
+                    'Admin Overview (users:manage): registered, active and new users, accounts not verified yet, entities total and new this week, and 30-day Daily active users and Player time series; X-Timezone sets the local day',
+            },
+        },
     },
     components: {
         schemas: {

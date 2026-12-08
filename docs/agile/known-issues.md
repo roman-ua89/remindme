@@ -55,3 +55,4 @@
 - Cancelling a pending email change (banner **Cancel**) runs at once, without an `AlertDialog`: it deletes no data, only spends the link, and a new request can be sent at any time.
 - Because the email row and menu read the cached `/auth/me`, a tab that stayed open on another device after an email change shows the old address until its next request gets the `401` and opens sign-in.
 - The last-admin check in `deleteAccount` runs before the delete transaction and takes no lock: two admins deleting their accounts at the same moment can both succeed and leave no admin. Accepted as rare.
+- **Admin Overview tile hints** use the design's `block-list` green and `block-image` amber as 12px semibold text on the card (about 4.1:1 and 3.9:1), under AA 4.5:1 for small text. Darken them if the Overview needs to pass AA.

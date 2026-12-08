@@ -258,6 +258,7 @@ flowchart LR
 | `features/activity/` (Home chart) | `modules/activity/` (read) + `modules/entities/` (write via `lib/daily-activity.ts`) | `activity.ts` | `/api/v1/activity/daily` |
 | `features/stats/` (Home "Your library") | `modules/stats/` (live COUNTs) | `stats.ts` | `/api/v1/stats/library` |
 | Admin users | `modules/users/` | `users.ts` | `/api/v1/users` |
+| `features/admin/` (Administration › Overview) | `modules/admin/` (COUNTs + 30-day series) | `admin.ts` | `/api/v1/admin/overview` |
 
 ### Content hierarchy (database + URLs)
 
@@ -657,6 +658,7 @@ backend/
       player/             # POST /player/batch — min schedule_count sample
       media/              # upload + serve files
       users/              # admin user management
+      admin/              # GET /admin/overview — admin Overview numbers
     openapi/spec.ts       # Swagger UI at /api/docs (dev only)
 ```
 

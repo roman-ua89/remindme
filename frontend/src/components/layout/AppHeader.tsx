@@ -29,7 +29,9 @@ export const AppHeader = () => {
     const { mutate: logout, isPending: isLogoutPending } = useLogout();
     const { mutate: logoutEverywhere, isPending: isLogoutEverywherePending } = useLogoutEverywhere();
     const [logoutEverywhereOpen, setLogoutEverywhereOpen] = useState(false);
-    const isOnAccountPage = useRouterState({ select: (state) => state.location.pathname === '/account' });
+    const isOnAccountPage = useRouterState({
+        select: (state) => state.location.pathname === '/account' || state.location.pathname.startsWith('/account/'),
+    });
 
     const isPending = isLogoutPending || isLogoutEverywherePending;
 
