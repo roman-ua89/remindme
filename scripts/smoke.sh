@@ -9,6 +9,8 @@
 #   VERCEL_AUTOMATION_BYPASS_SECRET  sent as x-vercel-protection-bypass when set (protected deployment URLs)
 #   SMOKE_TIMEOUT                    seconds to keep retrying before failing (default 60)
 #   SMOKE_INTERVAL                   seconds between attempts (default 5)
+#   SMOKE_DEEP_LINK                  client-side route that must also get the SPA shell (default /player);
+#                                    set it empty to skip, e.g. after rolling back to a deployment older than the fallback
 #
 # Retries the whole check until it passes or the timeout runs out, so a cold start or a URL that
 # still serves the previous commit gets time to settle instead of failing on the first answer.
@@ -23,7 +25,7 @@ BASE="${1%/}"
 SHA="${2:-}"
 TIMEOUT="${SMOKE_TIMEOUT:-60}"
 INTERVAL="${SMOKE_INTERVAL:-5}"
-DEEP_LINK='/player'
+DEEP_LINK="${SMOKE_DEEP_LINK-/player}"
 
 HDR=()
 if [[ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]]; then
@@ -46,13 +48,15 @@ check() {
         return 1
     fi
     # A client-side route opened directly (reload, bookmark) must get the SPA shell too, not a 404.
-    if ! page="$(fetch "$BASE$DEEP_LINK" 2>&1)"; then
-        REASON="GET $DEEP_LINK (SPA fallback) failed: $page"
-        return 1
-    fi
-    if [[ "$page" != *'<div id="app"'* ]]; then
-        REASON="GET $DEEP_LINK (SPA fallback) did not contain <div id=\"app\""
-        return 1
+    if [[ -n "$DEEP_LINK" ]]; then
+        if ! page="$(fetch "$BASE$DEEP_LINK" 2>&1)"; then
+            REASON="GET $DEEP_LINK (SPA fallback) failed: $page"
+            return 1
+        fi
+        if [[ "$page" != *'<div id="app"'* ]]; then
+            REASON="GET $DEEP_LINK (SPA fallback) did not contain <div id=\"app\""
+            return 1
+        fi
     fi
     if ! health="$(fetch "$BASE/api/v1/health" 2>&1)"; then
         REASON="GET /api/v1/health failed: $health"
