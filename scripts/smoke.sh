@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test a deployment: the SPA shell is served and the API reports the expected commit.
+# Smoke test a deployment: the SPA shell is served (at / and at a deep link), and the API reports the expected commit.
 #
 # Usage: scripts/smoke.sh <base-url> [expected-sha]
 #   base-url      e.g. https://remindme-abc123.vercel.app (no trailing slash needed)
@@ -23,6 +23,7 @@ BASE="${1%/}"
 SHA="${2:-}"
 TIMEOUT="${SMOKE_TIMEOUT:-60}"
 INTERVAL="${SMOKE_INTERVAL:-5}"
+DEEP_LINK='/player'
 
 HDR=()
 if [[ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]]; then
@@ -42,6 +43,15 @@ check() {
     fi
     if [[ "$page" != *'<div id="app"'* ]]; then
         REASON='GET / did not contain <div id="app"'
+        return 1
+    fi
+    # A client-side route opened directly (reload, bookmark) must get the SPA shell too, not a 404.
+    if ! page="$(fetch "$BASE$DEEP_LINK" 2>&1)"; then
+        REASON="GET $DEEP_LINK (SPA fallback) failed: $page"
+        return 1
+    fi
+    if [[ "$page" != *'<div id="app"'* ]]; then
+        REASON="GET $DEEP_LINK (SPA fallback) did not contain <div id=\"app\""
         return 1
     fi
     if ! health="$(fetch "$BASE/api/v1/health" 2>&1)"; then
