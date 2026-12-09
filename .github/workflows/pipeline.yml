@@ -1,15 +1,25 @@
 name: Pipeline
 
 on:
+  # A merged PR into dev (direct pushes are blocked by the ruleset): CI, then deploy to production.
   push:
     branches: [dev]
+  # Checks on a PR into dev. Never deploys.
   pull_request:
     branches: [dev]
+  # Manual run (`gh workflow run pipeline --ref dev`): always deploys, even when PROD_AUTO_DEPLOY is 'false'.
   workflow_dispatch:
+    inputs:
+      smoke_expect_sha:
+        description: "SHA the pre-promotion smoke test expects (failure drill). Empty = this commit."
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
+# One queue per ref. On a PR a newer push cancels the outdated run;
+# on dev a running deploy is never cancelled, a newer merge replaces a run that is still waiting.
 concurrency:
   group: pipeline-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -17,3 +27,112 @@ concurrency:
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    # Pause switch: `gh variable set PROD_AUTO_DEPLOY --body false` stops deploys on merge;
+    # unset (or anything else) = deploy. A manual run always deploys.
+    if: >-
+      github.ref == 'refs/heads/dev' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && vars.PROD_AUTO_DEPLOY != 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: production
+      url: https://remindme-app-desktop.vercel.app
+    permissions:
+      contents: write # only to move the prod branch at the end
+    env:
+      # Not secrets: they identify the project, the token grants access.
+      VERCEL_ORG_ID: team_q5FkTFZ2Q5QoDZSXiN8RMbAW
+      VERCEL_PROJECT_ID: prj_ZkD84Umgjy9C4gn1xDcoJZgOrkPv
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      # Vercel doesn't include the bypass secret in `vercel pull`, so it is a production environment secret.
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      PROD_URL: https://remindme-app-desktop.vercel.app
+      DEPLOY_SHA: ${{ github.sha }}
+      SMOKE_EXPECT_SHA: ${{ inputs.smoke_expect_sha || github.sha }}
+    steps:
+      - name: Check required secrets
+        run: |
+          missing=0
+          for v in VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET; do
+            if [[ -z "${!v}" ]]; then
+              echo "::error::$v is not set as a production environment secret"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Pinned so a CLI release can't change the pipeline overnight. Bump on purpose.
+      - name: Install Vercel CLI
+        run: npm i -g vercel@68.9.0
+
+      - name: Pull production settings and env
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+
+      # Vercel is the single source of truth for runtime values: DIRECT_URL comes from the pulled file,
+      # not from a second copy in GitHub. Parsed, not sourced, so `$` in values is never expanded.
+      - name: Load DIRECT_URL from the pulled env
+        run: |
+          file=.vercel/.env.production.local
+          direct_url="$(sed -n 's/^DIRECT_URL=//p' "$file" | head -n 1)"
+          direct_url="${direct_url#\"}"
+          direct_url="${direct_url%\"}"
+          if [[ -z "$direct_url" ]]; then
+            echo "::error::DIRECT_URL is missing or empty in $file (a Sensitive var comes back empty from vercel pull)"
+            exit 1
+          fi
+          echo "::add-mask::$direct_url"
+          echo "DIRECT_URL=$direct_url" >> "$GITHUB_ENV"
+
+      # Before the deploy: the new code may need the new schema, and migrations are backward-compatible,
+      # so the version still serving traffic keeps working.
+      - name: Migrate production database
+        run: npm run db:migrate:deploy -w backend
+        env:
+          DATABASE_URL: ${{ env.DIRECT_URL }}
+
+      - name: Seed base data
+        run: npm run db:seed:base -w backend
+        env:
+          DATABASE_URL: ${{ env.DIRECT_URL }}
+
+      - name: Build
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+
+      - name: Deploy without taking traffic
+        id: deploy
+        run: |
+          url="$(vercel deploy --prebuilt --prod --skip-domain --env "APP_COMMIT_SHA=$DEPLOY_SHA" --token="$VERCEL_TOKEN")"
+          echo "Deployed to $url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test the new deployment
+        run: ./scripts/smoke.sh "${{ steps.deploy.outputs.url }}" "$SMOKE_EXPECT_SHA"
+
+      - name: Promote to the production domain
+        run: vercel promote "${{ steps.deploy.outputs.url }}" --yes --token="$VERCEL_TOKEN"
+
+      - name: Smoke test production
+        run: ./scripts/smoke.sh "$PROD_URL" "$DEPLOY_SHA"
+
+      # Last, so prod only ever names a commit that is live and passed the smoke test.
+      # force=false: GitHub refuses anything but a fast-forward (the ruleset does too).
+      - name: Move prod to the deployed commit
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/prod" -f sha="$DEPLOY_SHA" -F force=false
+        env:
+          GH_TOKEN: ${{ github.token }}
