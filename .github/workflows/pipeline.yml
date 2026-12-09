@@ -50,6 +50,9 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       # Vercel doesn't include the bypass secret in `vercel pull`, so it is a production environment secret.
       VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+      # Direct (non-pooled) Neon URL for migrations. A production environment secret, because it is Sensitive
+      # in Vercel and `vercel pull` returns the placeholder "[SENSITIVE]" instead of the value.
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
       PROD_URL: https://remindme-app-desktop.vercel.app
       DEPLOY_SHA: ${{ github.sha }}
       SMOKE_EXPECT_SHA: ${{ inputs.smoke_expect_sha || github.sha }}
@@ -57,12 +60,17 @@ jobs:
       - name: Check required secrets
         run: |
           missing=0
-          for v in VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET; do
+          for v in VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET DIRECT_URL; do
             if [[ -z "${!v}" ]]; then
               echo "::error::$v is not set as a production environment secret"
               missing=1
             fi
           done
+          # Catches a pasted placeholder like "[SENSITIVE]" before Prisma fails with a vaguer P1013.
+          if [[ -n "$DIRECT_URL" && ! "$DIRECT_URL" =~ ^postgres(ql)?:// ]]; then
+            echo "::error::DIRECT_URL must start with postgresql:// or postgres://"
+            missing=1
+          fi
           exit "$missing"
 
       - name: Checkout
@@ -84,32 +92,17 @@ jobs:
       - name: Pull production settings and env
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
 
-      # Vercel is the single source of truth for runtime values: DIRECT_URL comes from the pulled file,
-      # not from a second copy in GitHub. Parsed, not sourced, so `$` in values is never expanded.
-      - name: Load DIRECT_URL from the pulled env
-        run: |
-          file=.vercel/.env.production.local
-          direct_url="$(sed -n 's/^DIRECT_URL=//p' "$file" | head -n 1)"
-          direct_url="${direct_url#\"}"
-          direct_url="${direct_url%\"}"
-          if [[ -z "$direct_url" ]]; then
-            echo "::error::DIRECT_URL is missing or empty in $file (a Sensitive var comes back empty from vercel pull)"
-            exit 1
-          fi
-          echo "::add-mask::$direct_url"
-          echo "DIRECT_URL=$direct_url" >> "$GITHUB_ENV"
-
       # Before the deploy: the new code may need the new schema, and migrations are backward-compatible,
       # so the version still serving traffic keeps working.
       - name: Migrate production database
         run: npm run db:migrate:deploy -w backend
         env:
-          DATABASE_URL: ${{ env.DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
 
       - name: Seed base data
         run: npm run db:seed:base -w backend
         env:
-          DATABASE_URL: ${{ env.DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}
 
       - name: Build
         run: vercel build --prod --token="$VERCEL_TOKEN"
