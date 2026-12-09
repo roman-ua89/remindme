@@ -12,13 +12,15 @@ What to do when production misbehaves, and how the deploy pipeline is operated. 
 
 ## Something is wrong in production: decide first
 
-1. **Is it this deploy?** Compare the health commit with the merge you suspect. If production broke right after a merge, roll back (below): it takes seconds and needs no code.
+1. **Is it this deploy?** Compare the health commit with the merge you suspect. If production broke right after a merge, roll back (below): it takes seconds and needs no code. Only **one step back** is possible (Hobby plan): if the bad change is older than the last deploy, fix forward instead.
 2. **Is it a fix you can ship fast?** A small, obvious fix can go through a normal PR instead: CI, merge, and the pipeline deploys it (about 10 minutes).
 3. **Is it the database?** A rollback does **not** undo migrations. The previous deployment keeps working only because migrations are backward-compatible (add first, remove in a later deploy). A broken migration needs a forward fix in a new migration, not a rollback.
 
 ## Roll back
 
 Rollback is a human decision, so the workflow only runs when started by hand.
+
+**Hobby plan limit: one step back only.** Vercel rolls back only to the *previous production deployment*: the one that served the domain before the current one (a staged deployment that was never promoted doesn't count). Any older target fails with `To rollback further than the previous production deployment, upgrade to pro. (402)`, before anything changes. To get further back, revert the bad commits in a PR and let the pipeline deploy that, or upgrade to Pro. After one rollback, rolling back again isn't possible either: undo it first (below).
 
 **1. Pick a known-good deployment.** Every green pipeline run passed both smoke tests. This lists their deployments, newest first:
 
@@ -31,7 +33,7 @@ while read -r id sha at; do
 done
 ```
 
-The first line is what's live now (unless you already rolled back); roll back to the one below it. Don't pick a URL from the Vercel dashboard at random: deployments whose smoke test failed are listed there as production deployments too.
+The first line is what's live now; the **second line is the only valid target** (see the limit above). Check it with `vercel inspect remindme-app-desktop.vercel.app` (`url` field) if you're unsure what's live. Don't pick a URL from the Vercel dashboard: staged deployments whose smoke test failed (failure drills, blocked deploys) are listed there as production deployments too, and they aren't rollback targets.
 
 **2. Roll back:**
 
@@ -40,7 +42,7 @@ gh workflow run rollback --ref dev -f deployment_url=https://remindme-<id>-roman
 gh run watch "$(gh run list --workflow rollback --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
-The workflow points the production domain at that deployment (`vercel rollback`), smoke-tests the domain (no commit check, no deep-link check: older deployments may predate the SPA fallback), and writes a before/after summary on the run page. It waits for a deploy that is already running, and a merge waits for it.
+The workflow points the production domain at that deployment (`vercel rollback`), smoke-tests the domain (no commit check, no deep-link check: older deployments may predate the SPA fallback), and writes a before/after summary on the run page. It shares one queue with the pipeline (see [One queue](#one-queue-for-deploys-and-rollbacks)): don't start a manual deploy while it waits.
 
 **3. Check:** the health commit is the target's commit.
 
@@ -57,6 +59,14 @@ gh workflow run pipeline --ref dev
 ```
 
 This deploys `dev` again and promotes it after the smoke tests.
+
+## One queue for deploys and rollbacks
+
+Pipeline runs on `dev` (merges and manual runs) and rollback runs share one GitHub concurrency group:
+
+- One run at a time; a running deploy or rollback is never cancelled.
+- **Only one run can wait.** Starting another while one waits **cancels the waiting one** (its conclusion is *cancelled*, with no jobs). So: start the next thing only after the previous one finished, and if a run you need shows *cancelled*, start it again.
+- A PR's own CI runs in its own queue and isn't affected.
 
 ## Pause automatic deploys
 
