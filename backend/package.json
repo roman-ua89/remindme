@@ -19,6 +19,7 @@
         "db:migrate:deploy": "prisma migrate deploy",
         "db:seed:base": "tsx prisma/seed-base.ts",
         "db:seed:dev": "tsx prisma/seed-dev.ts",
+        "db:create-admin": "tsx --env-file-if-exists=.env.production.local prisma/create-admin.ts",
         "db:studio": "prisma studio",
         "db:generate": "prisma generate",
         "postinstall": "prisma generate"

@@ -90,6 +90,8 @@ npm run db:seed:dev    # dev admin account (refuses to run when NODE_ENV=product
 - **Email:** `admin@remindme.local`
 - **Password:** `admin12345`
 
+`npm run db:create-admin` creates a production admin account. It asks for the email and password at prompts, so neither is stored in a file or the shell history. It loads `backend/.env.production.local`, which you pull from the repo root first with `vercel env pull backend/.env.production.local --environment=production`; delete that file afterwards.
+
 ### Prisma Studio (DB browser)
 
 ```bash

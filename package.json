@@ -22,6 +22,7 @@
     "db:migrate": "npm run db:migrate -w backend",
     "db:seed:base": "npm run db:seed:base -w backend",
     "db:seed:dev": "npm run db:seed:dev -w backend",
+    "db:create-admin": "npm run db:create-admin -w backend",
     "db:studio": "npm run db:studio -w backend"
   },
   "devDependencies": {

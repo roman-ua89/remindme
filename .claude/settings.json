@@ -17,9 +17,6 @@
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"
   },
   "enableAllProjectMcpServers": true,
-  "enabledMcpjsonServers": [
-    "context7"
-  ],
   "hooks": {
     "PostToolUse": [
       {
