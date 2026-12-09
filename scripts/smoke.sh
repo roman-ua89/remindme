@@ -40,8 +40,8 @@ check() {
         REASON="GET / failed: $page"
         return 1
     fi
-    if [[ "$page" != *'<div id="root"'* ]]; then
-        REASON='GET / did not contain <div id="root"'
+    if [[ "$page" != *'<div id="app"'* ]]; then
+        REASON='GET / did not contain <div id="app"'
         return 1
     fi
     if ! health="$(fetch "$BASE/api/v1/health" 2>&1)"; then

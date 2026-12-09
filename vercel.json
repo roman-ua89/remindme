@@ -7,7 +7,7 @@
     "backend": {
       "root": "backend",
       "entrypoint": "src/app.ts",
-      "buildCommand": "npm run db:generate && npm run build"
+      "buildCommand": "npm run db:generate"
     }
   },
   "rewrites": [
