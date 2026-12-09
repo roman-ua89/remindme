@@ -1,0 +1,94 @@
+name: Rollback
+
+# Points the production domain back at an earlier deployment. A human decision: start it by hand,
+# `gh workflow run rollback --ref dev -f deployment_url=https://remindme-<id>-....vercel.app`.
+# See docs/runbook.md for picking the target and for undoing a rollback.
+on:
+  workflow_dispatch:
+    inputs:
+      deployment_url:
+        description: "Deployment to roll back to (https://remindme-<id>-....vercel.app or dpl_...). Pick one that passed its smoke test."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Same queue as the pipeline on dev, so a rollback never runs while a deploy is promoting.
+concurrency:
+  group: pipeline-refs/heads/dev
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://remindme-app-desktop.vercel.app
+    env:
+      VERCEL_ORG_ID: team_q5FkTFZ2Q5QoDZSXiN8RMbAW
+      VERCEL_PROJECT_ID: prj_ZkD84Umgjy9C4gn1xDcoJZgOrkPv
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PROD_URL: https://remindme-app-desktop.vercel.app
+      TARGET: ${{ inputs.deployment_url }}
+    steps:
+      - name: Check inputs and secrets
+        run: |
+          if [[ -z "$VERCEL_TOKEN" ]]; then
+            echo "::error::VERCEL_TOKEN is not set as a production environment secret"
+            exit 1
+          fi
+          if [[ ! "$TARGET" =~ ^(https://remindme-[a-z0-9-]+\.vercel\.app/?|dpl_[A-Za-z0-9]+)$ ]]; then
+            echo "::error::deployment_url must be a remindme deployment URL (https://remindme-....vercel.app) or a dpl_ id"
+            exit 1
+          fi
+          if [[ "${TARGET%/}" == "$PROD_URL" ]]; then
+            echo "::error::deployment_url is the production domain; name the deployment to roll back to"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Same pinned version as the pipeline.
+      - name: Install Vercel CLI
+        run: npm i -g vercel@68.9.0
+
+      - name: Record the deployment serving production now
+        id: before
+        run: |
+          url="$(vercel inspect "$PROD_URL" --token="$VERCEL_TOKEN" 2>&1 | awk '$1 == "url" { print $2; exit }')"
+          echo "Production is served by: ${url:-unknown}"
+          echo "url=${url:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Roll back
+        run: vercel rollback "$TARGET" --yes --timeout 5m --token="$VERCEL_TOKEN"
+
+      # No commit check: the target runs an older commit. No deep-link check: deployments older than
+      # the SPA fallback (#58) don't have it, and the rollback has already happened at this point.
+      - name: Smoke test production
+        run: ./scripts/smoke.sh "$PROD_URL"
+        env:
+          SMOKE_DEEP_LINK: ""
+
+      - name: Summary
+        if: always()
+        env:
+          BEFORE: ${{ steps.before.outputs.url }}
+        run: |
+          after="$(vercel inspect "$PROD_URL" --token="$VERCEL_TOKEN" 2>&1 | awk '$1 == "url" { print $2; exit }')"
+          health="$(curl -fsS --max-time 15 "$PROD_URL/api/v1/health" || echo 'unreachable')"
+          {
+            echo "### Rollback"
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Before | ${BEFORE:-unknown} |"
+            echo "| Requested | $TARGET |"
+            echo "| Now serving | ${after:-unknown} |"
+            echo "| Health | \`$health\` |"
+            echo
+            echo "Vercel no longer moves the domain on its own until the next promote."
+            echo "The next green merge into dev, or \`gh workflow run pipeline --ref dev\`, deploys and promotes again."
+            echo "The \`prod\` branch is not moved back: until then it is ahead of what is live; health shows the live commit."
+          } >> "$GITHUB_STEP_SUMMARY"

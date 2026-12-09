@@ -1,0 +1,112 @@
+# Production runbook
+
+What to do when production misbehaves, and how the deploy pipeline is operated. Commands run from the repo root with `gh` and `vercel` logged in.
+
+| | |
+|---|---|
+| Production | https://remindme-app-desktop.vercel.app |
+| What's live | `curl -s https://remindme-app-desktop.vercel.app/api/v1/health` → `{"status":"ok","commit":"<sha>"}` |
+| Last deployed commit in git | the `prod` branch (moved only after a deploy passes its smoke tests) |
+| Deploys | `.github/workflows/pipeline.yml`, job `deploy`: every green merge into `dev` |
+| Rollback | `.github/workflows/rollback.yml` (manual only) |
+
+## Something is wrong in production: decide first
+
+1. **Is it this deploy?** Compare the health commit with the merge you suspect. If production broke right after a merge, roll back (below): it takes seconds and needs no code.
+2. **Is it a fix you can ship fast?** A small, obvious fix can go through a normal PR instead: CI, merge, and the pipeline deploys it (about 10 minutes).
+3. **Is it the database?** A rollback does **not** undo migrations. The previous deployment keeps working only because migrations are backward-compatible (add first, remove in a later deploy). A broken migration needs a forward fix in a new migration, not a rollback.
+
+## Roll back
+
+Rollback is a human decision, so the workflow only runs when started by hand.
+
+**1. Pick a known-good deployment.** Every green pipeline run passed both smoke tests. This lists their deployments, newest first:
+
+```bash
+gh run list --workflow pipeline --branch dev --status success --limit 10 --json databaseId,headSha,createdAt \
+  --jq '.[] | "\(.databaseId) \(.headSha[0:7]) \(.createdAt)"' |
+while read -r id sha at; do
+  url=$(gh run view "$id" --log 2>/dev/null | grep -m1 -oE 'Deployed to https://[^ ]+' | cut -d' ' -f3)
+  if [ -n "$url" ]; then echo "$sha  $at  $url"; fi
+done
+```
+
+The first line is what's live now (unless you already rolled back); roll back to the one below it. Don't pick a URL from the Vercel dashboard at random: deployments whose smoke test failed are listed there as production deployments too.
+
+**2. Roll back:**
+
+```bash
+gh workflow run rollback --ref dev -f deployment_url=https://remindme-<id>-romans-projects-e18742f0.vercel.app
+gh run watch "$(gh run list --workflow rollback --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+The workflow points the production domain at that deployment (`vercel rollback`), smoke-tests the domain (no commit check, no deep-link check: older deployments may predate the SPA fallback), and writes a before/after summary on the run page. It waits for a deploy that is already running, and a merge waits for it.
+
+**3. Check:** the health commit is the target's commit.
+
+**After a rollback:**
+
+- Vercel stops moving the domain on its own until the next promote. That's expected: the pipeline always promotes explicitly.
+- The `prod` branch is **not** moved back (the ruleset only allows fast-forwards). Until the next deploy it is ahead of what's live; the health endpoint is the truth.
+- Fix the problem in a PR. Its merge deploys and promotes, which also ends the rolled-back state.
+
+## Undo a rollback (go back to the latest `dev`)
+
+```bash
+gh workflow run pipeline --ref dev
+```
+
+This deploys `dev` again and promotes it after the smoke tests.
+
+## Pause automatic deploys
+
+Merges into `dev` then still run CI but don't deploy:
+
+```bash
+gh variable set PROD_AUTO_DEPLOY --body false   # pause
+gh variable delete PROD_AUTO_DEPLOY             # resume (unset = deploy on merge)
+```
+
+While paused, deploy by hand with `gh workflow run pipeline --ref dev` (a manual run always deploys).
+
+## Manual deploy
+
+```bash
+gh workflow run pipeline --ref dev
+gh run watch "$(gh run list --workflow pipeline --branch dev --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+Same steps as a merge: migrate, build, deploy without traffic, smoke, promote, smoke, move `prod`.
+
+**Failure drill:** `gh workflow run pipeline --ref dev -f smoke_expect_sha=0000000` must fail at "Smoke test the new deployment" and leave production and `prod` unchanged.
+
+## When a deploy fails
+
+The deploy job stops at the first failing step; nothing after it runs. Before "Promote", production is untouched.
+
+| Failed step | Usually | Look at |
+|---|---|---|
+| Check required secrets | a `production` environment secret is missing or `DIRECT_URL` isn't a `postgres://` URL | `gh secret list --env production` |
+| Migrate production database | a migration failed on real data, or `DIRECT_URL` is wrong | the step log; Neon console |
+| Build | build error not caught by CI (Vercel-specific) | the step log |
+| Smoke test the new deployment | the new deployment is broken; production still serves the old one | the smoke reason in the log, then the runtime logs below |
+| Smoke test production | the promoted deployment is broken on the real domain: **roll back** | same |
+| Move prod to the deployed commit | `prod` isn't an ancestor of the commit | `git log origin/prod..origin/dev` |
+
+## Logs
+
+| What | Where |
+|---|---|
+| Pipeline and rollback runs | `gh run list`, `gh run view <id> --log-failed`, or GitHub → Actions |
+| Backend runtime (function errors, startup crashes) | `vercel logs --deployment <url>`: the last 30 minutes on the Hobby plan, so check soon after the failure. Call the URL first (`vercel curl /api/v1/health --deployment <url>`) to produce a fresh log line |
+| A protected deployment URL | `vercel curl <path> --deployment <url>` (passes Deployment Protection) |
+| Which deployment serves the domain | `vercel inspect remindme-app-desktop.vercel.app` (`url` field) |
+| Database | Neon console (open it from Vercel → Storage) |
+
+## Secrets and settings
+
+| Where | What | Notes |
+|---|---|---|
+| GitHub, `production` environment | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `DIRECT_URL` | only jobs on `dev` can read them. `DIRECT_URL` is the direct (non-pooled) Neon URL; update it if the Neon password changes |
+| GitHub, repo variable | `PROD_AUTO_DEPLOY` | only exists while deploys are paused |
+| Vercel, Production env | runtime config (`DATABASE_URL`, `JWT_SECRET`, `STORAGE_DRIVER`, `MAIL_DRIVER`, `RESEND_API_KEY`, `APP_URL`, …) | applied when a deployment is created: after changing one, redeploy. *Sensitive* values can't be read back, not even by `vercel pull` |
