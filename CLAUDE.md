@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## How you work
 
-The orchestrator flow (branch, `builder` briefs, `reviewer`, commit, push) runs only when I invoke `/task`; its rules live in `.claude/skills/task/SKILL.md`. Without `/task`, work directly on the current branch, `dev` included: edit code yourself, and don't create branches, commit or push unless I ask.
+The orchestrator flow (branch, `builder` briefs, `reviewer`, commit, push, PR) runs only when I invoke `/task`; its rules live in `.claude/skills/task/SKILL.md`. Without `/task`, work directly on the current branch, `dev` included: edit code yourself, and don't create branches, commit or push unless I ask.
 
 - Backlog: `docs/agile/backlog.md` is where I collect desired tasks. Don't read it or pick up tasks from it on your own. Only when I ask for it and name a task from it. A backlog task runs through `/task`, and its backlog number is the branch number.
   Once a task from the backlog is done, mark its title with a `Done` prefix (e.g. `## Task 1. Title` → `## Done Task 1. Title`).

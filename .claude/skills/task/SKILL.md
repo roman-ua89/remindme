@@ -1,6 +1,6 @@
 ---
 name: task
-description: "Runs one task end to end for the orchestrator (main session): create-branch, builder briefs, acceptance, reviewer, progress/decision logs, commit-message, push-commit. Runs only when the user invokes /task, for a task from chat or the backlog."
+description: "Runs one task end to end for the orchestrator (main session): create-branch, builder briefs, acceptance, reviewer, progress/decision logs, commit-message, push-commit (push and PR). Runs only when the user invokes /task, for a task from chat or the backlog."
 disable-model-invocation: true
 ---
 
@@ -20,10 +20,10 @@ disable-model-invocation: true
 
 ## Steps
 
-1. Every task starts with the `create-branch` skill, whether it comes from chat or from the backlog. It pulls `dev` before it cuts the branch, so let it finish before you read any project file (the start-of-session files included) or write a brief. All work for the task happens on that branch, so don't switch branches during a task. The task ends with the push; if I ask for more changes to it before its PR is merged, `git switch` to its branch instead of creating a new one.
+1. Every task starts with the `create-branch` skill, whether it comes from chat or from the backlog. It pulls `dev` before it cuts the branch, so let it finish before you read any project file (the start-of-session files included) or write a brief. All work for the task happens on that branch, so don't switch branches during a task. The task ends with the push and its PR; if I ask for more changes to it before its PR is merged, `git switch` to its branch instead of creating a new one.
 2. Independent tasks that don't touch the same files can be given to several `builder` agents at the same time.
 3. Accept each builder report per the Rules above (run "Done when" and the CI check yourself).
 4. When the whole task is accepted, call `reviewer`: pass it the briefs and ask it to check the changes against them.
 5. Progress log: after each change you implement, append one line to `docs/agile/progress.md`: the date (YYYY-mm-dd), then at most 2 sentences on what was done.
 6. End of task: record any new decision in `docs/agile/decisions.md`, and any new pitfall in `docs/agile/known-issues.md`. For a backlog task, also mark its title with the `Done` prefix (see the Backlog rule in CLAUDE.md).
-7. After `reviewer` accepts the work, run the `commit-message` skill: it shows the draft with a commit button, or asks in a "Commit" / "Not yet" dialog when that button is unavailable, and commits only when I click the button or "Commit". Then run the `push-commit` skill: it offers, in a dialog, to push the task branch to origin, and once it is pushed switches back to `dev`. It never pushes `dev` and never merges; the pull request into `dev` is opened on GitHub, and I merge it once its checks are green.
+7. After `reviewer` accepts the work, run the `commit-message` skill: it shows the draft with a commit button, or asks in a "Commit" / "Not yet" dialog when that button is unavailable, and commits only when I click the button or "Commit". Then run the `push-commit` skill: it offers, in one dialog, to push the task branch to origin and open its pull request into `dev`, does both on that one click, and then switches back to `dev`. It never pushes `dev` and never merges; I merge the PR on GitHub once its checks are green.
