@@ -8,6 +8,7 @@ import { SunGlow } from '@/components/brand/SunGlow';
 import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
+import { MobileGate } from '@/features/mobile-placeholder/components/MobileGate';
 import { useScore } from '@/features/score/queries/use-score';
 import { getAuthRedirect } from '@/lib/auth';
 import { queryClient } from '@/lib/query-client';
@@ -45,11 +46,13 @@ const SunForUser = () => {
 function RootComponent() {
     return (
         <QueryClientProvider client={queryClient}>
-            <div className='relative isolate flow-root'>
-                <SunForUser />
-                <Outlet />
-            </div>
-            <Toaster />
+            <MobileGate>
+                <div className='relative isolate flow-root'>
+                    <SunForUser />
+                    <Outlet />
+                </div>
+                <Toaster />
+            </MobileGate>
             <TanStackDevtools
                 config={{
                     position: 'bottom-right',

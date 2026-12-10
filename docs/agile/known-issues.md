@@ -1,6 +1,6 @@
 # Known issues
 
-**Screen support:** for now only screens 768px wide and above are supported; the mobile version is out of scope. Agents must not run checks (browser, screenshot or layout) at mobile resolutions: use viewports of 768px and wider, and don't report problems that appear only below 768px.
+**Screen support:** for now only screens 768px wide and above are supported; the mobile version is out of scope. Agents must not run checks (browser, screenshot or layout) at mobile resolutions: use viewports of 768px and wider, and don't report problems that appear only below 768px. Below 768px the app shows only the mobile placeholder (`features/mobile-placeholder/`, wrapped around the app by `MobileGate` in `routes/__root.tsx`); to ship the mobile layout, delete that folder and unwrap `MobileGate`.
 
 - Constructor form resets only when `entity.id`/`editedAt` changes (`EntityConstructorPage`). Any new endpoint that changes title/blocks must also bump `editedAt`, and toggle-style endpoints must not, or the form will either miss server changes or wipe unsaved edits.
 - Play buttons on Topic/Category/Entity cards stay enabled even when every entity in scope is hidden; the DTOs carry no included-entity count, so the Player will just come back empty.
