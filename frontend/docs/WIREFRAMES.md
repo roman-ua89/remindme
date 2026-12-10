@@ -304,7 +304,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the tree explainer. Logged-in users see the tree card, the library counts and two activity charts.
+Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree card, the library counts and two activity charts.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -318,18 +318,18 @@ Public landing page. Guests see the hero and the tree explainer. Logged-in users
 │     Make your own cards, review them in short daily sessions,      │
 │         and watch your tree grow as your knowledge sticks.         │
 │                                                                    │
-│                        [ See how it works ]                        │
+│                     [ Create a free account ]                      │
+│                    Free. Takes about 30 seconds.                   │
 │                                                                    │
-│                           Grow your tree                           │
+│                            HOW IT WORKS                            │
+│                    Four steps to remember more                     │
+│               From your first card to a growing tree.              │
 │                                                                    │
-│ ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐ │
-│ │                  │   │                  │   │                  │ │
-│ │      (tree)      │   │      (tree)      │   │      (tree)      │ │
-│ │                  │   │                  │   │                  │ │
-│ │      Sprout      │   │      Leaves      │   │      Apples      │ │
-│ │     0 drops      │   │     9 drops      │   │    15 drops      │ │
-│ │                  │   │                  │   │                  │ │
-│ └──────────────────┘   └──────────────────┘   └──────────────────┘ │
+│ ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐ │
+│ │  (picture)  │  │  (picture)  │  │  (picture)  │  │  (picture)  │ │
+│ │ 1 Organize  │  │ 2 Build     │  │ 3 Revise    │  │ 4 Watch     │ │
+│ │   + text    │  │   + text    │  │   + text    │  │   + text    │ │
+│ └─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘ │
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -337,8 +337,8 @@ Public landing page. Guests see the hero and the tree explainer. Logged-in users
 | Element | Behavior |
 |---------|----------|
 | **Hero** | Centred: accent eyebrow, H1 in Fraunces, muted subtitle |
-| **See how it works** | Extra-large accent button. Opens the sign-in dialog (§3.1); there is no tour yet |
-| **Grow your tree** | Three cards with the tree at the Sprout, Leaves and Apples stages, labelled 0 drops, 9 drops and 15 drops (see [PRODUCT.md §3.3](PRODUCT.md)) |
+| **Create a free account** | Extra-large accent button. Opens the auth dialog on the create-account view (`/?auth=register`, §3.1); the muted line "Free. Takes about 30 seconds." sits under it |
+| **How it works** | Four tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are static images rendered from the design mock-ups (`src/assets/onboarding/`). On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
 | **Log in** | Header button (§2) |
 
 **Logged in** — the header shows the user menu. The page shows the tree card, the library counts and two charts side by side.
