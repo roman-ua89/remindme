@@ -19,11 +19,14 @@
   <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
 </p>
 
-<!-- TODO: live demo link and demo account, once production is deployed -->
+<p align="center">
+  <a href="https://remindme-app-desktop.vercel.app"><img src="https://img.shields.io/badge/Open_the_app-%E2%86%92-a65d45?style=for-the-badge" height="40" alt="Open the app" /></a><br />
+  Built for screens 768px wide and up.
+</p>
 
 ## Preview
 
-The app is not released yet, so here is a tour with demo data. Click any image to see it full size.
+The app is [live](https://remindme-app-desktop.vercel.app), and the images are a tour with demo data. Click any image to see it full size.
 
 ```mermaid
 flowchart LR
@@ -187,8 +190,10 @@ flowchart TD
     M --> G
     G -->|"yes"| SM["Squash merge"]
     G -->|"no"| BLK(["Merge blocked by ruleset"])
-    SM -.->|"in progress"| VD["Vercel deploy, /api/v1/health"]
+    SM --> VD["Deploy: migrate, build, smoke test, promote to production"]
 ```
+
+A failed smoke test before the promote stops the release; rollback is a manual workflow, see the [production runbook](docs/runbook.md).
 
 ## Getting started
 
@@ -242,9 +247,9 @@ remindme/
 │   ├── src/lib/           errors, ownership, storage, daily activity
 │   └── prisma/            schema, migrations, seeds
 ├── packages/contracts/    shared Zod schemas and DTO types
-├── docs/                  CI/CD plan, orchestrator workflow, progress log
+├── docs/                  CI/CD plan, production runbook, orchestrator workflow, progress log
 ├── .claude/               agents, skills and hooks for Claude Code
-└── .github/workflows/     CI pipeline
+└── .github/workflows/     CI, deploy and rollback workflows
 ```
 
 ## Documentation
@@ -257,13 +262,10 @@ remindme/
 - [Player](frontend/docs/PLAYER.md)
 - [Wireframes](frontend/docs/WIREFRAMES.md)
 - [Agentic CI/CD plan](docs/agentic-cicd-plan.md)
+- [Production runbook](docs/runbook.md)
 - [Decisions log](docs/agile/decisions.md)
 
-## Roadmap
-
-- Automated production deploys on Vercel, with smoke tests and rollback.
-
-<!-- TODO: add your next items -->
+<!-- TODO: Roadmap: add your next items -->
 
 ## Author
 
