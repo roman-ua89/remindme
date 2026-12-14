@@ -152,3 +152,5 @@ Each line: date (YYYY-mm-dd), what had been done.
 2026-12-14 Task 78 step 6: documented the first-run tips in `PRODUCT.md`, `WIREFRAMES.md`, `PLAYER.md` and `ARCHITECTURE.md`, and marked part 2 of `docs/onboarding-ideas.md` as implemented; checked all three tips end to end in the browser with a throwaway account.
 2026-12-14 Task 78: the Categories tip now reads "Click Add category and give it a name. You can rename it later." (no example name).
 2026-12-14 Task 78: the Constructor's Add a block panel no longer offers Image (not in the MVP); existing image blocks still open and save.
+2026-12-14 Task 79: `create-branch` no longer stops when `dev` has uncommitted changes; it carries them to the task branch without asking, and `/task` and `commit-message` treat them as part of the task.
+2026-12-14 Task 79: `/task` on a checked-out task branch now reuses it (stopping if its PR is merged or closed, or on a non-task branch), commits take their number from the branch name, and `push-commit` fast-forward-pushes follow-up commits; removed the two known issues this resolves.
