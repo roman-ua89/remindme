@@ -7,6 +7,8 @@ import { AppBreadcrumbs } from '@/components/shared/AppBreadcrumbs';
 import { ListPagination } from '@/components/shared/ListPagination';
 import { ListSearchInput } from '@/components/shared/ListSearchInput';
 import { useCategory } from '@/features/categories/queries/use-category';
+import { GettingStarted } from '@/features/onboarding/components/GettingStarted';
+import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 import { AddEntityButton } from '@/features/entities/components/AddEntityButton';
 import { EmptyEntityPrompt } from '@/features/entities/components/EmptyEntityPrompt';
 import { EntityList } from '@/features/entities/components/EntityList';
@@ -44,6 +46,7 @@ export const EntitiesPage = () => {
     const { data: topic, isLoading: isTopicLoading, isError: isTopicError } = useTopic(categoryId, topicId);
     const { data, isLoading: isEntitiesLoading, isPending } = useEntities(categoryId, topicId, page, undefined, searchQuery);
     const { mutate: deleteEntity } = useDeleteEntity(categoryId, topicId);
+    const { tip } = useOnboarding();
 
     const topicHasEntitiesRef = useRef(0);
 
@@ -139,6 +142,8 @@ export const EntitiesPage = () => {
                             </div>
                         </div>
 
+                        <GettingStarted page='entities' />
+
                         <ListSearchInput
                             value={inputValue}
                             onChange={handleInputChange}
@@ -147,7 +152,7 @@ export const EntitiesPage = () => {
                             onClean={handleCleanSearch}
                         />
 
-                        <EntityList entities={entities} onEdit={handleEditEntity} onRemove={handleRemoveEntity} />
+                        <EntityList entities={entities} onEdit={handleEditEntity} onRemove={handleRemoveEntity} highlightFirstPlayable={tip === 2} />
 
                         <ListPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
                     </div>
@@ -157,7 +162,8 @@ export const EntitiesPage = () => {
                             <AppBreadcrumbs category={{ id: categoryId, name: category.name }} topic={{ id: topicId, name: topic.name }} />
                             <h1 className='font-heading text-2xl font-medium tracking-tight'>{topic.name}</h1>
                         </div>
-                        <EmptyEntityPrompt categoryId={categoryId} topicId={topicId} />
+                        <GettingStarted page='entities' />
+                        <EmptyEntityPrompt categoryId={categoryId} topicId={topicId} isHighlighted={tip === 1} />
                     </div>
                 )}
             </PageContainer>

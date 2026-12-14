@@ -234,6 +234,20 @@ Tapping a row name still navigates to detail; **Play** navigates to `/player` wi
 4. After Done, that entity’s `revised_count` rises, so it is less likely to appear until others catch up.
 5. After Skip, `revised_count` stays the same, so the entity stays in the low pool and can re-enter on the next round.
 
+### 3.6 First-run tips
+
+New-user onboarding: signed-in users with no entities yet see a tip that names their next step. Guests never see tips. At most one tip shows at a time, in the same place: under the breadcrumbs and title row. Home has no title row, so there the tip is the first thing under the header.
+
+| Tip | Shown on | Shown when | Hidden when |
+|-----|----------|------------|-------------|
+| **Tip 1 · Getting started**: the four steps (Create a category → Add a topic → Add an entity → Build a card), the current one marked, and one line on what to do on this page | Home, Categories, Topics, Entities, Constructor | The library has no entities | The library gets an entity, or the user presses **Got it**. It returns if the library becomes empty again |
+| **Tip 2 · Ready to revise**: "Now you have something to revise.", and how to press **▶** next to a category, topic or card | The same five pages | The library has an entity and the user has never opened the Player | The user opens the Player for the first time, or presses **Got it** |
+| **Tip 3 · How the Player works**: Read the card, press **Done** or **Skip**, **Stop** ends the session | Player only, above the progress bar | The user opens the Player for the first time, while a card is on screen | The user presses **Got it** or leaves the Player. Never shown again |
+
+- **Got it** hides Tip 1 or Tip 2 for the rest of the browser tab's session. A new tab, or a visit after the tab was closed, shows the tip again as long as its rule still holds. Tip 3 has no such memory: it is tied to the first Player visit.
+- The first Player visit is recorded on the server (any Player time or any revision), so Tip 2 stays hidden after a reload or on another device.
+- No tip shows while the library counts are loading or if they fail to load, so a user with entities never sees Tip 1 flash.
+
 ---
 
 ## 4. User Flows

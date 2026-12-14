@@ -6,6 +6,8 @@ import { PageContainer } from '@/components/layout/PageContainer';
 import { AppBreadcrumbs } from '@/components/shared/AppBreadcrumbs';
 import { ListPagination } from '@/components/shared/ListPagination';
 import { useCategory } from '@/features/categories/queries/use-category';
+import { GettingStarted } from '@/features/onboarding/components/GettingStarted';
+import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 import { AddTopicPopover } from '@/features/topics/components/AddTopicPopover';
 import { EmptyTopicPrompt } from '@/features/topics/components/EmptyTopicPrompt';
 import { TopicList } from '@/features/topics/components/TopicList';
@@ -24,6 +26,7 @@ export const TopicsPage = () => {
     const { data: category, isLoading: isCategoryLoading, isError: isCategoryError } = useCategory(categoryId);
     const { data, isLoading: isTopicsLoading } = useTopics(categoryId, page);
     const { mutate: deleteTopic } = useDeleteTopic(categoryId);
+    const { tip } = useOnboarding();
 
     const topics = data?.items ?? [];
     const totalItems = data?.totalItems ?? 0;
@@ -112,7 +115,9 @@ export const TopicsPage = () => {
                                 </div>
                             </div>
 
-                            <TopicList topics={topics} onDelete={handleDeleteTopic} />
+                            <GettingStarted page='topics' />
+
+                            <TopicList topics={topics} onDelete={handleDeleteTopic} highlightFirstPlayable={tip === 2} />
 
                             <ListPagination page={page} totalPages={totalPages} onPageChange={handlePageChange} />
                         </>
@@ -122,7 +127,8 @@ export const TopicsPage = () => {
                                 <AppBreadcrumbs category={{ id: categoryId, name: category.name }} />
                                 <h1 className='font-heading text-2xl font-medium tracking-tight'>{category.name}</h1>
                             </div>
-                            <EmptyTopicPrompt categoryId={categoryId} />
+                            <GettingStarted page='topics' />
+                            <EmptyTopicPrompt categoryId={categoryId} isHighlighted={tip === 1} />
                         </>
                     )}
                 </div>

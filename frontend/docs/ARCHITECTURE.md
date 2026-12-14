@@ -434,6 +434,30 @@ features/activity/
 
 ---
 
+### 5.2d `features/onboarding/`
+
+First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started / Ready to revise card on Home, Categories, Topics, Entities and the Constructor, and the Player's How the Player works card ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
+
+```
+features/onboarding/
+  hooks/
+    use-onboarding.ts           # tip for the page (1 | 2 | null) and dismiss(); signed-in pages only
+  utils/
+    get-onboarding-tip.ts       # pure: (stats, flags) → 1 | 2 | null
+    get-onboarding-tip.test.ts  # Vitest
+    tip-flags.ts                # "Got it" flags in sessionStorage, per user
+    find-next-focusable.ts      # element that takes focus after "Got it"
+  components/
+    GettingStarted.tsx          # Tip 1 stepper card or Tip 2 card, prop page
+    PlayerTip.tsx               # Tip 3; shown and hidden by PlayerPage
+```
+
+- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no entities, or the Player never opened), otherwise the usual one day.
+- The "Got it" flags are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`.
+- Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount and writes `true` into the stats cache.
+
+---
+
 ### 5.3 `features/topics/`
 
 Category detail (topics list), topic detail (entity list), add topic.

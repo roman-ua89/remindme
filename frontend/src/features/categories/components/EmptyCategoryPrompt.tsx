@@ -1,9 +1,14 @@
 import { FolderOpenIcon } from 'lucide-react';
 
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { AddCategoryPopover } from '@/features/categories/components/AddCategoryPopover';
+import { cn } from '@/lib/utils';
 
-export const EmptyCategoryPrompt = () => {
+type EmptyCategoryPromptProps = {
+    isHighlighted?: boolean;
+};
+
+export const EmptyCategoryPrompt = ({ isHighlighted = false }: EmptyCategoryPromptProps) => {
     return (
         <Empty className='rounded-2xl border bg-card'>
             <EmptyHeader>
@@ -11,10 +16,11 @@ export const EmptyCategoryPrompt = () => {
                     <FolderOpenIcon />
                 </EmptyMedia>
                 <EmptyTitle>No categories yet</EmptyTitle>
-                <EmptyDescription>Create your first category to start organizing topics and reminders.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-                <AddCategoryPopover />
+                <span className={cn('inline-flex rounded-full', isHighlighted && 'onboarding-ring')}>
+                    <AddCategoryPopover />
+                </span>
             </EmptyContent>
         </Empty>
     );

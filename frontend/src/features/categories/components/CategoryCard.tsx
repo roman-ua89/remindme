@@ -24,9 +24,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip
 type CategoryCardProps = {
     category: Category;
     onDelete: (id: string) => void;
+    isHighlighted?: boolean;
 };
 
-export const CategoryCard = ({ category, onDelete }: CategoryCardProps) => {
+export const CategoryCard = ({ category, onDelete, isHighlighted = false }: CategoryCardProps) => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const canDelete = category.topicCount === 0;
     const canPlay = category.entityCount > 0;
@@ -61,6 +62,7 @@ export const CategoryCard = ({ category, onDelete }: CategoryCardProps) => {
                         disabled={!canPlay}
                         ariaLabel='Play category'
                         className={listRowActionClassName.play}
+                        isHighlighted={isHighlighted}
                     />
                     <EditCategoryPopover category={category} triggerClassName={listRowActionClassName.edit} />
                     <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

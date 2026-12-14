@@ -26,9 +26,10 @@ type EntityCardProps = {
     entity: EntityListItem;
     onEdit: (id: string) => void;
     onRemove: (id: string) => void;
+    isHighlighted?: boolean;
 };
 
-export const EntityCard = ({ entity, onEdit, onRemove }: EntityCardProps) => {
+export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: EntityCardProps) => {
     const { categoryId, topicId } = useParams({
         from: '/_app/categories/$categoryId/topics/$topicId/',
     });
@@ -76,7 +77,12 @@ export const EntityCard = ({ entity, onEdit, onRemove }: EntityCardProps) => {
             }
             actions={
                 <>
-                    <PlayButton scope={{ type: 'entity', entityId: entity.id }} ariaLabel='Play entity' className={listRowActionClassName.play} />
+                    <PlayButton
+                        scope={{ type: 'entity', entityId: entity.id }}
+                        ariaLabel='Play entity'
+                        className={listRowActionClassName.play}
+                        isHighlighted={isHighlighted}
+                    />
                     <Button
                         variant='ghost'
                         size='icon'
