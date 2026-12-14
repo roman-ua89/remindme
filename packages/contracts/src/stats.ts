@@ -5,6 +5,7 @@ export const libraryStatsResponseSchema = z.object({
   categoriesCount: z.number().int(),
   topicsCount: z.number().int(),
   entitiesCount: z.number().int(),
+  playerOpened: z.boolean(),
 })
 
 export type LibraryStatsResponse = z.infer<typeof libraryStatsResponseSchema>

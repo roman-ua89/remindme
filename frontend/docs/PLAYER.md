@@ -192,6 +192,18 @@ The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) agains
 
 ---
 
+## 7.2 First-visit tip
+
+The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the card is `features/onboarding/components/PlayerTip.tsx`.
+
+- **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData`, which also hides Tip 2 in this tab. A failed read shows no tip.
+- **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.
+- **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the batch-complete dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
+- **Hidden by "Got it"** (focus moves to **Done**, or to the next focusable element when Done is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
+- **Keyboard:** the tip never takes focus, and **D** / **S** keep working while it is open. `PlayerActions` is highlighted (`isHighlighted`) while the tip shows and exposes **Done** through `doneButtonRef`.
+
+---
+
 ## 8. Frontend files
 
 ```
@@ -218,6 +230,9 @@ features/player/
     NextDropChip.tsx                # "Next drop in N min" / "3/3 today" beside the timer
     PlayerTimeDisplay.tsx           # shared timer markup: icon, time, goal, green when reached
     TodayPlayerTime.tsx             # static today's total for AppHeader
+
+features/onboarding/components/
+  PlayerTip.tsx                     # Tip 3 ("How the Player works"), rendered by PlayerPage
 ```
 
 Route `src/routes/_app/player.tsx` stays thin: validate search params and render `PlayerPage`.

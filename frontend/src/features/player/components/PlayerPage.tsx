@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useSetEntityMarker } from '@/features/entities/queries/use-set-entity-marker';
 import type { EntityMarker } from '@/features/entities/types';
+import { PlayerTip } from '@/features/onboarding/components/PlayerTip';
+import { findNextFocusable } from '@/features/onboarding/utils/find-next-focusable';
 import { PlayerActions } from '@/features/player/components/PlayerActions';
 import { PlayerBatchCompleteDialog } from '@/features/player/components/PlayerBatchCompleteDialog';
 import { PlayerDepleted } from '@/features/player/components/PlayerDepleted';
@@ -18,6 +21,9 @@ import { useMarkSkip } from '@/features/player/queries/use-mark-skip';
 import { usePlayerBatch } from '@/features/player/queries/use-player-batch';
 import type { PlayerScope } from '@/features/player/types';
 import { advanceAfterAction, applyBatch, createEmptySession, getBatchProgress } from '@/features/player/utils/session';
+import { getLibraryStats } from '@/features/stats/api';
+import type { LibraryStatsResponse } from '@/features/stats/types';
+import { queryKeys } from '@/lib/query-keys';
 
 type PlayerPageProps = {
     scope: PlayerScope;
@@ -45,6 +51,10 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     const markDone = useMarkDone();
     const markSkip = useMarkSkip();
     const setEntityMarker = useSetEntityMarker();
+    const queryClient = useQueryClient();
+    const [showPlayerTip, setShowPlayerTip] = useState(false);
+    const playerTipRef = useRef<HTMLDivElement>(null);
+    const doneButtonRef = useRef<HTMLButtonElement>(null);
 
     const currentEntity = session.queue.at(0);
     const isMutating = markDone.isPending || markSkip.isPending;
@@ -78,6 +88,38 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
         loadBatch([]);
         // Remount via route key when scope changes.
     }, []);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        // Read "Player opened" once per visit, then mark it opened in the cache so Tip 2 disappears everywhere in this tab.
+        queryClient
+            .ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })
+            .then((stats) => {
+                if (cancelled || stats.playerOpened) return;
+
+                setShowPlayerTip(true);
+                queryClient.setQueryData<LibraryStatsResponse>(queryKeys.stats.library, (old) => old && { ...old, playerOpened: true });
+            })
+            .catch(() => {
+                // A failed stats request means no tip.
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [queryClient]);
+
+    function dismissPlayerTip() {
+        setShowPlayerTip(false);
+
+        // Focus Done; while it is disabled (a Done / Skip request is running), focus the element after the tip instead.
+        if (isMutating) {
+            findNextFocusable(playerTipRef.current)?.focus();
+            return;
+        }
+        doneButtonRef.current?.focus();
+    }
 
     function handleDone() {
         if (!currentEntity || isMutating) {
@@ -165,6 +207,12 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
                 </div>
             </div>
 
+            {showPlayerTip && session.status === 'playing' ? (
+                <div className='mb-6' ref={playerTipRef}>
+                    <PlayerTip onDismiss={dismissPlayerTip} />
+                </div>
+            ) : null}
+
             {showProgress ? (
                 <div className='mb-6'>
                     <PlayerProgress progress={progress} />
@@ -192,7 +240,13 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             {session.status === 'playing' && currentEntity ? (
                 <div className='flex flex-col gap-8'>
                     <PlayerPreview key={currentEntity.id} entity={currentEntity} onMarkerChange={handleMarkerChange} />
-                    <PlayerActions disabled={isMutating} onDone={handleDone} onSkip={handleSkip} />
+                    <PlayerActions
+                        disabled={isMutating}
+                        isHighlighted={showPlayerTip}
+                        doneButtonRef={doneButtonRef}
+                        onDone={handleDone}
+                        onSkip={handleSkip}
+                    />
                 </div>
             ) : null}
 

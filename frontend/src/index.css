@@ -175,6 +175,15 @@
     --toast-default: #2e2620;
     --toast-default-foreground: #fffdf8;
     --toast-default-action: #f2c9b6;
+
+    /* onboarding */
+    --sun: #f2c95c;
+    --positive-soft: #f5faf1;
+    --positive-soft-border: #cfe5bf;
+    --stepper-done: #5e9a47;
+    --stepper-upcoming: #efe6da;
+    --stepper-line: #e2d8ca;
+    --tip-foreground: #4a3f36;
 }
 
 body {
@@ -346,6 +355,15 @@ body {
     --color-toast-default-foreground: var(--toast-default-foreground);
     --color-toast-default-action: var(--toast-default-action);
 
+    /* onboarding */
+    --color-sun: var(--sun);
+    --color-positive-soft: var(--positive-soft);
+    --color-positive-soft-border: var(--positive-soft-border);
+    --color-stepper-done: var(--stepper-done);
+    --color-stepper-upcoming: var(--stepper-upcoming);
+    --color-stepper-line: var(--stepper-line);
+    --color-tip-foreground: var(--tip-foreground);
+
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.75);
     --radius-lg: var(--radius);
@@ -371,5 +389,31 @@ body {
     button:not(:disabled),
     [role='button']:not([aria-disabled='true']) {
         cursor: pointer;
+    }
+}
+
+/* Onboarding: a Sun outline on the control the user should press next. */
+.onboarding-ring {
+    outline: 3px solid var(--sun);
+    outline-offset: var(--onboarding-ring-offset, 4px);
+    animation: onboarding-ring-pulse 1s ease-in-out 2;
+}
+
+/* Same ring for list rows, where the Edit button sits 4px from Play. */
+.onboarding-ring-tight {
+    outline-width: 2px;
+    --onboarding-ring-offset: 2px;
+}
+
+@keyframes onboarding-ring-pulse {
+    50% {
+        outline-offset: calc(var(--onboarding-ring-offset, 4px) + 3px);
+        outline-color: color-mix(in srgb, var(--sun) 50%, transparent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .onboarding-ring {
+        animation: none;
     }
 }

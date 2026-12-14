@@ -5,11 +5,20 @@ import { queryKeys } from '@/lib/query-keys';
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Fresh for a day; category/topic/entity create & delete invalidate `queryKeys.stats.library` so the next visit refetches. */
-export function useLibraryStats() {
+interface UseLibraryStatsOptions {
+    /** How long the stats count as fresh. Defaults to a day. */
+    staleTime?: number;
+    /** Refetch when the window regains focus. Omit it to keep the QueryClient default. */
+    refetchOnWindowFocus?: boolean;
+}
+
+/** Fresh for a day by default; category/topic/entity create & delete invalidate `queryKeys.stats.library` so the next visit refetches. */
+export function useLibraryStats({ staleTime = ONE_DAY_MS, refetchOnWindowFocus }: UseLibraryStatsOptions = {}) {
     return useQuery({
         queryKey: queryKeys.stats.library,
         queryFn: getLibraryStats,
-        staleTime: ONE_DAY_MS,
+        staleTime,
+        // An explicit `undefined` would replace the QueryClient default, so the key is set only when it is given.
+        ...(refetchOnWindowFocus === undefined ? {} : { refetchOnWindowFocus }),
     });
 }

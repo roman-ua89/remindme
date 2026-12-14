@@ -130,6 +130,28 @@ Home › Category: English › Topic: Verbs        [ + Add entity ]
 Entities
 ```
 
+### 2.2 First-run tip card
+
+Signed-in users with no entities see a tip card that names the next step ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip card → content. The card is the Getting started tip (Tip 1), shown here on Categories:
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│  GETTING STARTED                                                 Got it  │
+│  1 Create a category › 2 Add a topic › 3 Add an entity › 4 Build a card  │
+│  Click Add category and give it a name. You can rename it later.         │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+| Page | Where the card sits |
+|------|---------------------|
+| Home | First thing under the header, above the tree card (Home has no breadcrumbs or title) |
+| Categories, Topics, Entities | Under the breadcrumbs and title row, above the list or the empty prompt |
+| Constructor | Under the breadcrumb row with **Back** / **Save**, above the Title field and the **Add a block** panel |
+
+- **Stepper:** the page's own step is current (terracotta circle, bold label), earlier steps are done (green, ticked), later steps are upcoming (grey). The stepper is not on Ready to revise.
+- **Ready to revise** (Tip 2) uses the same card in green, with the bold line **Now you have something to revise.** and no stepper.
+- **Got it** closes the card for the rest of the browser tab's session. The Player has its own card (Tip 3, §8.1).
+
 ---
 
 ## 3. Auth pages
@@ -376,6 +398,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
 | **Daily activity** | Left chart card. Headline: revised and skipped totals for the month on screen. Stacked bars per day: skipped at the bottom, revised on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
 | **Time in Player** | Right chart card. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
+| **First-run tip** | Getting started or Ready to revise card (§2.2), first under the header, above the tree card, while it applies |
 
 The two chart cards sit side by side from 768px wide.
 
@@ -419,6 +442,7 @@ Each row is the shared `ListRow` card: title and meta line on the left; markers,
 | **Edit** | Opens the rename popover |
 | **Delete** | Opens a confirmation; disabled, with a tooltip, unless the category has no topics |
 | **+ Add category** | Primary button; opens the popover (§4.1) |
+| **Tip card** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
 
 Categories have no visibility switch, so their rows are never hidden.
 
@@ -468,6 +492,8 @@ Shown when the user has no categories yet.
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+The header is left-aligned, as on every page; only the prompt card is centred. The prompt has no description line: its title and **+ Add category** are all it shows, and the tip card (§2.2) above it explains the step.
 
 ---
 
@@ -526,6 +552,7 @@ Lists topics in one category.
 | **Play** | `/player?topicId=…`; disabled when the topic has no entities |
 | **Edit** | Opens the rename popover |
 | **Delete** | Opens a confirmation; disabled unless the topic has no entities |
+| **Tip card** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
 
 The category itself is renamed or deleted from the Categories list (§4a).
 
@@ -574,6 +601,8 @@ Anchored to **+ Add topic**, same pattern as the category popover (§4.1).
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+The tip card (§2.2) sits above the prompt, which has no description line: its title and **+ Add topic** are all it shows.
+
 ---
 
 ## 6. Topic detail — `/categories/$categoryId/topics/$topicId`
@@ -614,6 +643,7 @@ Lists entities (shown by **Title**) in one topic.
 | **Play** | `/player?entityId=…` (a pack of one entity) |
 | **Edit** | Pencil button → Entity constructor page |
 | **Remove** | Trash button; opens a confirmation |
+| **Tip card** | Under the breadcrumbs and title row, above the search and the list (§2.2), while it applies |
 
 ---
 
@@ -638,6 +668,8 @@ Lists entities (shown by **Title**) in one topic.
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+The tip card (§2.2) sits above the prompt, which has no description line: its title and **+ Add entity** are all it shows.
+
 ---
 
 ## 7. Entity constructor
@@ -649,6 +681,8 @@ The Entity constructor is a full page with two panels: the content on the left a
 Uses the app header and `PageContainer`.
 
 **Header row:** the breadcrumb trail (`Home` › `Category: {name}` › `Topic: {name}` › `Entity: {title}`, title as typed) on the left, and **Back** (outline) and **Save** (green) on the right of the same row. **Save** is disabled until the form has changes and at least one block; on success it returns to Topic detail. **Back** returns to Topic detail and asks to discard first when there are unsaved changes.
+
+While a first-run tip applies (§2.2), a tip card sits under the header row, above the Title field and the **Add a block** panel.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -683,7 +717,7 @@ Uses the app header and `PageContainer`.
 | **Left — Content** | Title field (required, up to 75 symbols); in edit mode the marker toggle (Needs edit / To remove) sits beside it. Block cards follow in order |
 | **Right — Templates** | In edit mode: **Shown in the Player** switch and a divider. Then **Add a block** with the hint "Hover to preview, click to add.", the five templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
 
-The panel is a card. Each template is a card with a coloured icon tile (Text grey, Code lavender, Image amber, List green, Link blue), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
+The panel is a card. Each template is a card with a coloured icon tile (Text grey, Code lavender, List green, Link blue; Image is hidden in the MVP, though existing image blocks still open and save), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
 
 | Template | Block editor (left column, after insert) |
 |----------|------------------------------------------|
@@ -695,7 +729,7 @@ The panel is a card. Each template is a card with a coloured icon tile (Text gre
 
 | Interaction | Behavior |
 |-------------|----------|
-| **Hover template** | A dashed placeholder appears after the last block, with the block's icon, "A {type} block will be added here" and a grey skeleton of that type. Image shows a plain dashed box instead |
+| **Hover template** | A dashed placeholder appears after the last block, with the block's icon, "A {type} block will be added here" and a grey skeleton of that type. |
 | **Click template** | Adds a block of that type at the end; the placeholder becomes its editor |
 | `≡` | Drag handle, reorders blocks |
 | `×` | Removes the block |
@@ -876,6 +910,7 @@ Revision page. Shows one entity at a time as a read-only preview. The Player has
 | **Timer** | Pill with a blue progress ring: Player time today against the 30-minute daily goal. Shows `--:--` until today's total has loaded |
 | **Next-drop chip** | Pill beside the timer with a droplet icon: "Next drop in N min" (minutes to the next full 10 minutes of Player time today), or "{maxPerDay}/{maxPerDay} today" once the daily cap is reached. Hidden until today's total and the score have loaded |
 | **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current entity |
+| **Tip card** | Green "How the Player works" card (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per entity: done (accent), current (soft coral), upcoming (grey) |
 | **Entity card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Fraunces 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
 | **Done** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next entity in the pack |

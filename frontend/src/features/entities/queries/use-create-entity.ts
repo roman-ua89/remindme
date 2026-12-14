@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { createEntity } from '@/features/entities/api';
 import type { SaveEntityPayload } from '@/features/entities/types';
+import type { LibraryStatsResponse } from '@/features/stats/types';
 import { toastApiError } from '@/lib/auth';
 import { queryKeys } from '@/lib/query-keys';
 
@@ -13,6 +14,8 @@ export function useCreateEntity(categoryId: string, topicId: string) {
     return useMutation({
         mutationFn: (payload: SaveEntityPayload) => createEntity(categoryId, topicId, payload),
         onSuccess: () => {
+            // Bump the cached count first, so the page we navigate to doesn't show Tip 1 until the refetch lands.
+            queryClient.setQueryData<LibraryStatsResponse>(queryKeys.stats.library, (old) => old && { ...old, entitiesCount: old.entitiesCount + 1 });
             queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.all(categoryId, topicId),
             });

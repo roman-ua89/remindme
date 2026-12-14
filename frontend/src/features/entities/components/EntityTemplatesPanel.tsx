@@ -8,7 +8,8 @@ import type { BlockType, EntityBlockForm, EntityVisibility } from '@/features/en
 import { MAX_ENTITY_BLOCKS } from '@/features/entities/types';
 import { cn } from '@/lib/utils';
 
-const templateTypes: BlockType[] = ['text', 'code', 'image', 'list', 'link'];
+// Image is not offered in the MVP: existing image blocks still open and save, but no new ones are added.
+const templateTypes: BlockType[] = ['text', 'code', 'list', 'link'];
 
 type EntityTemplatesPanelProps = {
     blocks: EntityBlockForm[];
@@ -20,6 +21,7 @@ type EntityTemplatesPanelProps = {
     /** Shown only in edit mode (when entityId is set) */
     visibility?: EntityVisibility;
     onVisibilityChange: (visibility: EntityVisibility) => Promise<unknown>;
+    isHighlighted?: boolean;
 };
 
 export const EntityTemplatesPanel = ({
@@ -31,6 +33,7 @@ export const EntityTemplatesPanel = ({
     togglePreviewMode,
     visibility,
     onVisibilityChange,
+    isHighlighted = false,
 }: EntityTemplatesPanelProps) => {
     const headingId = useId();
     const isAtLimit = blockCount >= MAX_ENTITY_BLOCKS;
@@ -38,7 +41,10 @@ export const EntityTemplatesPanel = ({
     return (
         <aside
             aria-labelledby={headingId}
-            className='flex flex-col gap-4 flex-grow-0 shrink-0 basis-[300px] sticky top-4 self-start max-h-[calc(100vh-2rem)] overflow-x-hidden overflow-y-auto p-[18px] border border-border rounded-[20px] bg-card'
+            className={cn(
+                'flex flex-col gap-4 flex-grow-0 shrink-0 basis-[300px] sticky top-4 self-start max-h-[calc(100vh-2rem)] overflow-x-hidden overflow-y-auto p-[18px] border border-border rounded-[20px] bg-card',
+                isHighlighted && 'onboarding-ring',
+            )}
         >
             {entityId && visibility ? (
                 <>

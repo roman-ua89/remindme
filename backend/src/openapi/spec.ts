@@ -210,7 +210,8 @@ export const openApiSpec = {
         '/stats/library': {
             get: {
                 tags: ['stats'],
-                summary: 'Library totals for the current user: categoriesCount, topicsCount, entitiesCount',
+                summary:
+                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; playerOpened is true once the user has Player time, a Done or a Skip',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/marker': {

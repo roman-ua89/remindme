@@ -213,6 +213,33 @@ Include scope metadata (`categoryId`, `topicId`, `entityId`, session size, posit
 
 ---
 
+## Onboarding funnel (for the future)
+
+> **Status: for the future.** Not planned work. It comes from the first-run tips ([docs/onboarding-ideas.md](../../docs/onboarding-ideas.md), part 2): where do new users stop on the way from sign-up to their first Player session?
+
+**From existing tables, no tracking needed.** Each stage is one SQL count, so it could become an Admin Overview tile or a small funnel:
+
+| Stage | How to calculate |
+|-------|------------------|
+| Registered | `COUNT(*)` in `users` |
+| Created a category | users with ≥1 row in `categories` |
+| Added a topic | users with ≥1 topic (join via category) |
+| Created a card | users with ≥1 entity (join via topic → category) |
+| Opened the Player | users with ≥1 row in `user_daily_activity` where `player_seconds > 0` |
+
+Limit it to users who signed up in the last 30 days to see how the tips work for new accounts.
+
+**Needs event logging (not persisted today):**
+
+| Event | Notes |
+|-------|-------|
+| `onboarding_tip_dismissed` | which tip (1 / 2 / 3), on which page, current step; shows whether "Got it" is pressed before the user finishes |
+| `onboarding_step_reached` | step 1–4 with a timestamp; time between steps, not only whether they were reached |
+
+The app has no analytics or event log today (see "Session history / event log" above), so these need the same new event store as the Tier 2 session metrics.
+
+---
+
 ## Admin Overview metrics (for the future)
 
 > **Status: for the future.** Candidates only. The Overview built in task 72 ([ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md)) shows the design's 4 tiles: *Registered users*, *Active in last 7 days*, *Not verified yet* and *Entities total*; the rest stay ideas for **Account settings → Administration → Overview**.

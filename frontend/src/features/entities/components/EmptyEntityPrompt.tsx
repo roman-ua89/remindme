@@ -1,14 +1,16 @@
 import { FileTextIcon } from 'lucide-react';
 
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { AddEntityButton } from '@/features/entities/components/AddEntityButton';
+import { cn } from '@/lib/utils';
 
 type EmptyEntityPromptProps = {
     categoryId: string;
     topicId: string;
+    isHighlighted?: boolean;
 };
 
-export const EmptyEntityPrompt = ({ categoryId, topicId }: EmptyEntityPromptProps) => {
+export const EmptyEntityPrompt = ({ categoryId, topicId, isHighlighted = false }: EmptyEntityPromptProps) => {
     return (
         <Empty className='rounded-2xl border bg-card'>
             <EmptyHeader>
@@ -16,10 +18,11 @@ export const EmptyEntityPrompt = ({ categoryId, topicId }: EmptyEntityPromptProp
                     <FileTextIcon />
                 </EmptyMedia>
                 <EmptyTitle>No entities yet</EmptyTitle>
-                <EmptyDescription>Add your first entity to start building revisable content.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-                <AddEntityButton categoryId={categoryId} topicId={topicId} />
+                <span className={cn('inline-flex rounded-full', isHighlighted && 'onboarding-ring')}>
+                    <AddEntityButton categoryId={categoryId} topicId={topicId} />
+                </span>
             </EmptyContent>
         </Empty>
     );

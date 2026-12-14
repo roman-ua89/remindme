@@ -1,13 +1,15 @@
 import { BookOpenIcon } from 'lucide-react';
 
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { AddTopicPopover } from '@/features/topics/components/AddTopicPopover';
+import { cn } from '@/lib/utils';
 
 type EmptyTopicPromptProps = {
     categoryId: string;
+    isHighlighted?: boolean;
 };
 
-export const EmptyTopicPrompt = ({ categoryId }: EmptyTopicPromptProps) => {
+export const EmptyTopicPrompt = ({ categoryId, isHighlighted = false }: EmptyTopicPromptProps) => {
     return (
         <Empty className='rounded-2xl border bg-card'>
             <EmptyHeader>
@@ -15,10 +17,11 @@ export const EmptyTopicPrompt = ({ categoryId }: EmptyTopicPromptProps) => {
                     <BookOpenIcon />
                 </EmptyMedia>
                 <EmptyTitle>No topics yet</EmptyTitle>
-                <EmptyDescription>Create your first topic to start adding reminders and entities.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-                <AddTopicPopover categoryId={categoryId} />
+                <span className={cn('inline-flex rounded-full', isHighlighted && 'onboarding-ring')}>
+                    <AddTopicPopover categoryId={categoryId} />
+                </span>
             </EmptyContent>
         </Empty>
     );

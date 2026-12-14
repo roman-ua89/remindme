@@ -26,9 +26,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '#/components/ui/tooltip
 type TopicCardProps = {
     topic: Topic;
     onDelete: (id: string) => void;
+    isHighlighted?: boolean;
 };
 
-export const TopicCard = ({ topic, onDelete }: TopicCardProps) => {
+export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardProps) => {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const { mutateAsync: setTopicVisibility } = useSetTopicVisibility();
     const canDelete = topic.entityCount === 0;
@@ -78,6 +79,7 @@ export const TopicCard = ({ topic, onDelete }: TopicCardProps) => {
                         disabled={!canPlay}
                         ariaLabel='Play topic'
                         className={listRowActionClassName.play}
+                        isHighlighted={isHighlighted}
                     />
                     <EditTopicPopover topic={topic} triggerClassName={listRowActionClassName.edit} />
                     <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

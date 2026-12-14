@@ -21,6 +21,8 @@ import { createBlock } from '@/features/entities/utils/block-factory';
 import { toEntityFormValues } from '@/features/entities/utils/to-form-values';
 import { toSaveEntityPayload } from '@/features/entities/utils/to-save-payload';
 import { useCategory } from '@/features/categories/queries/use-category';
+import { GettingStarted } from '@/features/onboarding/components/GettingStarted';
+import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 import { useTopic } from '@/features/topics/queries/use-topic';
 import { useDeleteEntity } from '#/features/entities/queries/use-delete-entity.ts';
 import { Spinner } from '#/components/ui/spinner.tsx';
@@ -49,6 +51,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
     const { mutate: deleteEntity, isPending: isDeleting } = useDeleteEntity(categoryId, topicId);
     const { mutateAsync: setEntityMarker } = useSetEntityMarker();
     const { mutateAsync: setEntityVisibility } = useSetEntityVisibility();
+    const { tip } = useOnboarding();
 
     const isEditMode = Boolean(entityId);
     const isLoading = isCategoryLoading || isTopicLoading || (isEditMode && isEntityLoading);
@@ -211,6 +214,8 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                         </div>
                     </div>
 
+                    <GettingStarted page='constructor' />
+
                     <div className='flex gap-6'>
                         <EntityContentPanel
                             control={control}
@@ -232,6 +237,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                             togglePreviewMode={togglePreviewMode}
                             visibility={entity?.visibility}
                             onVisibilityChange={handleVisibilityChange}
+                            isHighlighted={tip === 1}
                         />
                     </div>
                 </form>
