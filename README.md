@@ -93,17 +93,25 @@ The flow runs only when the user invokes `/task`; outside it, the main session e
 flowchart TD
     BL[/"Backlog task, only when named"/] -.-> BR
     T(["User invokes /task"]) --> BR
-    BR["create-branch skill"] --> P["Read progress, known-issues; plan briefs"]
-    P --> B["builder: code + npm run ci, parallel if no overlap"]
+    BR["create-branch skill"] --> P["Read progress, known-issues"]
+    P --> G["Gap check: description vs code"]
+    G -->|"no gaps"| BF["Plan briefs"]
+    G -->|"gaps"| Q["Answer here or in plan file?"]
+    Q -->|"here: question dialogs"| PF["Write plan file"]
+    Q -->|"in file: user fills answers, says go"| PF
+    PF --> BF
+    BF --> B["builder: code + npm run ci, parallel if no overlap"]
     B --> V["Done when passes?"]
     V -->|"fail, return with errors"| B
     V -->|"after 3 returns"| X(["Stop and ask human"])
     V -->|"ok, log progress.md"| J["All briefs accepted?"]
-    J -->|"no, next brief"| P
+    J -->|"no, next brief"| BF
     J -->|"yes"| RV["Reviewer accepts?"]
-    RV -->|"no, fix"| P
+    RV -->|"no, fix"| BF
     RV -->|"yes"| REC["Record decisions, known-issues; backlog Done"]
-    REC --> CM["commit-message skill: show draft"]
+    REC -->|"no plan file"| CM["commit-message skill: show draft"]
+    REC -->|"plan file"| KD["Keep or delete plan file?"]
+    KD --> CM
     CM --> CB["Commit approved?"]
     CB -->|"draft edited"| CM
     CB -->|"Not yet or dismissed"| U(["Stop, work stays uncommitted"])
@@ -117,11 +125,11 @@ flowchart TD
 
 | Who | Does | Never does |
 |-----|------|------------|
-| Orchestrator | Runs each task through the `task` skill: plans, runs `create-branch` at task start (it pulls `dev` first), writes briefs, runs "Done when", accepts work, runs `commit-message` and `push-commit` (commits, pushes and opens the PR only after a click; push-commit then switches back to `dev`), updates `docs/` | Writes code (except 1-2 line fixes), merges, pushes `dev` |
+| Orchestrator | Runs each task through the `task` skill: plans, runs `create-branch` at task start (it pulls `dev` first), checks the description against the code and asks one round of gap questions (in a dialog or a plan file under `docs/agile/plans/`, written only when gaps are found), writes briefs, runs "Done when", accepts work, runs `commit-message` and `push-commit` (commits, pushes and opens the PR only after a click; push-commit then switches back to `dev`), updates `docs/` | Writes code (except 1-2 line fixes), merges, pushes `dev` |
 | `builder` | Implements one brief, runs "Done when" and `npm run ci` unless only safe `.md` files changed (the check in `builder.md` step 3), reports | Touches "Don't touch" files |
-| `reviewer` | Compares `git diff` with briefs and `docs/agile/decisions.md` | Changes anything |
+| `reviewer` | Compares `git diff` with briefs, the plan file (if any) and `docs/agile/decisions.md` | Changes anything |
 | `reflect` | Lists what went wrong, proposes minimal edits | Changes anything before approval |
-| Human | Invokes `/task`, clicks Commit or Push and open PR, merges PRs once checks are green, names backlog tasks, approves `reflect` edits, answers after 3 failed returns | |
+| Human | Invokes `/task`, answers gap questions, keeps or deletes the plan file, clicks Commit or Push and open PR, merges PRs once checks are green, names backlog tasks, approves `reflect` edits, answers after 3 failed returns | |
 
 Source: [docs/orchestrator.md](docs/orchestrator.md).
 
@@ -168,9 +176,9 @@ More detail: [backend architecture](backend/docs/ARCHITECTURE.md), [frontend arc
 
 **Agents propose, pipelines verify, humans decide.** The project is built with Claude Code, set up as a small team:
 
-- **Orchestrator** (the main session) plans each task I start with `/task` and writes short briefs: goal, files to read, files not to touch, and a command that proves the task is done.
+- **Orchestrator** (the main session) plans each task I start with `/task`. It first checks my description against the code and asks about any gaps in one round, recording the answers in a plan file. Then it writes short briefs: goal, files to read, files not to touch, and a command that proves the task is done.
 - **`builder`** agents write the code; independent briefs run in parallel. The orchestrator re-runs each "done when" command itself before accepting.
-- **`reviewer`** checks the finished changes against the briefs.
+- **`reviewer`** checks the finished changes against the briefs and the plan.
 - **Skills** handle the git routine: cut a branch from the latest `dev`, draft the commit, push the branch. Commits and pushes happen only on my click.
 - **Hooks** format and lint every file an agent edits, so style rules are enforced, not remembered.
 
