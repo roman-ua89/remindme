@@ -20,7 +20,7 @@ disable-model-invocation: true
 
 ## Steps
 
-1. Every task starts with the `create-branch` skill, whether it comes from chat or from the backlog. It pulls `dev` before it cuts the branch, so let it finish before you read any project file (the start-of-session files included) or write a brief. All work for the task happens on that branch, so don't switch branches during a task. The task ends with the push and its PR; if I ask for more changes to it before its PR is merged, `git switch` to its branch instead of creating a new one.
+1. Every task starts with the `create-branch` skill, whether it comes from chat or from the backlog. It pulls `dev` before it cuts the branch, so let it finish before you read any project file (the start-of-session files included) or write a brief. All work for the task happens on that branch, so don't switch branches during a task. Uncommitted changes on `dev` are carried to the task branch without a question and count as part of the task: the briefs, the `reviewer` and the commit include them. If a task branch is already checked out, `create-branch` reuses it: the new task belongs to that branch (my call, don't question it), takes its number from the branch name, and then runs the rest of these steps as usual. The task ends with the push and its PR; if I ask for more changes to it before its PR is merged, `git switch` to its branch instead of creating a new one.
 2. Independent tasks that don't touch the same files can be given to several `builder` agents at the same time.
 3. Accept each builder report per the Rules above (run "Done when" and the CI check yourself).
 4. When the whole task is accepted, call `reviewer`: pass it the briefs and ask it to check the changes against them.
