@@ -5,6 +5,7 @@ export const libraryStatsResponseSchema = z.object({
   categoriesCount: z.number().int(),
   topicsCount: z.number().int(),
   entitiesCount: z.number().int(),
+  firstEntityCreated: z.boolean(),
   playerOpened: z.boolean(),
 })
 

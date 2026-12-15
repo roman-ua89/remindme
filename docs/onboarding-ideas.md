@@ -1,6 +1,6 @@
 # Onboarding ideas
 
-Part 1 (guests) and part 2 (new users) are both implemented, part 2 in task 78. The tip labels use AA colour tokens instead of the design's `#8F8378` / `#4C8A35` / `#A65D45` small text (`muted-foreground`, `positive-hover`, `primary-hover`). This document describes their behaviour and implementation.
+Part 1 (guests) and part 2 (new users) are both implemented, part 2 in task 78 and its show-once rules in task 81. The tip labels use AA colour tokens instead of the design's `#8F8378` / `#4C8A35` / `#A65D45` small text (`muted-foreground`, `positive-hover`, `primary-hover`). This document describes their behaviour and implementation.
 
 **The problem.** The guest Home hero already says what RemindMe is, but a visitor can't see how the app is used. A new user who signs in finds empty pages that only ask them to create the next item; nothing explains how the app works as a whole.
 
@@ -63,17 +63,17 @@ The user sees at most one tip at a time, always in the same place on the page (u
 
 | Tip | What it is | Pages | Shown when | Hidden when |
 |-----|-----------|-------|-----------|-------------|
-| **Tip 1** · Getting started | The 4-step stepper | Home, Categories, Topics, Entities, Constructor | `entitiesCount === 0` **and** the Tip 1 "Got it" flag isn't set | the library has at least one entity, or "Got it" is pressed. Shows again if the library becomes empty |
-| **Tip 2** · Now you have something to revise | Invites the user to try the Player | the same five pages | `entitiesCount ≥ 1` **and** the user has never opened the Player **and** the Tip 2 "Got it" flag isn't set | the Player is opened for the first time (never shown again), or "Got it" is pressed |
+| **Tip 1** · Getting started | The 4-step stepper | Home, Categories, Topics, Entities, Constructor | `firstEntityCreated` is `false` **and** the Tip 1 "Got it" flag isn't set | the user creates their first entity (for good), or "Got it" is pressed |
+| **Tip 2** · Now you have something to revise | Invites the user to try the Player | the same five pages | `firstEntityCreated` **and** `entitiesCount ≥ 1` **and** the user has never opened the Player **and** the Tip 2 "Got it" flag isn't set | the Player is opened for the first time (never shown again), or "Got it" is pressed |
 | **Tip 3** · How the Player works | Explains Done / Skip / Stop | Player only | the user opens the Player **for the very first time** | the user leaves the Player page, or presses "Got it". Never shown again |
 
 Tip 2 replaces Tip 1 on the same spot as soon as the first entity exists. Tip 3 appears only inside the Player.
 
 ### Tip 1: when it is shown
 
-Only while the signed-in user has **no entities at all** (`GET /stats/library` → `entitiesCount === 0`).
+Only until the signed-in user creates their **first entity**, ever (`GET /stats/library` → `firstEntityCreated === false`).
 
-The rule uses only the current count: Tip 1 hides as soon as the user has an entity, and **shows again whenever the library is empty**, for example after the user deletes every entity. This is on purpose: the stats can't tell "never had an entity" from "deleted them all", and a stored "first entity created" flag isn't worth a migration. Nothing is stored; the rule is computed from the stats on every render.
+The rule uses a sticky flag, not the current count. `users.first_entity_created_at` is set when the user creates their first entity and is never cleared, so Tip 1 never comes back, even after the user deletes every entity. Being a timestamp, it also records when that happened.
 
 Only signed-in users get tips. Home renders for guests too, so call `useOnboarding` there only inside the logged-in branch (inside `GettingStarted`); guests must never request `/stats/library`. The other four pages are under the authenticated `_app` layout.
 
@@ -81,9 +81,9 @@ The user can also close it early with **"Got it"** (see "Remembering Got it").
 
 **While the stats load, or if the request fails,** no tip is shown (Tip 1 or Tip 2). Otherwise Tip 1 would flash for users who already have entities, because `useLibraryStats` starts with no data. The hook returns `tip: null` until the stats have loaded successfully.
 
-**Fresh stats while onboarding.** `useLibraryStats` is normally fresh for a day, so an entity created or a Player session on another device wouldn't hide a tip here until the cache expires. While onboarding isn't finished (`entitiesCount === 0` or `playerOpened === false`, or no data yet), the stats use a **`staleTime` of 30 seconds**; React Query then refetches them on page navigation and window focus. Once both are done, the normal 1-day `staleTime` applies again. `staleTime` applies only to the hook call that sets it, so the other callers of `useLibraryStats` (e.g. `DeleteAccountCard`) keep the 1-day value.
+**Fresh stats while onboarding.** `useLibraryStats` is normally fresh for a day, so an entity created or a Player session on another device wouldn't hide a tip here until the cache expires. While onboarding isn't finished (`firstEntityCreated === false` or `playerOpened === false`, or no data yet), the stats use a **`staleTime` of 30 seconds**; React Query then refetches them on page navigation and window focus. Once both are done, the normal 1-day `staleTime` applies again. `staleTime` applies only to the hook call that sets it, so the other callers of `useLibraryStats` (e.g. `DeleteAccountCard`) keep the 1-day value.
 
-**Right after the first entity is saved.** `useCreateEntity` invalidates the stats and navigates to the Entities page in the same tick, so that page would first render with the cached `entitiesCount: 0` and show Tip 1 (step 3) over a list that already has the new entity, until the refetch lands. In its `onSuccess`, bump the cached count before invalidating: `queryClient.setQueryData(queryKeys.stats.library, (old) => old && { ...old, entitiesCount: old.entitiesCount + 1 })`. Deleting needs no such step: after the last entity is deleted, Tip 2 stays for the moment the refetch takes, then Tip 1 returns.
+**Right after the first entity is saved.** `useCreateEntity` invalidates the stats and navigates to the Entities page in the same tick, so that page would first render with the cached `entitiesCount: 0` and show Tip 1 (step 3) over a list that already has the new entity, until the refetch lands. In its `onSuccess`, bump the cached stats before invalidating: `queryClient.setQueryData(queryKeys.stats.library, (old) => old && { ...old, entitiesCount: old.entitiesCount + 1, firstEntityCreated: true })`. Deleting needs no such step: after the last entity is deleted, Tip 2 stays for the moment the refetch takes, then no tip shows, because Tip 1 never returns.
 
 ### Where it is shown
 
@@ -91,11 +91,11 @@ On these five pages. Page order is always **breadcrumbs → page title row → G
 
 | Page | Shown when |
 |------|-----------|
-| Home (logged in) | always, while `entitiesCount === 0` |
-| Categories | always, while `entitiesCount === 0` |
-| Topics (a category's page) | always, while `entitiesCount === 0` |
-| Entities (a topic's page) | always, while `entitiesCount === 0` |
-| Constructor (new entity) | always, while `entitiesCount === 0` |
+| Home (logged in) | always, while Tip 1 or Tip 2 applies |
+| Categories | always, while Tip 1 or Tip 2 applies |
+| Topics (a category's page) | always, while Tip 1 or Tip 2 applies |
+| Entities (a topic's page) | always, while Tip 1 or Tip 2 applies |
+| Constructor (new entity) | always, while Tip 1 or Tip 2 applies |
 
 Other pages (Player, Account settings, etc.) never show it.
 
@@ -126,7 +126,7 @@ A card with three parts:
 
 ### Step state
 
-**The stepper shows only where the user is now.** The current step is taken from the page; it does not look at what the user has already created. Steps before it are drawn as done, steps after it as upcoming. Nothing is computed from the library stats (they only decide whether Tip 1 is shown at all) and nothing is stored.
+**The stepper shows only where the user is now.** The current step is taken from the page; it does not look at what the user has already created. Steps before it are drawn as done, steps after it as upcoming. Nothing is computed from the library stats (they only decide which tip shows, if any) and nothing is stored.
 
 | Page | Done | Current | Upcoming |
 |------|------|---------|----------|
@@ -200,23 +200,20 @@ Home has no ring, because the tip's own link is the action. The ring is shown on
 
 Once the **first entity is created**, Tip 1 is hidden and Tip 2 takes **the same place** on the page. Design: frame 6 of the journey stepper board.
 
-**When it is shown:** `entitiesCount ≥ 1` **and** the user has **never opened the Player** **and** the Tip 2 "Got it" flag isn't set in session storage.
+**When it is shown:** `firstEntityCreated` **and** `entitiesCount ≥ 1` **and** the user has **never opened the Player** **and** the Tip 2 "Got it" flag isn't set in session storage. A user who empties the library before the first Player visit sees no tip: Tip 2 would point at a ▶ that isn't there.
 
 **Where it is shown:** the same five pages as Tip 1: Home, Categories, Topics, Entities, Constructor (new and edit mode). Never in the Player.
 
-**Never shown again** once the user has opened the Player, even for a second and even without pressing Done or Skip.
+**Never shown again** once the user has opened the Player. The visit is recorded when the Player opens (see below), so even a very short visit with no Done or Skip counts.
 
-**"Player opened" signal.** It has to survive reloads and other devices, so it comes from the server: `GET /stats/library` gets one more boolean, `playerOpened`.
+**"Player opened" signal.** It has to survive reloads and other devices, so it is stored on the server: `users.player_opened_at`, set once by `POST /player/opened`. `GET /stats/library` returns it as the boolean `playerOpened`.
 
-- Contract: `playerOpened: z.boolean()` in `libraryStatsResponseSchema` (`packages/contracts/src/stats.ts`).
-- Backend (`stats.service.ts`): `true` when the user has any Player time or any revision. Two more queries in the existing `Promise.all`, each a `findFirst` that selects only the id:
-  - a `user_daily_activity` row of the user with `player_seconds > 0`, `revised_count > 0` or `skipped_count > 0` (served by the `(user_id, activity_date)` primary key);
-  - an entity of the user with `revised_count > 0` or `skipped_count > 0` (covers revisions made before `user_daily_activity` existed).
-- OpenAPI: the `/stats/library` summary in `backend/src/openapi/spec.ts` lists the fields; add `playerOpened`.
+- Contract: `firstEntityCreated: z.boolean()` and `playerOpened: z.boolean()` in `libraryStatsResponseSchema` (`packages/contracts/src/stats.ts`).
+- Backend (`stats.service.ts`): reads the two timestamps from the user row, in the existing `Promise.all`. `playerOpened` is `playerOpenedAt !== null`, `firstEntityCreated` is `firstEntityCreatedAt !== null`. No derived queries.
+- `POST /player/opened` (`player.routes.ts`, same `auth` and `content:manage_own` as the batch): sets `player_opened_at` while it is still `NULL` and answers `204`. Idempotent.
+- OpenAPI: the `/stats/library` summary in `backend/src/openapi/spec.ts` lists both fields, and `/player/opened` is documented.
 
-**When the server learns it.** Done and Skip reach the server at once, Player *time* doesn't: `usePlayerTimer` reports it every 30 s and when the user leaves the Player (fetch keepalive), and only whole visible seconds. Right after the Player opens, the server still answers `playerOpened: false`, so invalidating the stats on open would only refetch `false`. Instead the Player **writes the value into the cache**. Once it has read the old value for Tip 3 (see Tip 3), it calls `queryClient.setQueryData(queryKeys.stats.library, (old) => old && { ...old, playerOpened: true })`. Tip 2 is then gone everywhere in this tab, with no request. `setQueryData` also makes the data fresh for the next 30 s; the Player's first time report reaches the server about then, so a later refetch returns `true` as well.
-
-Accepted edge: a Player visit shorter than one visible second, with no Done or Skip, reports nothing. After a reload, or on another device, Tip 2 comes back and the next Player visit shows Tip 3 again.
+**When the server learns it.** On the first Player visit, when the stats say `playerOpened: false`, the Player sends `POST /player/opened` at once. It does not wait for Done, Skip or Player time. Player *time* is still reported later: `usePlayerTimer` reports it every 30 s and when the user leaves the Player (fetch keepalive), and only whole visible seconds. Invalidating the stats right after the POST could refetch the old `false`, because the request may not have landed yet, so the Player **writes the value into the cache** too. Once it has read the old value for Tip 3 (see Tip 3), it calls `queryClient.setQueryData(queryKeys.stats.library, (old) => old && { ...old, playerOpened: true })`. Tip 2 is then gone everywhere in this tab, with no refetch. If the POST fails, the error is ignored and the server flag stays `false`, so the next visit shows Tip 3 again.
 
 **What it looks like:** the same card shape as the stepper, in green:
 
@@ -248,7 +245,7 @@ Only the Entities text is in the design; the other four follow its wording.
 
 Tip 2 replaces the one-time toast that was planned earlier.
 
-**Existing accounts, on purpose.** The tips are not limited to new sign-ups. On release, every existing account with no entities (e.g. the dev admin from `db:seed:dev`) sees Tip 1, every account with entities but no Player time and no revisions sees Tip 2, and its first Player visit shows Tip 3.
+**Existing accounts, on purpose.** The tips are not limited to new sign-ups. The migration sets both flags from existing data: `first_entity_created_at` from the earliest entity (or now, when the account has daily activity but no entity left), `player_opened_at` from any Player time or revision. So on release, an account with no entities and no past activity (e.g. the dev admin from `db:seed:dev`) sees Tip 1, an account with entities but no Player time and no revisions sees Tip 2, and its first Player visit shows Tip 3.
 
 ### Tip 3: "How the Player works"
 
@@ -259,7 +256,7 @@ Shown **only on the Player page**, and only the **very first time** the user ope
 - **Only with a card on screen:** Tip 3 renders while `session.status === 'playing'`. It is hidden while the pack loads, on an error, in the depleted state and under the batch-complete dialog. If the first visit has no card to show (e.g. every card is hidden from the Player), the visit still counts as opened and Tip 3 is never seen. Accepted.
 - **Position:** under the title row (Player · timer · Stop), above the progress bar.
 - **Hidden when:** the user presses **"Got it"** (hidden for the rest of this Player session), or leaves the Player page.
-- **Never shown again** after that, because `playerOpened` is now `true`. No storage flag is needed.
+- **Never shown again** once `POST /player/opened` has succeeded, because `playerOpened` is then `true` on the server. A failed request lets Tip 3 show on the next visit. No storage flag is needed.
 - **Header:** the label "How the Player works" on the left (no icon), a **"Got it"** link on the right. Same green card as Tip 2, but its own label, so the two tips are never confused.
 - **Text:** "**This is the Player.** Read the card and try to recall it. Press **Done** if you remembered it, **Skip** if not: skipped cards come back sooner. **Stop** ends the session."
 - **Highlight:** the **Skip / Done** pair: `PlayerActions` gets an `isHighlighted` prop and the ring goes on the `div` that holds the two buttons (`rounded-full`).
@@ -304,16 +301,16 @@ Tip 3 (How the Player works):
 
 **Contract and backend**
 
-- `packages/contracts/src/stats.ts`: add `playerOpened: z.boolean()`.
-- `backend/src/modules/stats/stats.service.ts`: compute it (see Tip 2); add it to the `/stats/library` summary in `backend/src/openapi/spec.ts`.
+- `packages/contracts/src/stats.ts`: add `firstEntityCreated: z.boolean()` and `playerOpened: z.boolean()`.
+- `backend/src/modules/stats/stats.service.ts`: read both flags from the user row (see Tip 2); `POST /player/opened` in `player.routes.ts`; both are documented in `backend/src/openapi/spec.ts`.
 
 **Frontend**
 
 - `features/stats/queries/use-library-stats.ts`: optional `{ staleTime }` argument, default 1 day.
-- `features/onboarding/utils/get-onboarding-tip.ts`: a pure function `(stats, flags) → 1 | 2 | null`, with a Vitest test: no stats yet → `null`; 0 entities → 1 unless dismissed; ≥ 1 entity and Player never opened → 2 unless dismissed; otherwise `null`.
+- `features/onboarding/utils/get-onboarding-tip.ts`: a pure function `(stats, flags) → 1 | 2 | null`, with a Vitest test: no stats yet → `null`; `firstEntityCreated` is `false` → 1 unless dismissed; `firstEntityCreated`, ≥ 1 entity and Player never opened → 2 unless dismissed; otherwise `null`.
 - `features/onboarding/hooks/use-onboarding.ts`: reads `useCurrentUser()` (the `id` for the session keys), `useLibraryStats({ staleTime })` (30 s while onboarding isn't finished, else 1 day) and the two session flags, and returns `{ tip: 1 | 2 | null, dismiss() }` (Tip 3 is handled by the Player page itself).
 - `features/onboarding/components/GettingStarted.tsx`: the card. Props: `page` (`'home' | 'categories' | 'topics' | 'entities' | 'constructor'`). Renders Tip 1 or Tip 2 from the hook; the current step and the tip texts are looked up from `page`.
-- `features/onboarding/components/PlayerTip.tsx`: Tip 3, rendered by `PlayerPage`, which owns its show / hide state, reads `playerOpened` once and writes `true` into the cache.
+- `features/onboarding/components/PlayerTip.tsx`: Tip 3, rendered by `PlayerPage`, which owns its show / hide state, reads `playerOpened` once, writes `true` into the cache and sends `POST /player/opened`.
 - Render `<GettingStarted page="…" />` in `HomePage`, `CategoriesPage`, `TopicsPage`, `EntitiesPage` and `EntityConstructorPage` at the spots in "Where it is shown".
 - Rings, each through an `isHighlighted` prop computed by the page from the same hook:
   - Tip 1: the empty prompts (`EmptyCategoryPrompt`, `EmptyTopicPrompt`, `EmptyEntityPrompt`) and `EntityTemplatesPanel`;
@@ -321,7 +318,7 @@ Tip 3 (How the Player works):
   - Tip 3: `PlayerActions`, which also gets `doneButtonRef`.
 - The empty prompts keep their look but drop their `EmptyDescription`; the empty branch of `CategoriesPage` becomes left-aligned.
 - `index.css`: `--sun` (+ `--color-sun`), the ring rule, the `onboarding-ring-pulse` keyframes with the reduced-motion override, and the soft green tokens for Tip 2 / Tip 3.
-- `useCreateEntity`: bump the cached `entitiesCount` before invalidating (see "Fresh stats while onboarding").
+- `useCreateEntity`: bump the cached `entitiesCount` and set `firstEntityCreated` before invalidating (see "Fresh stats while onboarding").
 
 ### Not in this version
 

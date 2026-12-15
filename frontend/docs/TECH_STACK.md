@@ -1013,7 +1013,7 @@ Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `
 | **Categories** | `GET /categories`, `POST /categories` (name only), `PATCH/DELETE /categories/:categoryId` |
 | **Topics** | `GET/POST /categories/:categoryId/topics`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId` |
 | **Entities** | `GET/POST /categories/:categoryId/topics/:topicId/entities`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId/entities/:entityId` |
-| **Player** | `POST /player/batch`; `PATCH …/entities/:entityId/revise`; `PATCH …/entities/:entityId/skip` |
+| **Player** | `POST /player/batch`; `POST /player/opened`; `PATCH …/entities/:entityId/revise`; `PATCH …/entities/:entityId/skip` |
 | **Entity blocks** | Nested in entity create/update payload — atomic save of title + ordered blocks (max 20) |
 | **Media** | `POST /media/upload` → returns `media_asset_id` (standalone; referenced by image blocks) |
 | **Admin API** | `GET/PATCH /users/:id` — gated by `users:manage`; **no admin UI in v1** (see §16) |

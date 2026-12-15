@@ -17,6 +17,7 @@ import { PlayerProgress } from '@/features/player/components/PlayerProgress';
 import { PlayerTimer } from '@/features/player/components/PlayerTimer';
 import { PLAYER_DAILY_GOAL_MINUTES } from '@/features/player/constants';
 import { useMarkDone } from '@/features/player/queries/use-mark-done';
+import { useMarkPlayerOpened } from '@/features/player/queries/use-mark-player-opened';
 import { useMarkSkip } from '@/features/player/queries/use-mark-skip';
 import { usePlayerBatch } from '@/features/player/queries/use-player-batch';
 import type { PlayerScope } from '@/features/player/types';
@@ -50,6 +51,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     const fetchBatch = usePlayerBatch();
     const markDone = useMarkDone();
     const markSkip = useMarkSkip();
+    const markPlayerOpened = useMarkPlayerOpened();
     const setEntityMarker = useSetEntityMarker();
     const queryClient = useQueryClient();
     const [showPlayerTip, setShowPlayerTip] = useState(false);
@@ -92,7 +94,8 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     useEffect(() => {
         let cancelled = false;
 
-        // Read "Player opened" once per visit, then mark it opened in the cache so Tip 2 disappears everywhere in this tab.
+        // Read "Player opened" once per visit. When it is not set yet, show Tip 3, mark it opened in the cache (Tip 2 disappears everywhere
+        // in this tab) and record it on the server, so a later visit or another device does not show Tip 3 again.
         queryClient
             .ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })
             .then((stats) => {
@@ -100,6 +103,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
 
                 setShowPlayerTip(true);
                 queryClient.setQueryData<LibraryStatsResponse>(queryKeys.stats.library, (old) => old && { ...old, playerOpened: true });
+                markPlayerOpened.mutate();
             })
             .catch(() => {
                 // A failed stats request means no tip.

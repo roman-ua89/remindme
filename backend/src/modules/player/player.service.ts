@@ -70,6 +70,14 @@ function buildEligibleWhere(scope: PlayerApiScope, excludeEntityIds: string[]): 
     };
 }
 
+/** Sets playerOpenedAt on the first Player open only; later calls change nothing. */
+export async function markPlayerOpened(user: AuthUser): Promise<void> {
+    await prisma.user.updateMany({
+        where: { id: user.id, playerOpenedAt: null },
+        data: { playerOpenedAt: new Date() },
+    });
+}
+
 export async function getPlayerBatch(user: AuthUser, input: PlayerBatchRequest): Promise<PlayerBatchResponse> {
     await assertScopeOwnership(input.scope, user);
 

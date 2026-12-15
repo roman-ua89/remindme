@@ -132,7 +132,7 @@ Entities
 
 ### 2.2 First-run tip card
 
-Signed-in users with no entities see a tip card that names the next step ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip card → content. The card is the Getting started tip (Tip 1), shown here on Categories:
+Signed-in users see a tip card that names the next step: Tip 1 (Getting started) until they create their first entity, ever, then Tip 2 (Ready to revise) while the library has an entity and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip card → content. The card is the Getting started tip (Tip 1), shown here on Categories:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
