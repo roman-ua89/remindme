@@ -328,6 +328,13 @@ export async function createEntity(
         });
 
         await replaceBlocks(tx, created.id, input.blocks);
+
+        // Sticky onboarding flag: set on the first entity ever, never cleared (not even when the library is emptied).
+        await tx.user.updateMany({
+            // The library owner, not the requester: an admin may add to someone else's topic.
+            where: { categories: { some: { id: categoryId } }, firstEntityCreatedAt: null },
+            data: { firstEntityCreatedAt: new Date() },
+        });
         return created;
     });
 

@@ -196,7 +196,7 @@ The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) agains
 
 The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the card is `features/onboarding/components/PlayerTip.tsx`.
 
-- **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData`, which also hides Tip 2 in this tab. A failed read shows no tip.
+- **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData` (which also hides Tip 2 in this tab) and sends `POST /player/opened`. A failed read shows no tip. A failed `POST` is ignored: the server flag stays `false`, so the next visit shows the tip again.
 - **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.
 - **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the batch-complete dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
 - **Hidden by "Got it"** (focus moves to **Done**, or to the next focusable element when Done is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
@@ -209,7 +209,7 @@ The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6]
 ```
 features/player/
   constants.ts                      # PLAYER_BATCH_SIZE = 10
-  api.ts                            # fetchPlayerBatch, markEntityDone, markEntitySkip
+  api.ts                            # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
   types.ts                          # PlayerScope, PlayerSessionState, PlayerBatchItem
   utils/session.ts                  # queue, shown ids, round reset, progress helpers
   queries/use-player-batch.ts       # fetch / refill pack

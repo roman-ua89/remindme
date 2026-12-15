@@ -452,9 +452,10 @@ features/onboarding/
     PlayerTip.tsx               # Tip 3; shown and hidden by PlayerPage
 ```
 
-- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no entities, or the Player never opened), otherwise the usual one day.
+- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no entity created yet, or the Player never opened), otherwise the usual one day.
+- `firstEntityCreated` and `playerOpened` come from `GET /stats/library`. Both are sticky: the server sets each once, and the frontend never clears them.
 - The "Got it" flags are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`.
-- Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount and writes `true` into the stats cache.
+- Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount, writes `true` into the stats cache and sends `POST /player/opened`.
 
 ---
 
@@ -557,7 +558,7 @@ Revision flow — **Player** page at `/player` ([PRODUCT.md §3.5](PRODUCT.md), 
 ```
 features/player/
   constants.ts                # PLAYER_BATCH_SIZE = 10
-  api.ts                      # fetchPlayerBatch, markEntityDone, markEntitySkip
+  api.ts                      # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
   types.ts                    # PlayerScope, PlayerSessionState, PlayerBatchItem
   queries/
     use-player-batch.ts       # fetch / refill pack (includes round-reset)
@@ -592,7 +593,7 @@ features/player/
 
 **Query keys:** `queryKeys.player.all`, `queryKeys.player.batch(scopeKey)` in `lib/query-keys.ts`. The pack itself is session state, not a cached query.
 
-**Backend:** `POST /api/v1/player/batch` (contracts in `packages/contracts/src/player.ts`); Done/Skip reuse nested `PATCH …/revise` and `PATCH …/skip`.
+**Backend:** `POST /api/v1/player/batch` (contracts in `packages/contracts/src/player.ts`); `POST /api/v1/player/opened` marks the first Player visit (204); Done/Skip reuse nested `PATCH …/revise` and `PATCH …/skip`.
 
 ---
 

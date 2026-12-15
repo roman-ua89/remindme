@@ -14,8 +14,11 @@ export function useCreateEntity(categoryId: string, topicId: string) {
     return useMutation({
         mutationFn: (payload: SaveEntityPayload) => createEntity(categoryId, topicId, payload),
         onSuccess: () => {
-            // Bump the cached count first, so the page we navigate to doesn't show Tip 1 until the refetch lands.
-            queryClient.setQueryData<LibraryStatsResponse>(queryKeys.stats.library, (old) => old && { ...old, entitiesCount: old.entitiesCount + 1 });
+            // Bump the cached count and first-entity flag first, so the page we navigate to doesn't show Tip 1 until the refetch lands.
+            queryClient.setQueryData<LibraryStatsResponse>(
+                queryKeys.stats.library,
+                (old) => old && { ...old, entitiesCount: old.entitiesCount + 1, firstEntityCreated: true },
+            );
             queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.all(categoryId, topicId),
             });

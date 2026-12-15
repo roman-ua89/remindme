@@ -49,7 +49,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
 | Entities | createEntity, updateEntity, deleteEntity, reviseEntity, skipEntity, setEntityMarker, setEntityVisibility | listEntities, getEntity |
-| Player | — | getPlayerBatch |
+| Player | markPlayerOpened | getPlayerBatch |
 | Activity | recordPlayerTime (+ written by reviseEntity / skipEntity) | getDailyActivity, getTodayActivity, getScore |
 | Media | uploadMedia | getMediaFile |
 | Seed | permissions, roles, role_permissions, admin user | — |
@@ -604,14 +604,16 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE topic_id = $2;
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
 | `entities` | INSERT | `topic_id`, `title`, `position` |
+| `users` | UPDATE | `first_entity_created_at`, `updated_at` (the library owner's row, only while `NULL`) |
 | *(via `replaceBlocks`)* | see §3.5 | |
 
-**Logic:** `position = MAX(position) + 1` within the topic. Then all blocks are inserted via `replaceBlocks`.
+**Logic:** `position = MAX(position) + 1` within the topic. Then all blocks are inserted via `replaceBlocks`. Last, the library owner's `first_entity_created_at` is set if it is still `NULL`; it is never cleared.
 
 ```sql
 INSERT INTO entities (id, topic_id, title, position, revised_count, skipped_count, schedule_count, visibility, created_at, updated_at)
 VALUES (gen_random_uuid(), '<topic_id>', 'My Entity', 0, 0, 0, <min_schedule_count>, 'included', now(), now());
 -- followed by replaceBlocks (§3.5)
+UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = '<owner_id>' AND first_entity_created_at IS NULL;
 ```
 
 ---
@@ -733,6 +735,24 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE id = $2;
 | Table | Operation | Notes |
 |-------|-----------|-------|
 | `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full entity load |
+
+---
+
+#### Mark Player opened
+
+- **Service:** `markPlayerOpened()` — [player.service.ts](../src/modules/player/player.service.ts)
+- **Route:** `POST /api/v1/player/opened` (signed in with `content:manage_own`; no body; answers `204`)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | UPDATE | `player_opened_at`, `updated_at` (only while `NULL`, so the first visit is kept) |
+
+**Note:** The frontend sends it when the Player opens with `playerOpened: false`, so a first visit counts even without Player time, Done or Skip. Later calls change nothing.
+
+```sql
+UPDATE users SET player_opened_at = now(), updated_at = now() WHERE id = '<user_id>' AND player_opened_at IS NULL;
+```
 
 ---
 
@@ -928,6 +948,7 @@ flowchart TD
 | `entities` (app code, after the delete) | `media_assets` + stored file, only when no block references them | app-level, not FK |
 | `entity_blocks` | `list_block_rows` | CASCADE |
 | `entities` / `topics` / `categories` | `user_daily_activity` is **not** affected — history is per user, not per entity | — |
+| `entities` / `topics` / `categories` | `users.first_entity_created_at` is **not** affected: the onboarding flag is sticky | — |
 | `media_assets` | `entity_blocks.media_asset_id` | SET NULL (block kept, reference cleared) |
 
 ---
@@ -949,6 +970,8 @@ Every column across all 16 tables, and how the application uses it today.
 | `is_active` | ✅ 👁 | updateUser (admin); default true on register; read on every authenticated request (session check) |
 | `token_version` | ✅ 👁 | resetPassword, changePassword, logoutEverywhere, confirmEmailChange and updateUser when the roles change (+1); read at login (JWT `ver`) and on every authenticated request (session check) |
 | `email_verified_at` | ✅ 👁 🌱 | verifyEmail and resetPassword (set once, while NULL), confirmEmailChange (set to now); migration `verify_existing_users` set it for accounts older than verification; seed sets it for the dev admin; read by login (unverified → 401), for `emailVerified` in the profile and by resendVerification; NULL on register |
+| `first_entity_created_at` | ✅ 👁 | createEntity (set once, only while `NULL`); read by `GET /stats/library` as `firstEntityCreated`. Never cleared. Backfilled by the onboarding migration |
+| `player_opened_at` | ✅ 👁 | Mark Player opened (`POST /player/opened`, set once, only while `NULL`); read by `GET /stats/library` as `playerOpened`. Backfilled by the onboarding migration |
 | `created_at` | ⚙ 👁 | Default; exposed in admin user list and as `createdAt` on `GET /auth/me` |
 | `updated_at` | ⚙ | Auto on user UPDATE |
 

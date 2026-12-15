@@ -7,28 +7,32 @@ const mocks = vi.hoisted(() => ({
     countCategories: vi.fn(),
     countTopics: vi.fn(),
     countEntities: vi.fn(),
-    findPlayerActivity: vi.fn(),
-    findRevisedEntity: vi.fn(),
+    findOwner: vi.fn(),
 }));
 
 vi.mock('../../lib/prisma.js', () => ({
     prisma: {
         category: { count: mocks.countCategories },
         topic: { count: mocks.countTopics },
-        entity: { count: mocks.countEntities, findFirst: mocks.findRevisedEntity },
-        userDailyActivity: { findFirst: mocks.findPlayerActivity },
+        entity: { count: mocks.countEntities },
+        user: { findUniqueOrThrow: mocks.findOwner },
     },
 }));
 
 const USER = { id: 'user-1' } as AuthUser;
 
-/** Counts are 0; the two "Player opened" lookups return the given rows (or null when not given). */
-function givenLibrary(found: { dailyActivity?: { userId: string }; revisedEntity?: { id: string } }) {
-    mocks.countCategories.mockResolvedValue(0);
-    mocks.countTopics.mockResolvedValue(0);
-    mocks.countEntities.mockResolvedValue(0);
-    mocks.findPlayerActivity.mockResolvedValue(found.dailyActivity ?? null);
-    mocks.findRevisedEntity.mockResolvedValue(found.revisedEntity ?? null);
+/** Counts are 0 unless given; the user row holds the two onboarding timestamps (null = not yet). */
+function givenLibrary(
+    owner: { firstEntityCreatedAt?: Date | null; playerOpenedAt?: Date | null },
+    counts: { categories?: number; topics?: number; entities?: number } = {},
+) {
+    mocks.countCategories.mockResolvedValue(counts.categories ?? 0);
+    mocks.countTopics.mockResolvedValue(counts.topics ?? 0);
+    mocks.countEntities.mockResolvedValue(counts.entities ?? 0);
+    mocks.findOwner.mockResolvedValue({
+        firstEntityCreatedAt: owner.firstEntityCreatedAt ?? null,
+        playerOpenedAt: owner.playerOpenedAt ?? null,
+    });
 }
 
 afterEach(() => {
@@ -36,48 +40,69 @@ afterEach(() => {
 });
 
 describe('getLibraryStats', () => {
-    it('reports playerOpened false when neither the daily activity nor the entity lookup finds a row', async () => {
+    it('reports firstEntityCreated and playerOpened false when neither timestamp is set', async () => {
         givenLibrary({});
 
         const stats = await getLibraryStats(USER);
 
+        expect(stats.firstEntityCreated).toBe(false);
         expect(stats.playerOpened).toBe(false);
     });
 
-    it('reports playerOpened true when only a daily activity row is found', async () => {
-        givenLibrary({ dailyActivity: { userId: 'user-1' } });
+    it('reports firstEntityCreated true when firstEntityCreatedAt is set', async () => {
+        givenLibrary({ firstEntityCreatedAt: new Date('2026-12-01T10:00:00Z') });
+
+        const stats = await getLibraryStats(USER);
+
+        expect(stats.firstEntityCreated).toBe(true);
+        expect(stats.playerOpened).toBe(false);
+    });
+
+    it('keeps firstEntityCreated true after the library is emptied', async () => {
+        givenLibrary(
+            { firstEntityCreatedAt: new Date('2026-12-01T10:00:00Z') },
+            { entities: 0, topics: 0, categories: 0 },
+        );
+
+        const stats = await getLibraryStats(USER);
+
+        expect(stats.firstEntityCreated).toBe(true);
+        expect(stats.entitiesCount).toBe(0);
+    });
+
+    it('reports playerOpened true when playerOpenedAt is set', async () => {
+        givenLibrary({
+            firstEntityCreatedAt: new Date('2026-12-01T10:00:00Z'),
+            playerOpenedAt: new Date('2026-12-02T09:00:00Z'),
+        });
 
         const stats = await getLibraryStats(USER);
 
         expect(stats.playerOpened).toBe(true);
     });
 
-    it('reports playerOpened true when only a revised or skipped entity is found', async () => {
-        givenLibrary({ revisedEntity: { id: 'entity-1' } });
+    it('returns the library counts next to the flags', async () => {
+        givenLibrary({ playerOpenedAt: new Date('2026-12-02T09:00:00Z') }, { categories: 2, topics: 3, entities: 4 });
 
         const stats = await getLibraryStats(USER);
 
-        expect(stats.playerOpened).toBe(true);
+        expect(stats).toEqual({
+            categoriesCount: 2,
+            topicsCount: 3,
+            entitiesCount: 4,
+            firstEntityCreated: false,
+            playerOpened: true,
+        });
     });
 
-    it('looks up both Player signals for the current user only', async () => {
+    it('reads the flags from the current user row only', async () => {
         givenLibrary({});
 
         await getLibraryStats(USER);
 
-        expect(mocks.findPlayerActivity).toHaveBeenCalledWith({
-            where: {
-                userId: 'user-1',
-                OR: [{ playerSeconds: { gt: 0 } }, { revisedCount: { gt: 0 } }, { skippedCount: { gt: 0 } }],
-            },
-            select: { userId: true },
-        });
-        expect(mocks.findRevisedEntity).toHaveBeenCalledWith({
-            where: {
-                topic: { category: { userId: 'user-1' } },
-                OR: [{ revisedCount: { gt: 0 } }, { skippedCount: { gt: 0 } }],
-            },
-            select: { id: true },
+        expect(mocks.findOwner).toHaveBeenCalledWith({
+            where: { id: 'user-1' },
+            select: { firstEntityCreatedAt: true, playerOpenedAt: true },
         });
     });
 });

@@ -85,6 +85,8 @@ Conventions used below:
 | `display_name` | text | yes | Optional profile label |
 | `is_active` | boolean | no | Default `true`; inactive users cannot sign in |
 | `email_verified_at` | timestamptz | yes | Reserved for a future verify flow |
+| `first_entity_created_at` | timestamptz | yes | Set once, when the user creates their first entity; never cleared, even when every entity is deleted. `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
+| `player_opened_at` | timestamptz | yes | Set once, on the first Player visit (`POST /player/opened`); `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
 | `created_at` | timestamptz | no | |
 | `updated_at` | timestamptz | no | |
 
@@ -443,6 +445,7 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 | User sees only own content | Filter via `categories.user_id` (admins use `content:manage_any`) |
 | Registration assigns regular role | Insert into `user_roles` with `user` |
 | Reset tokens are single-use and expiring | `used_at` + `expires_at` checks on consume |
+| Onboarding flags are set once | `users.first_entity_created_at` and `users.player_opened_at` are written only while `NULL`; never cleared |
 
 ### Ownership queries
 

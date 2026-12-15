@@ -12,9 +12,9 @@ import { queryKeys } from '@/lib/query-keys';
 /** While onboarding is not finished, stats refresh often, so an entity or a Player visit elsewhere shows up soon. */
 const ONBOARDING_STALE_TIME_MS = 30 * 1000;
 
-/** Onboarding is finished once the library has an entity and the Player has been opened. */
+/** Onboarding is finished once the user has created an entity and has opened the Player. */
 function isOnboardingPending(stats: LibraryStatsResponse | undefined): boolean {
-    return !stats || stats.entitiesCount === 0 || !stats.playerOpened;
+    return !stats || !stats.firstEntityCreated || !stats.playerOpened;
 }
 
 /**

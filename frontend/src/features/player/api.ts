@@ -36,3 +36,7 @@ export async function markEntitySkip(categoryId: string, topicId: string, entity
     const { data } = await apiClient.patch<EntityListItem>(`/categories/${categoryId}/topics/${topicId}/entities/${entityId}/skip`);
     return data;
 }
+
+export async function markPlayerOpened(): Promise<void> {
+    await apiClient.post('/player/opened');
+}

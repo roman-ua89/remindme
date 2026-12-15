@@ -211,7 +211,7 @@ export const openApiSpec = {
             get: {
                 tags: ['stats'],
                 summary:
-                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; playerOpened is true once the user has Player time, a Done or a Skip',
+                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; firstEntityCreated is true once the user has created an entity (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/marker': {
@@ -228,6 +228,13 @@ export const openApiSpec = {
             post: {
                 tags: ['player'],
                 summary: 'Return a shuffled batch of eligible entities at the minimum revised_count',
+            },
+        },
+        '/player/opened': {
+            post: {
+                tags: ['player'],
+                summary:
+                    'Mark the Player as opened for the current user (sets playerOpenedAt once; idempotent); answers 204',
             },
         },
         '/media/upload': {

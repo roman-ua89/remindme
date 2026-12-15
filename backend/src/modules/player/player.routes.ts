@@ -20,4 +20,13 @@ router.post('/batch', validate({ body: playerBatchRequestSchema }), async (req, 
     }
 });
 
+router.post('/opened', async (req, res, next) => {
+    try {
+        await playerService.markPlayerOpened(req.user!);
+        res.status(204).send();
+    } catch (error) {
+        next(error);
+    }
+});
+
 export const playerRoutes = router;
