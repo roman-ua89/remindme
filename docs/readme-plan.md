@@ -28,9 +28,9 @@ Each section below says what to put in, where to take it from, and what to leave
 
 ### 3. Features
 - 5–7 bullets, one line each, from the user's point of view:
-  - Category → Topic → Entity hierarchy with search and pagination.
-  - Entity constructor: up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link), drag to reorder, preview.
-  - Player: packs of entities, lowest-revised first, Done/Skip with keyboard shortcuts, timer.
+  - Category → Topic → Card hierarchy with search and pagination.
+  - Card constructor: up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link), drag to reorder, preview.
+  - Player: packs of cards, lowest-revised first, Done/Skip with keyboard shortcuts, timer.
   - Progress: daily activity chart and the growing tree.
   - Visibility toggles and markers on content.
   - Cookie-based auth with roles and permissions.
@@ -51,8 +51,8 @@ Each section below says what to put in, where to take it from, and what to leave
 
 ### 6. Engineering highlights
 - The section that sells you. 4–6 bullets, each "what + why":
-  - Spaced revision sampling by `scheduleCount`, with new entities joining the current tier.
-  - Entity save as one Prisma transaction across entities, blocks and list rows.
+  - Spaced revision sampling by `scheduleCount`, with new cards joining the current tier.
+  - Card save as one Prisma transaction across `entities`, blocks and list rows.
   - Per-user daily activity by the user's local day (`X-Timezone` header).
   - Pluggable storage driver for uploads.
   - Full redesign done in 10 steps with a design system (tokens, AA contrast).

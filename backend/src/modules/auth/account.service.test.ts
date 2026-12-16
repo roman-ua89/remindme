@@ -506,6 +506,22 @@ describe('changePassword', () => {
             }),
         );
     });
+
+    it('rejects a common new password with a 422 field error on newPassword, before hashing, and writes nothing', async () => {
+        mocks.findUser.mockResolvedValue(KNOWN_USER);
+        const hash = vi.spyOn(bcrypt, 'hash');
+
+        await expect(
+            changePassword(KNOWN_USER.id, { currentPassword: 'correct-password', newPassword: 'PASSWORD' }),
+        ).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'newPassword', message: 'This password is too common. Choose a different one.' }],
+        });
+        expect(hash).not.toHaveBeenCalled();
+        expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+        expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
 });
 
 describe('deleteAccount', () => {

@@ -153,7 +153,7 @@ async function loadEntityWithBlocks(entityId: string): Promise<Entity> {
     });
 
     if (!entity) {
-        throw badRequest('Entity not found');
+        throw badRequest('Card not found');
     }
 
     return {
@@ -282,7 +282,7 @@ export async function getEntityById(user: AuthUser, entityId: string): Promise<E
 }
 
 /**
- * New entities start at the lowest Player tier of their topic (or category if the topic has none),
+ * New cards start at the lowest Player tier of their topic (or category if the topic has none),
  * so they are mixed into the next pack instead of being served alone until they catch up.
  */
 async function getInitialScheduleCount(categoryId: string, topicId: string): Promise<number> {
@@ -329,7 +329,7 @@ export async function createEntity(
 
         await replaceBlocks(tx, created.id, input.blocks);
 
-        // Sticky onboarding flag: set on the first entity ever, never cleared (not even when the library is emptied).
+        // Sticky onboarding flag: set on the first card ever, never cleared (not even when the library is emptied).
         await tx.user.updateMany({
             // The library owner, not the requester: an admin may add to someone else's topic.
             where: { categories: { some: { id: categoryId } }, firstEntityCreatedAt: null },

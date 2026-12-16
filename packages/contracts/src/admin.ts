@@ -48,9 +48,9 @@ export const adminOverviewResponseSchema = z.object({
   newThisWeek: z.number().int().nonnegative(),
   /** Active accounts whose email is not verified yet (`emailVerifiedAt` is null). */
   notVerified: z.number().int().nonnegative(),
-  /** All entities, whatever their owner. */
+  /** All cards, whatever their owner. */
   entitiesTotal: z.number().int().nonnegative(),
-  /** Entities created in the last 7 days. */
+  /** Cards created in the last 7 days. */
   entitiesNewThisWeek: z.number().int().nonnegative(),
   /** Last 30 days, oldest first, zero-filled. */
   dailyActiveUsers: z.array(adminOverviewDailyActiveUserSchema),

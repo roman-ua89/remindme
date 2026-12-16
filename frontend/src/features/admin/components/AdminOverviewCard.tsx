@@ -47,11 +47,7 @@ export const AdminOverviewCard = () => {
                             hint={`${formatPercent(data.activeThisWeek.share)} of users`}
                         />
                         <AdminOverviewTile label='Not verified yet' value={String(data.notVerified)} hint='Resend from Users' hintTone='warning' />
-                        <AdminOverviewTile
-                            label='Entities total'
-                            value={String(data.entitiesTotal)}
-                            hint={`+${data.entitiesNewThisWeek} this week`}
-                        />
+                        <AdminOverviewTile label='Cards total' value={String(data.entitiesTotal)} hint={`+${data.entitiesNewThisWeek} this week`} />
                     </div>
 
                     <div className='grid items-start gap-5 lg:grid-cols-2'>

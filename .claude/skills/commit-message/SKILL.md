@@ -9,7 +9,7 @@ description: Drafts a git commit message for a task the orchestrator has accepte
 [<number>] <task title>
 
 Frontend
-- Entity card shows the revised count beside its title.
+- Card shows the revised count beside its title.
 - Player: Done and Skip refresh the batch counts once the
   request succeeds.
 
@@ -18,7 +18,7 @@ Backend
 - `EntityDto` in contracts gains `revisedCount`.
 ```
 
-- **Title:** the task title. For a backlog task, use the title without the `Done` prefix, e.g. `[1] Entity visibility`.
+- **Title:** the task title. For a backlog task, use the title without the `Done` prefix, e.g. `[1] Card visibility`.
 - **Areas:** one block per area, in the order `Frontend` (`frontend/`), `Backend` (`backend/`, `packages/contracts/`), `Other` (`docs/`, `.claude/`, CI, root config). Each block is the area name alone on a line, then `- ` bullets of what changed there, or one short paragraph if a list does not fit. Put one blank line between blocks, leave out areas with no changes, and wrap lines at 72 characters, indenting continuation lines two spaces. The bullets come from the briefs and the `reviewer`'s report; the files `git status --porcelain` lists in step 2 decide which areas appear.
 - **Number:** always the number in the branch name (`chore/79_carry_dev_changes` → `79`). `create-branch` put the task's number there (the backlog number, the previous commit's + 1, or one the user chose), and a reused branch keeps it, so every commit on the branch gets the same `[N]`.
 

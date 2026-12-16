@@ -57,8 +57,8 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
     });
 
     const library = stats
-        ? `${countLabel(stats.categoriesCount, 'category', 'categories')}, ${countLabel(stats.topicsCount, 'topic', 'topics')}, ${countLabel(stats.entitiesCount, 'entity', 'entities')}`
-        : 'all your categories, topics, entities';
+        ? `${countLabel(stats.categoriesCount, 'category', 'categories')}, ${countLabel(stats.topicsCount, 'topic', 'topics')}, ${countLabel(stats.entitiesCount, 'card', 'cards')}`
+        : 'all your categories, topics, cards';
 
     const handleOpenChange = (open: boolean) => {
         // The dialog stays open while the request runs, so its outcome is visible.

@@ -20,7 +20,7 @@ export function useSetTopicVisibility() {
         onSuccess: async (_updated, { categoryId, topicId }) => {
             // Awaited so an optimistic switch keeps its value until the refetched lists show the confirmed visibility.
             await Promise.all([
-                // A topic-level change rewrites every entity in the topic, so all of its entity lists and details are stale.
+                // A topic-level change rewrites every card in the topic, so all of its card lists and details are stale.
                 queryClient.invalidateQueries({ queryKey: queryKeys.entities.all(categoryId, topicId) }),
                 queryClient.invalidateQueries({ queryKey: [...queryKeys.topics.all(categoryId), 'list'] }),
                 queryClient.invalidateQueries({ queryKey: queryKeys.topics.detail(categoryId, topicId) }),

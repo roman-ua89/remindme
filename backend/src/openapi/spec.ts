@@ -24,14 +24,14 @@ export const openApiSpec = {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
+                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); password 6–20 characters, and 422 with a password field error when it is on the common-password list (case ignored); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
             },
         },
         '/auth/login': {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Login and set auth cookie; an unverified email gets the same 401 as a wrong password; 429 after 5 failed attempts per IP + email or 20 per IP in 15 minutes',
+                    'Login and set auth cookie; password 6–20 characters (422 with a password field error otherwise), and the common-password list is not checked here; an unverified email gets the same 401 as a wrong password; 429 after 5 failed attempts per IP + email or 20 per IP in 15 minutes',
             },
         },
         '/auth/logout': {
@@ -58,14 +58,14 @@ export const openApiSpec = {
             delete: {
                 tags: ['auth'],
                 summary:
-                    'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, entities, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
+                    'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, cards, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
             },
         },
         '/auth/me/password': {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Change the password (body: { currentPassword, newPassword }): 401 when a parallel change (password, reset, email, logout-everywhere) already ended this session; 422 with a currentPassword field error for a wrong current password or a newPassword field error when the new one equals it; bumps token_version so every other session ends, re-issues the auth cookie for this browser, spends unused reset links, and emails a notice to the account address after the response; 429 after 5 failed attempts per 15 minutes per account',
+                    'Change the password (body: { currentPassword, newPassword }): 401 when a parallel change (password, reset, email, logout-everywhere) already ended this session; 422 with a currentPassword field error for a wrong current password or a newPassword field error when the new one equals it or is on the common-password list (new password 6–20 characters; the list is checked case-insensitively); bumps token_version so every other session ends, re-issues the auth cookie for this browser, spends unused reset links, and emails a notice to the account address after the response; 429 after 5 failed attempts per 15 minutes per account',
             },
         },
         '/auth/me/email-change': {
@@ -105,7 +105,7 @@ export const openApiSpec = {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Reset password with token; also verifies the email and ends every session; single use, even for two requests at once; 400 for an inactive account',
+                    'Reset password with token; also verifies the email and ends every session; single use, even for two requests at once; password 6–20 characters, and 422 with a password field error when it is on the common-password list (checked before the link is used, so the link stays usable); 400 for an inactive account',
             },
         },
         '/auth/verify-email': {
@@ -144,33 +144,33 @@ export const openApiSpec = {
             patch: {
                 tags: ['topics'],
                 summary:
-                    'Set visibility of all entities in topic (body: { visibility: "included" | "excluded" }); returns topic',
+                    'Set visibility of all cards in topic (body: { visibility: "included" | "excluded" }); returns topic',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities': {
-            get: { tags: ['entities'], summary: 'List entities in topic' },
-            post: { tags: ['entities'], summary: 'Create entity with blocks' },
+            get: { tags: ['entities'], summary: 'List cards in topic' },
+            post: { tags: ['entities'], summary: 'Create card with blocks' },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}': {
-            get: { tags: ['entities'], summary: 'Get entity with blocks' },
-            patch: { tags: ['entities'], summary: 'Update entity with blocks' },
-            delete: { tags: ['entities'], summary: 'Delete entity' },
+            get: { tags: ['entities'], summary: 'Get card with blocks' },
+            patch: { tags: ['entities'], summary: 'Update card with blocks' },
+            delete: { tags: ['entities'], summary: 'Delete card' },
         },
         '/entities/{entityId}': {
-            get: { tags: ['entities'], summary: 'Get entity with blocks by entity ID only' },
+            get: { tags: ['entities'], summary: 'Get card with blocks by card ID only' },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/revise': {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark entity as revised (Player Done); also increments user_daily_activity for the X-Timezone local day',
+                    'Mark card as revised (Player Done); also increments user_daily_activity for the X-Timezone local day',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/skip': {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark entity as skipped (Player Skip); also increments user_daily_activity for the X-Timezone local day',
+                    'Mark card as skipped (Player Skip); also increments user_daily_activity for the X-Timezone local day',
             },
         },
         '/activity/daily': {
@@ -211,23 +211,23 @@ export const openApiSpec = {
             get: {
                 tags: ['stats'],
                 summary:
-                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; firstEntityCreated is true once the user has created an entity (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
+                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; firstEntityCreated is true once the user has created a card (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/marker': {
-            patch: { tags: ['entities'], summary: 'Set entity marker (body: { marker: 1 | 2 | null })' },
+            patch: { tags: ['entities'], summary: 'Set card marker (body: { marker: 1 | 2 | null })' },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/visibility': {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Set entity visibility (body: { visibility: "included" | "excluded" }); does not change editedAt',
+                    'Set card visibility (body: { visibility: "included" | "excluded" }); does not change editedAt',
             },
         },
         '/player/batch': {
             post: {
                 tags: ['player'],
-                summary: 'Return a shuffled batch of eligible entities at the minimum revised_count',
+                summary: 'Return a shuffled batch of eligible cards at the minimum revised_count',
             },
         },
         '/player/opened': {
@@ -254,7 +254,7 @@ export const openApiSpec = {
             get: {
                 tags: ['admin'],
                 summary:
-                    'Admin Overview (users:manage): registered, active and new users, accounts not verified yet, entities total and new this week, and 30-day Daily active users and Player time series; X-Timezone sets the local day',
+                    'Admin Overview (users:manage): registered, active and new users, accounts not verified yet, cards total and new this week, and 30-day Daily active users and Player time series; X-Timezone sets the local day',
             },
         },
     },

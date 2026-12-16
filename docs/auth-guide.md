@@ -26,8 +26,8 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 | `backend/src/lib/mailer.ts`, `modules/auth/emails/` | Mail drivers, email templates |
 | `packages/contracts/src/auth.ts` | Request/response schemas |
 | `frontend/src/features/auth/` | Dialog, forms, pages, hooks; `utils/session-ended.ts` |
-| `frontend/src/features/account/` | Account settings page, profile, change email, password & security and delete account cards, confirm-email-change page |
-| `frontend/src/components/shared/PasswordInput.tsx` | Password field with the show/hide toggle (account cards, Sign in, Create account) |
+| `frontend/src/features/account/` | Account settings page, profile, change email, password & security and delete account panels, confirm-email-change page |
+| `frontend/src/components/shared/PasswordInput.tsx` | Password field with the show/hide toggle (account panels, Sign in, Create account) |
 | `frontend/src/lib/auth.ts` | Route guard rules, `getSafeRedirect` |
 | `frontend/src/lib/api-client.ts` | Reports a `401` outside `/auth` as an ended session |
 
@@ -151,16 +151,18 @@ Migration `20261204100000_verify_existing_users` marks every account that had no
 
 ## 4. Validation
 
-Shared Zod schemas in `packages/contracts/src/auth.ts`; the forms add a "passwords match" check. The forms take the password rule from the contract (`newPasswordSchema`), so the form and the API can't disagree.
+Shared Zod schemas in `packages/contracts/src/auth.ts`; the forms add a "passwords match" check. The forms take the password rule from the contract (`newPasswordSchema`) and add the common-password check, so the form and the API can't disagree.
 
 | Field | Rule |
 |---|---|
 | Email | Valid address, trimmed, max 100, stored lowercase |
-| Password (register, reset) | 6–20 characters and at most 72 bytes in UTF-8, entered twice and must match |
-| Password (login) | 1–64 characters, so passwords set under the old 8–64 rule still sign in |
+| Password (register, reset, change) | 6–20 characters and at most 72 bytes in UTF-8, entered twice and must match, and not on the common-password list (below) |
+| Password (login and every current-password field) | 6–20 characters, the same length rule. A password set under the old 8–64 rule that is longer than 20 characters is refused until its owner resets it through **Forgot password** (§7). The common-password list is not checked here, so an existing common password still signs in |
 | Token | Non-empty; pages show "link is missing its token" without one |
 
 **Why 20 characters and 72 bytes.** bcrypt reads only the first 72 bytes of a password and ignores the rest, so two passwords that differ only after byte 72 would both sign in. Zod counts code points, which take 1 to 4 bytes in UTF-8. 20 letters of any alphabet are at most 60 bytes, but 20 emoji are 80, so the schema also rejects anything over 72 bytes ("Password is too long: emoji count as more than one character"). In practice only passwords of 19 or 20 emoji hit that check.
+
+**Common passwords.** A new password (register, reset, change) is refused when the whole password, ignoring case, is on the `passwords-common` list of `@zxcvbn-ts/language-common`. The API refuses it with a `422` on `password` (register, reset) or `newPassword` (change), and the forms check the same list in `features/auth/utils/common-password.ts`, which loads it on first use. Change password checks the current password first, so a wrong one is reported before the list. Login never checks the list.
 
 Invalid bodies return `422` with `errors: [{ field, message }]`; forms show them under each field.
 
@@ -170,20 +172,20 @@ Base `/api/v1/auth`. Errors are `{ message, messageKey, code, errors? }`; unexpe
 
 | Endpoint | Success | Errors |
 |---|---|---|
-| `POST /register` | `201` `{ message }`, **no cookie**; the email goes out after the response | `409` email registered, also for the slower of two sign-ups at once · `400` `user` role missing (run `db:seed:base`) · `422` · `429` |
+| `POST /register` | `201` `{ message }`, **no cookie**; the email goes out after the response | `409` email registered, also for the slower of two sign-ups at once · `400` `user` role missing (run `db:seed:base`) · `422` (also a common password, field `password`) · `429` |
 | `POST /login` | `200` user + cookie | `401` invalid credentials or email not verified · `422` · `429` |
 | `POST /logout` | `200` | — |
 | `POST /logout-all` | `200`, every session ends, cookie cleared | `401` |
 | `GET /me` | `200` user | `401` no cookie / invalid or revoked session |
 | `POST /forgot-password` | `200` (always the same) | `422` · `429` |
-| `POST /reset-password` | `200`, email verified too | `400` unknown, used or expired reset token, a deactivated account, or a link another request claimed first · `422` |
+| `POST /reset-password` | `200`, email verified too | `400` unknown, used or expired reset token, a deactivated account, or a link another request claimed first · `422` (also a common password, field `password`) |
 | `POST /verify-email` | `200` `{ message }`, **no cookie**: "Email verified", or "Email already verified" when the account is | `400` unknown token, a deactivated account, or a used or expired token of an unverified account · `422` |
 | `POST /resend-verification` | `200` (always the same) | `422` · `429` |
 | `PATCH /me` | `200` user | `401` · `422` (a name over 100 characters) |
 | `POST /me/email-change` | `200` `{ message }`; the link goes to the new address | `401` · `409` the current address (`auth.email_unchanged`) or one already registered · `422` wrong password (field `currentPassword`) or invalid address · `429` |
 | `POST /me/email-change/resend` | `200` `{ message }` | `401` · `404` nothing pending · `429` |
 | `DELETE /me/email-change` | `200` `{ message }`, also when nothing is pending | `401` |
-| `POST /me/password` | `200` `{ message }`; every other session of the user ends; this browser gets a new cookie and stays signed in | `401` (also when a parallel change already ended this session; nothing is written) · `422` wrong current password (field `currentPassword`) or a new password equal to it (field `newPassword`) · `429` |
+| `POST /me/password` | `200` `{ message }`; every other session of the user ends; this browser gets a new cookie and stays signed in | `401` (also when a parallel change already ended this session; nothing is written) · `422` wrong current password (field `currentPassword`), or a new password equal to it or on the common-password list (field `newPassword`) · `429` |
 | `POST /confirm-email-change` | `200` `{ message }`; every other session of the user ends; the same browser keeps its session when it is signed in as that user | `400` unknown, used or expired link, or a deactivated account · `409` the address was taken meanwhile · `422` |
 
 ### Rate limits
@@ -258,8 +260,8 @@ Run the migration immediately before the new code goes live.
 - **A stranger can still register your email.** If you open the link anyway, the account is verified with the stranger's password, and they can sign in to it while it is still empty. You can't use it without that password, so you go through **Forgot password**, which replaces it and ends their session (§3, "Why the link doesn't sign in"). Accepted in `known-issues.md`.
 - **Register reveals who has an account.** `409` for a taken email gives it away in one request, limited to 10 per hour per IP. Login, forgot-password and resend hide it. Accepted in `known-issues.md`.
 - **No per-account limit across IPs.** Each IP gets 5 failed logins per 15 min for each account, so a botnet can keep guessing one account. There is no CAPTCHA, lockout or alert. Accepted, so that a stranger can't lock the owner out.
-- **Weak passwords are accepted.** The rule is 6–20 characters, nothing checks for common or leaked passwords, and generated passwords longer than 20 characters are refused.
-- **Old long passwords keep bcrypt's cut-off.** Passwords set under the old 8–64 rule still sign in. If one is longer than 72 bytes (for example more than 36 Cyrillic letters), everything after byte 72 is still ignored, until its owner resets it under the 6–20 rule.
+- **Only a common-password list is checked.** A new password must be 6–20 characters and not on the `passwords-common` list (ignoring case). Nothing checks character mix or leaked-password databases, so a guessable password that is not on the list passes. Generated passwords longer than 20 characters are refused.
+- **Old passwords over 20 characters need a reset.** A password set under the old 8–64 rule that is longer than 20 characters is refused at sign-in, and its owner has to use **Forgot password** (§3). The Sign in form does not yet point to the reset (`known-issues.md`). A password of 20 characters or fewer still signs in, but if it is longer than 72 bytes (for example 19 emoji), bcrypt ignores everything after byte 72 until its owner resets it.
 - **Account settings are partial.** The display name, change email, change password and delete account are on `/account`. There is no list of active sessions.
 - **No security emails.** Nothing is sent after a password reset, **Log out everywhere**, or a sign-in from a new device, so the owner can't spot someone else's action.
 - **Logout keeps the JWT valid** until it expires (7 days). Deliberate, see §3.

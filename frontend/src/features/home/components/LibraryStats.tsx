@@ -8,7 +8,7 @@ export const LibraryStats = () => {
     const stats = [
         { label: 'categories', value: data?.categoriesCount },
         { label: 'topics', value: data?.topicsCount },
-        { label: 'entities', value: data?.entitiesCount },
+        { label: 'cards', value: data?.entitiesCount },
     ];
 
     // The label comes first in the DOM (dt before dd, as HTML requires); `flex-row-reverse` shows the number first.

@@ -117,7 +117,7 @@ export const EntitiesPage = () => {
 
             <PageContainer className='py-8'>
                 {showFullPageLoader ? (
-                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>Loading entities…</div>
+                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>Loading cards…</div>
                 ) : isCategoryError || isTopicError || !category || !topic ? (
                     <div className='flex flex-col gap-4'>
                         <div className='flex flex-col gap-2'>
@@ -131,7 +131,7 @@ export const EntitiesPage = () => {
                         <div className='flex items-center justify-between gap-4'>
                             <div className='flex flex-col gap-2'>
                                 <AppBreadcrumbs category={{ id: categoryId, name: category.name }} topic={{ id: topicId, name: topic.name }} />
-                                <h1 className='font-heading text-2xl font-medium tracking-tight'>Entities</h1>
+                                <h1 className='font-heading text-2xl font-medium tracking-tight'>Cards</h1>
                             </div>
                             <div className='flex gap-2'>
                                 <Button variant='outline' onClick={goBack}>

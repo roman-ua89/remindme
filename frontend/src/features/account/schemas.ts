@@ -2,7 +2,7 @@ import { changePasswordSchema, deleteAccountSchema, requestEmailChangeSchema, up
 import { MessageKey, messages } from '@remindme/contracts/messages';
 import type { z } from 'zod';
 
-import { confirmPasswordSchema } from '@/features/auth/schemas';
+import { confirmPasswordSchema, newPasswordFormSchema } from '@/features/auth/schemas';
 
 /** The form keeps the name as typed (`raw` resolver mode): the API trims it and stores an empty name as null. */
 export const profileFormSchema = updateProfileSchema;
@@ -36,9 +36,12 @@ const whenFieldsValid =
     (payload: { issues: ReadonlyArray<{ path?: ReadonlyArray<PropertyKey> }> }) =>
         payload.issues.every((issue) => !fields.includes(String(issue.path?.[0])));
 
-/** The new password must match its confirmation and differ from the current one, compared as typed (passwords are not trimmed). */
+/**
+ * The new password must match its confirmation and differ from the current one, compared as typed (passwords are not trimmed).
+ * The new password also gets the common-password check; the current one only the length rule.
+ */
 export const changePasswordFormSchema = changePasswordSchema
-    .extend({ confirmPassword: confirmPasswordSchema })
+    .extend({ newPassword: newPasswordFormSchema, confirmPassword: confirmPasswordSchema })
     .refine((values) => values.newPassword === values.confirmPassword, {
         message: 'Passwords do not match',
         path: ['confirmPassword'],

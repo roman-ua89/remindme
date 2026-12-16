@@ -9,11 +9,11 @@ export const topicSchema = z.object({
   name: z.string(),
   categoryId: z.string().uuid(),
   entityCount: z.number().int().nonnegative(),
-  /** Distinct markers across the topic's entities, ascending */
+  /** Distinct markers across the topic's cards, ascending */
   markers: z.array(entityMarkerSchema),
-  /** 'excluded' only when the topic has entities and all of them are excluded; otherwise 'included' */
+  /** 'excluded' only when the topic has cards and all of them are excluded; otherwise 'included' */
   visibility: entityVisibilitySchema,
-  /** True when at least one of the topic's entities is excluded */
+  /** True when at least one of the topic's cards is excluded */
   hasExcludedEntities: z.boolean(),
 })
 

@@ -107,7 +107,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <div className='min-h-screen'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
-                    <p className='text-muted-foreground'>Loading entity constructor…</p>
+                    <p className='text-muted-foreground'>Loading card constructor…</p>
                 </PageContainer>
             </div>
         );
@@ -118,8 +118,8 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <div className='min-h-screen'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
-                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Entity not found</h1>
-                    <p className='text-muted-foreground'>Unable to load entity constructor.</p>
+                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Card not found</h1>
+                    <p className='text-muted-foreground'>Unable to load card constructor.</p>
                 </PageContainer>
             </div>
         );
@@ -243,7 +243,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                 </form>
                 {isEditMode && (
                     <Button variant='destructive' onClick={showDeleteConfirmation}>
-                        <Trash2 /> Delete this entity
+                        <Trash2 /> Delete this card
                     </Button>
                 )}
             </PageContainer>

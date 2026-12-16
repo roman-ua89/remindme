@@ -12,7 +12,7 @@ interface UseLibraryStatsOptions {
     refetchOnWindowFocus?: boolean;
 }
 
-/** Fresh for a day by default; category/topic/entity create & delete invalidate `queryKeys.stats.library` so the next visit refetches. */
+/** Fresh for a day by default; category/topic/card create & delete invalidate `queryKeys.stats.library` so the next visit refetches. */
 export function useLibraryStats({ staleTime = ONE_DAY_MS, refetchOnWindowFocus }: UseLibraryStatsOptions = {}) {
     return useQuery({
         queryKey: queryKeys.stats.library,

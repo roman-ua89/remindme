@@ -34,7 +34,7 @@ flowchart TB
         Auth[auth]
         Categories[categories]
         Topics[topics]
-        Entities[entities]
+        Cards[entities]
         Player[player]
         Media[media]
     end
@@ -145,11 +145,11 @@ TanStack Router **file-based routes**. Each file (or folder + `index.tsx`) defin
 
 **Responsibility:** URL structure, layouts, auth guards, search-param validation, route loaders that prefetch data.
 
-**Not allowed here:** form schemas, Axios calls, entity constructor business logic, large page JSX.
+**Not allowed here:** form schemas, Axios calls, card constructor business logic, large page JSX.
 
 ### Structure
 
-Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Entity hierarchy.
+Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hierarchy.
 
 | Page | Route |
 |------|-------|
@@ -159,8 +159,8 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Entity hi
 | Category list | `/categories` |
 | Category detail | `/categories/$categoryId` |
 | Topic detail | `/categories/$categoryId/topics/$topicId` |
-| Entity constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
-| Entity constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
+| Card constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
+| Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId`) |
 
 Category creation uses a **popover on the Categories page** (`/categories`) — no dedicated route.
@@ -183,10 +183,10 @@ src/routes/
         index.tsx              # /categories/$categoryId — category detail (topics list)
         topics/
           $topicId/
-            index.tsx          # /categories/$categoryId/topics/$topicId — topic detail (entities list)
+            index.tsx          # /categories/$categoryId/topics/$topicId — topic detail (cards list)
             entities/
-              new.tsx          # entity constructor (create)
-              $entityId.tsx    # entity constructor (edit)
+              new.tsx          # card constructor (create)
+              $entityId.tsx    # card constructor (edit)
 ```
 
 ### File roles
@@ -202,7 +202,7 @@ src/routes/
 ### Conventions
 
 - **`beforeLoad`** guards: `__root.tsx` sends guests to `/?auth=login` (the Home page opens the sign-in view of the auth dialog) for every route except the public ones (`/`, `/auth/reset-password`, `/auth/verify-email`); `_app/route.tsx` applies the same rule to app routes.
-- **Loaders** prefetch Query data when it avoids a loading waterfall (e.g. topic name on entity constructor page).
+- **Loaders** prefetch Query data when it avoids a loading waterfall (e.g. topic name on card constructor page).
 - **Search params** encode shareable UI state when needed (e.g. Player scope on `/player`, filter flags on topic detail).
 - **Page components** are imported from `features/*/components/*Page.tsx` (or similar), not defined inline in route files.
 
@@ -350,7 +350,7 @@ features/auth/
     use-reset-password.ts
     use-verify-email.ts
     use-resend-verification.ts
-  schemas.ts          # loginFormSchema, registerFormSchema, forgotPasswordFormSchema, resetPasswordFormSchema, resendVerificationFormSchema
+  schemas.ts          # loginFormSchema, registerFormSchema, forgotPasswordFormSchema, resetPasswordFormSchema, resendVerificationFormSchema, newPasswordFormSchema
   components/
     AuthDialog.tsx            # "Log in" header button + the one dialog on Home; the view comes from the auth search param
     LoginForm.tsx             # sign-in view
@@ -409,7 +409,7 @@ Public Home page (`/`). Guests see the slogan and the header's **Log in** button
 features/home/
   components/
     HomePage.tsx        # slogan; guest vs logged-in variants
-    LibraryStats.tsx    # Categories / Topics / Entities counts (placeholder values)
+    LibraryStats.tsx    # Categories / Topics / Cards counts (placeholder values)
 ```
 
 ### 5.2c `features/activity/`
@@ -436,7 +436,7 @@ features/activity/
 
 ### 5.2d `features/onboarding/`
 
-First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started / Ready to revise card on Home, Categories, Topics, Entities and the Constructor, and the Player's How the Player works card ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
+First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started / Ready to revise panel on Home, Categories, Topics, Cards and the Constructor, and the Player's How the Player works panel ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
 
 ```
 features/onboarding/
@@ -448,11 +448,11 @@ features/onboarding/
     tip-flags.ts                # "Got it" flags in sessionStorage, per user
     find-next-focusable.ts      # element that takes focus after "Got it"
   components/
-    GettingStarted.tsx          # Tip 1 stepper card or Tip 2 card, prop page
+    GettingStarted.tsx          # Tip 1 stepper panel or Tip 2 panel, prop page
     PlayerTip.tsx               # Tip 3; shown and hidden by PlayerPage
 ```
 
-- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no entity created yet, or the Player never opened), otherwise the usual one day.
+- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no card created yet, or the Player never opened), otherwise the usual one day.
 - `firstEntityCreated` and `playerOpened` come from `GET /stats/library`. Both are sticky: the server sets each once, and the frontend never clears them.
 - The "Got it" flags are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`.
 - Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount, writes `true` into the stats cache and sends `POST /player/opened`.
@@ -461,7 +461,7 @@ features/onboarding/
 
 ### 5.3 `features/topics/`
 
-Category detail (topics list), topic detail (entity list), add topic.
+Category detail (topics list), topic detail (card list), add topic.
 
 ```
 features/topics/
@@ -476,7 +476,7 @@ features/topics/
   schemas.ts          # re-export topic contract schemas
   components/
     CategoryDetailPage.tsx   # topics list + Add topic
-    TopicDetailPage.tsx      # entity list (Title rows); imports EntityRow from entities
+    TopicDetailPage.tsx      # card list (Title rows); imports EntityRow from entities
     AddTopicDialog.tsx       # UI TBD per PRODUCT open decisions
     # PlayButton imported from features/player — embedded in topic rows
 ```
@@ -490,7 +490,7 @@ features/topics/
 
 ### 5.4 `features/entities/`
 
-Entity constructor (create + edit), block editors, preview panel. An **entity** is one piece of revisable information inside a topic ([PRODUCT.md §2](PRODUCT.md)) — configured with a required **Title** and 0–20 **constructor blocks** (Text, Code, Image, List, Link).
+Card constructor (create + edit), block editors, preview panel. A **card** is one piece of revisable information inside a topic ([PRODUCT.md §2](PRODUCT.md)) — configured with a required **Title** and 0–20 **constructor blocks** (Text, Code, Image, List, Link).
 
 ```
 features/entities/
@@ -498,7 +498,7 @@ features/entities/
   types.ts            # Entity, EntityBlock, SaveEntityPayload — from @remindme/contracts/entities
   queries/
     use-entities.ts           # useQuery — list by categoryId + topicId
-    use-entity.ts             # useQuery — single entity with blocks
+    use-entity.ts             # useQuery — single card with blocks
     use-create-entity.ts
     use-update-entity.ts
     use-delete-entity.ts
@@ -519,19 +519,19 @@ features/entities/
 
 | Concern | Owner |
 |---------|--------|
-| Entity constructor UI | `EntityConstructorPage.tsx` + panels |
+| Card constructor UI | `EntityConstructorPage.tsx` + panels |
 | Block type editors | `components/blocks/*` — **Text** uses TipTap (`TextBlockEditor.tsx`); **Code** uses `@uiw/react-codemirror` (`CodeBlockEditor.tsx`); **Image** uses custom `ImageBlockEditor.tsx` (file picker + drag-drop); **Link** uses `LinkBlockEditor.tsx` (title + URL inputs); shared helpers in `lib/tiptap/` and `lib/codemirror/` |
 | Zod validation | Re-export/extend `@remindme/contracts/entities` schemas (static block types) |
-| Topic detail entity list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, gray `{revisedCount} revised` label, Play/Edit/Remove |
+| Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, gray `{revisedCount} revised` label, Play/Edit/Remove |
 | In-form draft state | react-hook-form local state — not Zustand |
 
-Entity constructor routes delegate UI to this feature. Image blocks upload via `features/media/` (see §5.5).
+Card constructor routes delegate UI to this feature. Image blocks upload via `features/media/` (see §5.5).
 
 ---
 
 ### 5.5 `features/media/`
 
-Multipart file upload for entity constructor **Image** blocks. No dedicated route — consumed by `ImageBlockEditor` in `features/entities/`.
+Multipart file upload for card constructor **Image** blocks. No dedicated route — consumed by `ImageBlockEditor` in `features/entities/`.
 
 ```
 features/media/
@@ -544,7 +544,7 @@ features/media/
 | File | Contents |
 |------|----------|
 | `api.ts` | `uploadMedia(file)` → `{ mediaAssetId }`; uses `apiClient` with `multipart/form-data` |
-| `queries/use-upload-media.ts` | Mutation hook; entity save references returned `mediaAssetId` on image blocks |
+| `queries/use-upload-media.ts` | Mutation hook; card save references returned `mediaAssetId` on image blocks |
 | Upload UI | Custom `ImageBlockEditor` — centered file picker + drag-drop container; preview with remove (see [TECH_STACK.md §9](TECH_STACK.md)) |
 
 **Backend mirror:** `backend/src/modules/media/` (`media.routes.ts`, `media.service.ts`).
@@ -553,7 +553,7 @@ features/media/
 
 ### 5.6 `features/player/`
 
-Revision flow — **Player** page at `/player` ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)). Shows one entity at a time as read-only preview; **Done** / **Skip** mutate counters; the current pack and per-round shown ids live in `PlayerPage` state.
+Revision flow — **Player** page at `/player` ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)). Shows one card at a time as read-only preview; **Done** / **Skip** mutate counters; the current pack and per-round shown ids live in `PlayerPage` state.
 
 ```
 features/player/
@@ -570,23 +570,23 @@ features/player/
     PlayerPreview.tsx         # read-only Title + blocks; EntityReadOnlyContent
     PlayerActions.tsx         # Done / Skip buttons
     PlayerBatchCompleteDialog.tsx  # Next 10 / Home
-    PlayerDepleted.tsx        # zero eligible entities
+    PlayerDepleted.tsx        # zero eligible cards
     PlayButton.tsx            # icon-only row action → /player with scope search param
   utils/
-    session.ts                # queue of full entities, shownEntityIds, round reset, progress
+    session.ts                # queue of full cards, shownEntityIds, round reset, progress
 ```
 
 | Component | Used on |
 |-----------|---------|
 | `PlayerPage.tsx` | `/player` |
-| `PlayButton.tsx` | Home category rows, Category detail topic rows, Topic detail entity rows (`EntityRow`) |
+| `PlayButton.tsx` | Home category rows, Category detail topic rows, Topic detail card rows (`EntityRow`) |
 
 | Concern | Owner |
 |---------|--------|
-| Read-only entity render | `PlayerPreview.tsx` — same block renderers as entity preview (TipTap HTML, CodeMirror read-only, Image, List, Link) |
+| Read-only card render | `PlayerPreview.tsx` — same block renderers as card preview (TipTap HTML, CodeMirror read-only, Image, List, Link) |
 | Pack + scheduling | `POST /api/v1/player/batch` (min `revised_count` sample) + `utils/session.ts` queue ([PLAYER.md](PLAYER.md)) |
 | Counter mutations | `use-mark-done.ts` / `use-mark-skip.ts`; invalidate `queryKeys.entities.*` and topic/category list keys |
-| Next-entity ready | Head of the in-memory pack (`queue[1]`) — no per-entity GET or prefetch hook |
+| Next-card ready | Head of the in-memory pack (`queue[1]`) — no per-card GET or prefetch hook |
 | Session state | `PlayerPage` React state — current pack + `shownEntityIds` for the current **round**; no server session table |
 
 **Route:** `src/routes/_app/player.tsx` validates search params (`categoryId` \| `topicId` \| `entityId` — exactly one required) and renders `PlayerPage`.
@@ -634,7 +634,7 @@ App-wide layout pieces used by route layouts.
 components/layout/
   PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
   AppShell.tsx        # nav + header + outlet slot
-  AuthLayout.tsx      # centered card layout for auth routes
+  AuthLayout.tsx      # centered panel layout for auth routes
   MainNav.tsx         # tabs / drawer links (Home)
   PageHeader.tsx      # optional reusable page title + actions bar
 ```
@@ -696,7 +696,7 @@ src/stores/
 
 Player pack state lives in `PlayerPage` component state ([PLAYER.md](PLAYER.md)) — no `player-session` store.
 
-**One store file per domain.** Use selectors to limit re-renders. Stores do not call Axios — mutations run in components via Query hooks. Entity constructor draft state lives in react-hook-form, not Zustand.
+**One store file per domain.** Use selectors to limit re-renders. Stores do not call Axios — mutations run in components via Query hooks. Card constructor draft state lives in react-hook-form, not Zustand.
 
 ---
 
@@ -821,10 +821,10 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-06-29 | Repo root layout (`src/` at root); frontend-only — no in-repo backend |
 | 2026-06-29 | One Query/Mutation hook per file under `features/*/queries/` |
 | 2026-07-13 | Monorepo layout: `frontend/` + `backend/` + `packages/contracts` (`@remindme/contracts`) |
-| 2026-07-13 | Align with PRODUCT: remove templates feature; add topics; entity constructor model; defer revision/statistics |
+| 2026-07-13 | Align with PRODUCT: remove templates feature; add topics; card constructor model; defer revision/statistics |
 | 2026-07-13 | Add `features/media/`; nested REST paths; defer admin UI; fix cookie-auth wording in `lib/` |
-| 2026-07-13 | Adopt TipTap for Entity constructor Text blocks |
-| 2026-07-13 | Adopt `@uiw/react-codemirror` for Entity constructor Code blocks (JavaScript + TypeScript) |
+| 2026-07-13 | Adopt TipTap for Card constructor Text blocks |
+| 2026-07-13 | Adopt `@uiw/react-codemirror` for Card constructor Code blocks (JavaScript + TypeScript) |
 | 2026-07-13 | Image blocks: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove |
 | 2026-08-18 | Player batched client session: `POST /player/batch`, pack progress, continue modal, round reset |
 | 2026-07-13 | Add `features/player/` and `/player` route; Play button on list rows; replace deferred-revision language |

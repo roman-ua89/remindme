@@ -44,12 +44,12 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                     {category.name}
                 </Link>
             }
-            meta={`${category.topicCount} ${category.topicCount === 1 ? 'topic' : 'topics'} · ${category.entityCount} ${category.entityCount === 1 ? 'entity' : 'entities'}`}
+            meta={`${category.topicCount} ${category.topicCount === 1 ? 'topic' : 'topics'} · ${category.entityCount} ${category.entityCount === 1 ? 'card' : 'cards'}`}
             details={
                 <>
                     <EntityMarkerDots
                         hidden={category.hasExcludedEntities}
-                        hiddenLabel='Some entities are hidden from the Player'
+                        hiddenLabel='Some cards are hidden from the Player'
                         markers={category.markers}
                     />
                     {canPlay ? <span className='text-sm tabular-nums text-muted-foreground'>{category.completion}%</span> : null}

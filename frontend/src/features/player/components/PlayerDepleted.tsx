@@ -15,9 +15,7 @@ export const PlayerDepleted = ({ onHome }: PlayerDepletedProps) => {
                     <InboxIcon />
                 </EmptyMedia>
                 <EmptyTitle className='text-2xl'>Nothing to revise</EmptyTitle>
-                <EmptyDescription>
-                    This scope has no eligible entities. Add content or include entities in the Player, then try again.
-                </EmptyDescription>
+                <EmptyDescription>This scope has no eligible cards. Add content or include cards in the Player, then try again.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
                 <Button type='button' size='lg' onClick={onHome}>

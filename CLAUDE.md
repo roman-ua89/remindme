@@ -12,7 +12,7 @@ The orchestrator flow (branch, `builder` briefs, `reviewer`, commit, push, PR) r
 
 ## Project
 
-RemindMe is a spaced-revision app: users build a **Category → Topic → Entity** hierarchy, where an entity is a title plus up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link). The **Player** (`/player`) serves entities one at a time for revision; Done/Skip bump `revisedCount`/`skippedCount`.
+RemindMe is a spaced-revision app: users build a **Category → Topic → Card** hierarchy, where a card is a title plus up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link). The **Player** (`/player`) serves cards one at a time for revision; Done/Skip bump `revisedCount`/`skippedCount`.
 
 npm workspaces monorepo (Node `^26`, install from the repo root only):
 
@@ -78,10 +78,10 @@ Some frontend docs describe planned files that don't exist yet (e.g. `stores/`, 
 
 ### Backend (`backend/src`)
 - Modular monolith: each `modules/<domain>/` has a thin `*.routes.ts` (HTTP only: `validate()` → service → `res.json`, errors via `next(err)`) and a `*.service.ts` (business logic, Prisma, maps rows to contract DTOs via `toXxxDto` — never return Prisma types).
-- Routes are nested to mirror the hierarchy: `/categories/:categoryId/topics/:topicId/entities/...`. `entities-flat.routes.ts` exposes entities outside that nesting; `player` exposes `POST /player/batch` (samples lowest-`scheduleCount` entities in a scope — `revisedCount` plus a creation offset so new entities join the current tier, see `getInitialScheduleCount`) and `POST /player/opened`, which sets `users.player_opened_at` for the onboarding tips; Done/Skip are `PATCH …/entities/:id/revise` and `…/skip`; they also upsert-increment `user_daily_activity` (per user, per local day from the `X-Timezone` header — `lib/daily-activity.ts`), read by `GET /activity/daily?month=YYYY-MM` for the Home chart.
+- Routes are nested to mirror the hierarchy: `/categories/:categoryId/topics/:topicId/entities/...`. `entities-flat.routes.ts` exposes cards outside that nesting; `player` exposes `POST /player/batch` (samples lowest-`scheduleCount` cards in a scope — `revisedCount` plus a creation offset so new cards join the current tier, see `getInitialScheduleCount`) and `POST /player/opened`, which sets `users.player_opened_at` for the onboarding tips; Done/Skip are `PATCH …/entities/:id/revise` and `…/skip`; they also upsert-increment `user_daily_activity` (per user, per local day from the `X-Timezone` header — `lib/daily-activity.ts`), read by `GET /activity/daily?month=YYYY-MM` for the Home chart.
 - Authorization is three layers: `middleware/auth.ts` (cookie `remindme_token` → `req.user` with roles+permissions from the JWT) → `requirePermission('content:manage_own' | 'users:manage' …)` → `lib/ownership.ts` (row belongs to user, or `content:manage_any`).
 - Errors: throw helpers from `lib/errors.ts` (`notFound`, `conflict`, `validationError`…); `middleware/error-handler.ts` produces the `ApiError` JSON shape from contracts. `validate()` replaces `req.body/params/query` with parsed values.
-- Entity save is a `prisma.$transaction` across `entities`, `entity_blocks`, `list_block_rows`, referencing `media_assets`. Media: uploads go through the storage driver (`lib/storage.ts`: `local` writes to `UPLOAD_DIR`, `vercel-blob` stores the blob URL), blocks store `mediaAssetId`, responses carry `mediaUrl` (`lib/media-url.ts`).
+- Card save is a `prisma.$transaction` across `entities`, `entity_blocks`, `list_block_rows`, referencing `media_assets`. Media: uploads go through the storage driver (`lib/storage.ts`: `local` writes to `UPLOAD_DIR`, `vercel-blob` stores the blob URL), blocks store `mediaAssetId`, responses carry `mediaUrl` (`lib/media-url.ts`).
 - Modules should not import each other's services; share via `lib/` or contracts.
 
 ### Frontend (`frontend/src`)
@@ -89,7 +89,7 @@ Some frontend docs describe planned files that don't exist yet (e.g. `stores/`, 
 - `features/<domain>/`: `api.ts` (pure Axios functions on `lib/api-client.ts`, typed with contracts), `queries/` (**one hook per file**, kebab-case `use-xxx.ts`), `schemas.ts` (form schemas, extending contracts), `types.ts` (re-exports from contracts), `components/`.
 - Query keys come only from `lib/query-keys.ts`; mutations invalidate the narrowest keys in `onSuccess`.
 - `lib/api-client.ts`: single Axios instance with `withCredentials` (cookie auth, no Bearer), normalizes errors to `ApiClientError` (incl. `fieldErrors`).
-- Entity constructor: form state is react-hook-form (blocks as a discriminated union); `utils/to-form-values.ts` / `utils/to-save-payload.ts` convert between API DTOs and form values; block editors/previews are dispatched by `BlockEditorRouter` / `BlockPreviewRouter`.
+- Card constructor: form state is react-hook-form (blocks as a discriminated union); `utils/to-form-values.ts` / `utils/to-save-payload.ts` convert between API DTOs and form values; block editors/previews are dispatched by `BlockEditorRouter` / `BlockPreviewRouter`.
 - Player: pack size `PLAYER_BATCH_SIZE` in `features/player/constants.ts`; the pack and shown-ids-per-round live in `PlayerPage` state + `utils/session.ts` (no server session, not a cached query).
 - `features/dev-plan/tasks.ts` is a hand-maintained MVP todo list rendered at `/frontend`.
 - Path alias `@/` (also `#/`) → `src/`. Shared UI goes in `components/shared/` only once a second feature needs it; `components/ui/` is shadcn source and must not import features.

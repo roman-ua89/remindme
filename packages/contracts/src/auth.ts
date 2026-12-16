@@ -16,15 +16,17 @@ export const PASSWORD_MAX_LENGTH = 20
  */
 const BCRYPT_MAX_BYTES = 72
 
-/** A password being set (register, reset). Login takes any old password instead: see loginSchema. */
-export const newPasswordSchema = z
+/** The length rule for every password the app checks: the one being set, and the one typed to sign in or to confirm a change. */
+const passwordLengthSchema = z
   .string()
   .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
   .max(PASSWORD_MAX_LENGTH, `Password must be ${PASSWORD_MAX_LENGTH} characters or less`)
-  .refine(
-    (password) => new TextEncoder().encode(password).length <= BCRYPT_MAX_BYTES,
-    'Password is too long: emoji count as more than one character',
-  )
+
+/** A password being set (register, reset, change). The API also rejects common passwords; that list is not in contracts. */
+export const newPasswordSchema = passwordLengthSchema.refine(
+  (password) => new TextEncoder().encode(password).length <= BCRYPT_MAX_BYTES,
+  'Password is too long: emoji count as more than one character',
+)
 
 export const registerSchema = z.object({
   email: emailSchema,
@@ -32,8 +34,11 @@ export const registerSchema = z.object({
   displayName: z.string().min(1).max(100).optional(),
 })
 
-// Up to 64, not PASSWORD_MAX_LENGTH: accounts created under the old 8–64 rule must still sign in.
-const currentPasswordSchema = z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less')
+/**
+ * Sign-in and the current-password fields use the length rule only. They just match the stored hash, so the bytes check
+ * and the common-password list (backend) are not applied: a check there could lock out an existing account.
+ */
+const currentPasswordSchema = passwordLengthSchema
 
 export const loginSchema = z.object({
   email: emailSchema,

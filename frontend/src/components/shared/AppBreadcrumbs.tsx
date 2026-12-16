@@ -71,7 +71,7 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                     <>
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
-                            <BreadcrumbPage className='font-medium truncate max-w-[300px]'>Entity: {entity.name}</BreadcrumbPage>
+                            <BreadcrumbPage className='font-medium truncate max-w-[300px]'>Card: {entity.name}</BreadcrumbPage>
                         </BreadcrumbItem>
                     </>
                 ) : null}

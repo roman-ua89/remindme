@@ -30,10 +30,10 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `id` | UUID generated on INSERT |
 | `created_at` | DB default `CURRENT_TIMESTAMP` on INSERT |
 | `updated_at` | Prisma `@updatedAt` on UPDATE (tables: `users`, `categories`, `topics`, `entities`, `entity_blocks`) |
-| `entities.edited_at` | `NULL` on INSERT; set to `now()` only by Update entity (Constructor edit) — not by revise/skip/marker/visibility |
+| `entities.edited_at` | `NULL` on INSERT; set to `now()` only by Update card (Constructor edit) — not by revise/skip/marker/visibility |
 | `is_active` | Default `true` on `users` INSERT |
 | `revised_count`, `skipped_count` | Default `0` on `entities` INSERT |
-| `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included entities in the topic, else in the category, else `0` (createEntity) |
+| `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included cards in the topic, else in the category, else `0` (createEntity) |
 | `visibility` | Default `'included'` on `entities` INSERT |
 
 All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `$executeRaw`) is the rate-limit counter store in `lib/rate-limit.ts`, which needs an atomic increment-or-reset.
@@ -48,13 +48,13 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
-| Entities | createEntity, updateEntity, deleteEntity, reviseEntity, skipEntity, setEntityMarker, setEntityVisibility | listEntities, getEntity |
+| Cards | createEntity, updateEntity, deleteEntity, reviseEntity, skipEntity, setEntityMarker, setEntityVisibility | listEntities, getEntity |
 | Player | markPlayerOpened | getPlayerBatch |
 | Activity | recordPlayerTime (+ written by reviseEntity / skipEntity) | getDailyActivity, getTodayActivity, getScore |
 | Media | uploadMedia | getMediaFile |
 | Seed | permissions, roles, role_permissions, admin user | — |
 
-**Not implemented:** delete user by an admin (users delete their own account: deleteAccount), create user (admin), reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their entity), RBAC admin CRUD.
+**Not implemented:** delete user by an admin (users delete their own account: deleteAccount), create user (admin), reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their card), RBAC admin CRUD.
 
 ---
 
@@ -564,7 +564,7 @@ VALUES (gen_random_uuid(), '<category_id>', 'JavaScript', 0, now(), now());
 |-------|-----------|------------------|
 | `topics` | DELETE | row by `id` |
 | `entities` | CASCADE DELETE | all rows where `topic_id` matches |
-| `entity_blocks` | CASCADE DELETE | blocks of deleted entities |
+| `entity_blocks` | CASCADE DELETE | blocks of deleted cards |
 | `list_block_rows` | CASCADE DELETE | rows of deleted blocks |
 
 ```sql
@@ -583,19 +583,19 @@ DELETE FROM topics WHERE id = '<topic_id>';
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
 | `entities` | UPDATE (all rows where `topic_id` matches) | `visibility`, `updated_at`; `edited_at` untouched |
-| `topics` | — | not written (topic visibility is derived from its entities) |
+| `topics` | — | not written (topic visibility is derived from its cards) |
 
 ```sql
 UPDATE entities SET visibility = $1, updated_at = now() WHERE topic_id = $2;
 ```
 
-**Note:** an empty topic has no entities to update; the frontend disables its switch when `entityCount = 0`.
+**Note:** an empty topic has no cards to update; the frontend disables its switch when `entityCount = 0`.
 
 ---
 
-### 3.4 Entities (information entities)
+### 3.4 Cards
 
-#### Create entity
+#### Create card
 
 - **Service:** `createEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `POST /api/v1/categories/:categoryId/topics/:topicId/entities`
@@ -618,7 +618,7 @@ UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = 
 
 ---
 
-#### Update entity
+#### Update card
 
 - **Service:** `updateEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId`
@@ -631,7 +631,7 @@ UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = 
 
 ---
 
-#### Delete entity
+#### Delete card
 
 - **Service:** `deleteEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `DELETE /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId`
@@ -640,15 +640,15 @@ UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = 
 | Table | Operation | Columns / effect |
 |-------|-----------|------------------|
 | `entities` | DELETE | row by `id` |
-| `entity_blocks` | CASCADE DELETE | all blocks for entity |
+| `entity_blocks` | CASCADE DELETE | all blocks for card |
 | `list_block_rows` | CASCADE DELETE | all rows for those blocks |
 | `media_assets` | DELETE | app code, only when no block references it; stored file removed by the storage driver |
 
-**Note:** Image assets are deleted with their entity. `deleteEntity()` collects the entity's `media_asset_id` values before the delete, then calls `deleteMediaAssetsIfUnreferenced()`: for each asset that no block still references, it removes the stored file through the storage driver and deletes the `media_assets` row. The `entity_blocks.media_asset_id` foreign key (`ON DELETE SET NULL`) only clears references; it does not delete assets.
+**Note:** Image assets are deleted with their card. `deleteEntity()` collects the card's `media_asset_id` values before the delete, then calls `deleteMediaAssetsIfUnreferenced()`: for each asset that no block still references, it removes the stored file through the storage driver and deletes the `media_assets` row. The `entity_blocks.media_asset_id` foreign key (`ON DELETE SET NULL`) only clears references; it does not delete assets.
 
 ---
 
-#### Revise entity (Player)
+#### Revise card (Player)
 
 - **Service:** `reviseEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/revise`
@@ -672,7 +672,7 @@ DO UPDATE SET revised_count = user_daily_activity.revised_count + 1, updated_at 
 
 ---
 
-#### Skip entity (Player)
+#### Skip card (Player)
 
 - **Service:** `skipEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/skip`
@@ -686,7 +686,7 @@ DO UPDATE SET revised_count = user_daily_activity.revised_count + 1, updated_at 
 
 ---
 
-#### Set entity marker (Constructor / Player)
+#### Set card marker (Constructor / Player)
 
 - **Service:** `setEntityMarker()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/marker` — body `{ "marker": 1 | 2 | null }`
@@ -700,7 +700,7 @@ DO UPDATE SET revised_count = user_daily_activity.revised_count + 1, updated_at 
 UPDATE entities SET marker = $1, updated_at = now() WHERE id = $2;
 ```
 
-Read side: category and topic responses carry `markers`, the distinct non-null `entities.marker` values below them in ascending order (`[]` when none; excluded entities count).
+Read side: category and topic responses carry `markers`, the distinct non-null `entities.marker` values below them in ascending order (`[]` when none; excluded cards count).
 
 ```sql
 SELECT topic_id, marker FROM entities WHERE topic_id = ANY($1) AND marker IS NOT NULL
@@ -709,7 +709,7 @@ GROUP BY topic_id, marker ORDER BY marker;
 
 ---
 
-#### Set entity visibility (Entities list)
+#### Set card visibility (Cards list)
 
 - **Service:** `setEntityVisibility()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/visibility` — body `{ "visibility": "included" | "excluded" }`
@@ -730,11 +730,11 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE id = $2;
 - **Service:** `getPlayerBatch()` — [player.service.ts](../src/modules/player/player.service.ts)
 - **Route:** `POST /api/v1/player/batch`
 - **Transaction:** no
-- **Behavior:** ownership check on scope; eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full entities with blocks + `categoryId`. See [PLAYER.md](../../frontend/docs/PLAYER.md).
+- **Behavior:** ownership check on scope; eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. See [PLAYER.md](../../frontend/docs/PLAYER.md).
 
 | Table | Operation | Notes |
 |-------|-----------|-------|
-| `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full entity load |
+| `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load |
 
 ---
 
@@ -837,7 +837,7 @@ Used by `createEntity` and `updateEntity` when blocks are saved. Not a public AP
 
 | Step | Table | Operation | Columns set |
 |------|-------|-----------|-------------|
-| 1 | `list_block_rows` | DELETE | rows linked to entity's blocks |
+| 1 | `list_block_rows` | DELETE | rows linked to card's blocks |
 | 2 | `entity_blocks` | DELETE | all rows where `entity_id` matches |
 | 3 | `entity_blocks` | INSERT | `entity_id`, `block_type`, `position`, `content_json` (text/code/list/link), `media_asset_id` (image) |
 | 4 | `list_block_rows` | INSERT | `block_id`, `position`, `left_value`, `right_value` (list blocks only) |
@@ -886,7 +886,7 @@ INSERT INTO media_assets (id, user_id, storage_key, mime_type, byte_size, origin
 VALUES (gen_random_uuid(), '<user_id>', '<uuid>.png', 'image/png', 12345, 'photo.png', now());
 ```
 
-**Delete:** only on entity deletion, via `deleteMediaAssetsIfUnreferenced()`: when no block still references an asset, it deletes the stored file through the storage driver, then the row. A failed storage delete is ignored, so a file can remain with no row. Block replacement does not delete assets, so orphan `media_assets` rows can remain there.
+**Delete:** only on card deletion, via `deleteMediaAssetsIfUnreferenced()`: when no block still references an asset, it deletes the stored file through the storage driver, then the row. A failed storage delete is ignored, so a file can remain with no row. Block replacement does not delete assets, so orphan `media_assets` rows can remain there.
 
 ---
 
@@ -947,7 +947,7 @@ flowchart TD
 | `entities` | `entity_blocks` → `list_block_rows` | CASCADE chain |
 | `entities` (app code, after the delete) | `media_assets` + stored file, only when no block references them | app-level, not FK |
 | `entity_blocks` | `list_block_rows` | CASCADE |
-| `entities` / `topics` / `categories` | `user_daily_activity` is **not** affected — history is per user, not per entity | — |
+| `entities` / `topics` / `categories` | `user_daily_activity` is **not** affected — history is per user, not per card | — |
 | `entities` / `topics` / `categories` | `users.first_entity_created_at` is **not** affected: the onboarding flag is sticky | — |
 | `media_assets` | `entity_blocks.media_asset_id` | SET NULL (block kept, reference cleared) |
 
@@ -1112,7 +1112,7 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 | `id` | ⚙ 👁 | |
 | `entity_id` | ✅ 👁 | replaceBlocks |
 | `block_type` | ✅ 👁 | replaceBlocks (`text`, `code`, `image`, `list`, `link`) |
-| `position` | ✅ 👁 | replaceBlocks (0–19 per entity) |
+| `position` | ✅ 👁 | replaceBlocks (0–19 per card) |
 | `content_json` | ✅ 👁 | text/code/list/link blocks in replaceBlocks |
 | `media_asset_id` | ✅ 👁 | image blocks in replaceBlocks |
 | `created_at` | ⚙ 👁 | |
@@ -1150,8 +1150,8 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 |-----------|-------------------------|
 | Delete user | `users` + CASCADE to `user_roles`, `categories`, `media_assets`, `password_reset_tokens`, `email_verification_tokens`, `email_change_tokens`, `user_daily_activity` |
 | Create user (admin) | `users`, `user_roles` |
-| Reorder categories/topics/entities | `categories.position`, `topics.position`, `entities.position` |
-| Delete media asset | `media_assets` (+ stored file); no endpoint, assets are deleted only with their entity today |
+| Reorder categories/topics/cards | `categories.position`, `topics.position`, `entities.position` |
+| Delete media asset | `media_assets` (+ stored file); no endpoint, assets are deleted only with their card today |
 | RBAC management | `roles`, `permissions`, `role_permissions` |
 
 ---

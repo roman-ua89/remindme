@@ -93,7 +93,8 @@ flowchart TB
 | `features/auth/components/ResetPasswordPage.tsx` | New password form for the reset link |
 | `features/auth/components/CheckEmailView.tsx` | Check-email view after registration: **Resend link** form, email prefilled from history state |
 | `features/auth/components/VerifyEmailPage.tsx` | Sends the token once; on success the hook opens the sign-in view on Home, on failure it shows the error with **Get a new link** |
-| `features/auth/schemas.ts` | Form schemas (Zod): `loginFormSchema`, `registerFormSchema`, `forgotPasswordFormSchema`, `resetPasswordFormSchema`, `resendVerificationFormSchema` |
+| `features/auth/schemas.ts` | Form schemas (Zod): `loginFormSchema`, `registerFormSchema`, `forgotPasswordFormSchema`, `resetPasswordFormSchema`, `resendVerificationFormSchema`, and `newPasswordFormSchema` (the contract's password rule plus the common-password check; create account, reset and change password use it) |
+| `features/auth/utils/common-password.ts` | `isCommonPassword`: loads the common-password list with a dynamic `import()` on first use, then compares the password lowercased |
 | `features/auth/queries/use-login.ts` | Mutation: call API, drop the previous account's caches, cache user, open `redirect` or Home |
 | `features/auth/queries/use-register.ts` | Mutation: create account (no session), open the check-email view with the address in history state. A `409` toast offers **Send a new link** |
 | `features/auth/queries/use-forgot-password.ts` | Mutation: ask for a reset link |
@@ -162,6 +163,7 @@ flowchart TB
 | `lib/jwt.ts` | `signToken`, `verifyToken`, `AUTH_COOKIE_NAME` |
 | `config/session.ts` | `SESSION_MAX_AGE_MS` (7 days) |
 | `packages/contracts/src/auth.ts` | Shared `loginSchema`, `User` type |
+| `lib/common-passwords.ts` | `isCommonPassword`: the passwords-common list of `@zxcvbn-ts/language-common`; register, reset and change password refuse a listed password with `422` |
 
 ---
 
@@ -232,7 +234,7 @@ sequenceDiagram
 
 5. **Rate limits** — `loginIpLimiter` and `loginAccountLimiter` (`modules/auth/auth.rate-limits.ts`) run first. They count failed attempts only: 20 per IP and 5 per IP + email in 15 minutes. Past that the API answers **429** and the toast shows "Too many attempts. Please try again later." (see `docs/auth-guide.md`).
 
-6. **Validation** — `validate({ body: loginSchema })` parses the body using the shared contract from `@remindme/contracts/auth`. Failures return `422` with field errors.
+6. **Validation** — `validate({ body: loginSchema })` parses the body using the shared contract from `@remindme/contracts/auth`. Failures return `422` with field errors. The password must be 6–20 characters, so a password set under the old 8–64 rule that is longer than 20 characters is refused here; its owner signs in again after **Forgot password** sets a new one. The common-password list is not checked: sign-in only matches the stored hash.
 
 7. **Credential check** — `authService.login()`:
    - Looks up user by normalized (lowercase) email
@@ -280,16 +282,16 @@ flowchart LR
 
 | Flow | Frontend | API | Result |
 |------|----------|-----|--------|
-| **Create account** | `RegisterForm` → `useRegister` | `POST /register` `{ email, password, displayName? }` → `201` `{ message }` | No cookie: the user stays a guest. The verification email is sent after the response and the dialog switches to **Check your email** (`?auth=check-email`). Signing in before opening the link answers "Invalid email or password". A taken email answers `409`; its toast has a **Send a new link** action that opens the check-email view with that email |
+| **Create account** | `RegisterForm` → `useRegister` | `POST /register` `{ email, password, displayName? }` → `201` `{ message }` | No cookie: the user stays a guest. The verification email is sent after the response and the dialog switches to **Check your email** (`?auth=check-email`). Signing in before opening the link answers "Invalid email or password". A taken email answers `409`; its toast has a **Send a new link** action that opens the check-email view with that email. A password on the common-password list answers `422` on `password`, before the account lookup; the form shows the same message under the field before submit |
 | **Forgot password** | `ForgotPasswordForm` → `useForgotPassword` | `POST /forgot-password` `{ email }` | The server's message appears in the dialog. It comes back before the email is looked up; a reset link is emailed afterwards when the account exists |
-| **Reset password** | `ResetPasswordPage` → `useResetPassword` | `POST /reset-password` `{ token, password }` | Claims the link, bumps the user's token version, so every session ends, and marks the unused reset tokens as used. `clearSessionQueries` makes the tab a guest, the message is toasted, and the sign-in view opens (`/?auth=login`). An invalid or used token, a deactivated account, or a link another request claimed first returns `400` and an error toast |
+| **Reset password** | `ResetPasswordPage` → `useResetPassword` | `POST /reset-password` `{ token, password }` | Claims the link, bumps the user's token version, so every session ends, and marks the unused reset tokens as used. `clearSessionQueries` makes the tab a guest, the message is toasted, and the sign-in view opens (`/?auth=login`). An invalid or used token, a deactivated account, or a link another request claimed first returns `400` and an error toast. A password on the common-password list answers `422` on `password` before the link is looked up, so the link stays unused |
 | **Verify email** | `VerifyEmailPage` → `useVerifyEmail` | `POST /verify-email` `{ token }` → `200` `{ message }`, no cookie | Sent once when the page opens. Sets `emailVerifiedAt` and spends every unused link of the user; it starts no session, so an account already signed in on the browser stays as it is. The hook toasts "Email verified. Sign in to continue." and opens the sign-in view (`/?auth=login`). A link of an account that is already verified (opened twice, or opened by a mail scanner first) answers `200` "Email already verified. Sign in to continue." and goes the same way. An unknown link, or an expired one of an unverified account, returns `400`; the page shows the message in red with **Get a new link** and **Sign in** |
 | **Resend verification** | `CheckEmailView` → `useResendVerification` | `POST /resend-verification` `{ email }` (guest) | Same answer for every email; the server's message is toasted. Only an unverified account gets a new link. The view opens after registering, from **Send a new link** under the sign-in form, from the `409` toast on **Create account**, and from **Get a new link** on a failed verify page |
 | **Update profile** | `ProfileCard` → `useUpdateProfile` (on `/account`) | `PATCH /me` `{ displayName }` → `200` `User` | Saves the display name; an empty one is saved as no name. The returned user replaces the cached current user, so the header and the page update at once, and the toast says "Profile saved". **Save profile** is enabled only while the name differs from the saved one and is valid |
 | **Request email change** | `ChangeEmailCard` → `useRequestEmailChange` (**Change** on `/account`) | `POST /me/email-change` `{ newEmail, currentPassword }` → `200` `{ message }` | The password is checked first: a wrong one answers `422`, shown under **Current password** with no toast. The current address answers `409` `auth.email_unchanged`, a registered one `409` `auth.email_already_registered`. Otherwise a link goes to the new address and the current user is invalidated, so the pending banner appears. The email does not change yet. `429` after 5 requests or resends per hour per account |
 | **Resend or cancel a pending change** | `PendingEmailChangeBanner` → `useResendEmailChange`, `useCancelEmailChange` | `POST /me/email-change/resend` → `200` `{ message }`; `DELETE /me/email-change` → `200` `{ message }` | **Resend** mails a new link to the pending address and stops the old one; `404` when nothing is pending. **Cancel** stops the link. Its success invalidates the current user, so the banner goes away |
 | **Confirm email change** | `ConfirmEmailChangePage` → `useConfirmEmailChange`, at `/auth/confirm-email-change?token=` | `POST /confirm-email-change` `{ token }` → `200` `{ message }` | Called once per mount (a ref guards the effect). The hook toasts "Email address changed", refetches `/me`, and replaces the page with `/account` when the browser still has a session (the route re-issues the cookie for the same user), otherwise with `/?auth=login`. A browser signed in as another user keeps that session and also goes to `/account`. An invalid, expired or used link returns `400`, and an address taken in the meantime `409`; the page shows the message in red with **Go to account settings** and no toast |
-| **Change password** | `PasswordSecurityCard` → `useChangePassword` (on `/account`) | `POST /me/password` `{ currentPassword, newPassword }` → `200` `{ message }` | The current password is checked first: a wrong one answers `422`, shown under **Current password** with no toast. A new password equal to the current one answers `422`, shown under **New password**. Otherwise the password changes and every other session ends (`token_version` + 1); unused reset links are spent. This browser gets a new cookie and stays signed in. The toast says "Password changed. Other devices were signed out." A notice goes to the account address. `429` after 5 failed attempts per 15 minutes per account |
+| **Change password** | `PasswordSecurityCard` → `useChangePassword` (on `/account`) | `POST /me/password` `{ currentPassword, newPassword }` → `200` `{ message }` | The current password is checked first: a wrong one answers `422`, shown under **Current password** with no toast. A new password equal to the current one, or one on the common-password list, answers `422`, shown under **New password**. Otherwise the password changes and every other session ends (`token_version` + 1); unused reset links are spent. This browser gets a new cookie and stays signed in. The toast says "Password changed. Other devices were signed out." A notice goes to the account address. `429` after 5 failed attempts per 15 minutes per account |
 
 The reset and verify pages open whether or not the user is signed in (§5).
 
@@ -350,7 +352,7 @@ Frontend and backend share types and validation via `@remindme/contracts`:
 // packages/contracts/src/auth.ts
 export const loginSchema = z.object({
   email: emailSchema,
-  password: z.string().min(1, 'Password is required').max(64, 'Password must be 64 characters or less'),
+  password: currentPasswordSchema, // 6–20 characters, the same messages as newPasswordSchema
 })
 
 export const userSchema = z.object({
@@ -365,12 +367,12 @@ export const userSchema = z.object({
 })
 ```
 
-Register and reset take their password from `newPasswordSchema`: 6–20 characters (`PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`) and at most 72 bytes in UTF-8, since bcrypt ignores anything after byte 72. Login keeps 1–64 so passwords set under the old 8–64 rule still sign in.
+Register, reset and change password take their new password from `newPasswordSchema`: 6–20 characters (`PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH`) and at most 72 bytes in UTF-8, since bcrypt ignores anything after byte 72. Sign-in and every current-password field (change email, delete account, change password) use the same 6–20 length rule without the byte check (`currentPasswordSchema`). The contracts import only `zod`, so the common-password list is not there: the API (`lib/common-passwords.ts`) and the forms (`features/auth/utils/common-password.ts`) check it, and sign-in does not.
 
 The same file also exports `registerSchema`, `forgotPasswordSchema`, `resetPasswordSchema` (`token`, `password`), `verifyEmailSchema` (`token`), `resendVerificationSchema` (`email`), `updateProfileSchema` (`displayName`), `requestEmailChangeSchema` (`newEmail`, `currentPassword`), `changePasswordSchema` (`currentPassword`, `newPassword`), `confirmEmailChangeSchema` (`token`) and `authMessageSchema` (`{ message }`), which the password, verification and email-change endpoints answer with.
 
 - **Backend** uses these schemas in the validate middleware.
-- **Frontend** form schemas in `features/auth/schemas.ts` re-export the login and forgot-password schemas, and extend the register and reset ones with `confirmPassword` (the password rule itself is the contract's, not redefined in the form). That field is removed before the request, so the API payloads keep the contract shape.
+- **Frontend** form schemas in `features/auth/schemas.ts` re-export the login and forgot-password schemas, and extend the register and reset ones with `confirmPassword`. Their password field is `newPasswordFormSchema`, which Account → Change password uses for its new password too: the contract's rule plus an async common-password check. The check loads the list only once a password passes the length and byte rules, through a dynamic `import()` in `features/auth/utils/common-password.ts`; if the list cannot load, the form lets the password through and the API still refuses a common one. Schemas with this check are async, so parse them with `parseAsync` or `safeParseAsync` (zod throws on a sync parse), as the schema tests do. `confirmPassword` is removed before the request, so the API payloads keep the contract shape.
 
 ---
 
@@ -397,7 +399,8 @@ flowchart LR
 
 | Scenario | Status | User-visible result |
 |----------|--------|---------------------|
-| Invalid email format / empty password | — (client) | Red text under field |
+| Invalid email format / password outside 6–20 characters | — (client) | Red text under field |
+| Common password on create account, reset or change password | — (client), then `422` | Red text under the password field: "This password is too common. Choose a different one." |
 | Wrong credentials | 401 | Toast: "Invalid email or password" |
 | Validation error (malformed body) | 422 | Toast with validation message |
 | Expired / tampered session on `/auth/me` | 401 | Silent redirect to `/?auth=login` (route guard) |
@@ -416,20 +419,20 @@ All paths are under `/api/v1/auth`. Request and response bodies are JSON. `Set-C
 
 | Method | Path | Auth | Request | Response |
 |--------|------|------|---------|----------|
-| `POST` | `/register` | None | `{ email, password, displayName? }` | `201` `{ message }`, no cookie. Sends the verification email after the response. `409` for a taken email |
-| `POST` | `/login` | None | `{ email, password }` | `200` + `Set-Cookie: remindme_token` + `User`. `401` for an unverified email, same as a wrong password |
+| `POST` | `/register` | None | `{ email, password, displayName? }` | `201` `{ message }`, no cookie. Sends the verification email after the response. `409` for a taken email. `422` for a password on the common-password list (field `password`) |
+| `POST` | `/login` | None | `{ email, password }` | `200` + `Set-Cookie: remindme_token` + `User`. `401` for an unverified email, same as a wrong password. `422` for a password outside 6–20 characters (field `password`) |
 | `GET` | `/me` | Cookie | — | `200` `User` (with `createdAt` and `pendingEmail`), or `401` for a guest |
 | `POST` | `/logout` | None | — | `200` `{ message }` + clears the cookie |
 | `POST` | `/logout-all` | Cookie | — | `200` `{ message }` + clears the cookie. Ends every session on every device (`token_version` + 1) |
 | `POST` | `/forgot-password` | None | `{ email }` | `200` `{ message }`. Emails a reset link when an active account exists |
-| `POST` | `/reset-password` | None | `{ token, password }` | `200` `{ message }`. Ends every session and verifies the email. `400` for an invalid, used or expired token, or a deactivated account |
+| `POST` | `/reset-password` | None | `{ token, password }` | `200` `{ message }`. Ends every session and verifies the email. `400` for an invalid, used or expired token, or a deactivated account. `422` for a password on the common-password list (field `password`) |
 | `POST` | `/verify-email` | None | `{ token }` | `200` `{ message }`, no cookie: "Email verified", or "Email already verified" for an account that is. `400` for an unknown token, or an expired one of an unverified account |
 | `POST` | `/resend-verification` | None | `{ email }` | `200` `{ message }`, the same for every email |
 | `PATCH` | `/me` | Cookie | `{ displayName }`: trimmed, max 100 characters; an empty value clears it | `200` `User`. `422` for a name over 100 characters |
 | `POST` | `/me/email-change` | Cookie | `{ newEmail, currentPassword }` | `200` `{ message }`, and a link to the new address. `422` for a wrong password (field `currentPassword`). `409` for the current address or one already registered. `429` (5 per hour per account, shared with the resend) |
 | `POST` | `/me/email-change/resend` | Cookie | — | `200` `{ message }`. Sends a new link to the pending address and stops the old one. `404` when nothing is pending. `429` |
 | `DELETE` | `/me/email-change` | Cookie | — | `200` `{ message }`. Stops the pending link; also `200` when nothing is pending |
-| `POST` | `/me/password` | Cookie | `{ currentPassword, newPassword }` | `200` `{ message }`. Ends every other session; this browser gets a new cookie and stays signed in. `401` when a parallel change (password, reset, email, logout-everywhere) already ended this session; nothing is written. `422` for a wrong current password (field `currentPassword`), or a new password equal to it (field `newPassword`). `429` after 5 failed attempts per 15 minutes per account |
+| `POST` | `/me/password` | Cookie | `{ currentPassword, newPassword }` | `200` `{ message }`. Ends every other session; this browser gets a new cookie and stays signed in. `401` when a parallel change (password, reset, email, logout-everywhere) already ended this session; nothing is written. `422` for a wrong current password (field `currentPassword`), or a new password equal to it, or one on the common-password list (field `newPassword`). `429` after 5 failed attempts per 15 minutes per account |
 | `POST` | `/confirm-email-change` | Optional cookie | `{ token }` | `200` `{ message }`. Switches the email, marks it verified and ends every other session. A browser signed in as that user gets a new cookie. Also notifies the old address. `400` for an unknown, used or expired link. `409` when the address was taken meanwhile |
 
 `/register`, `/login`, `/forgot-password`, `/resend-verification` and the email-change requests (`/me/email-change` and its resend, which share one budget per account) and the password change are rate-limited and answer `429` with a `Retry-After` header when a limit is hit. The limits are listed in `docs/auth-guide.md`.

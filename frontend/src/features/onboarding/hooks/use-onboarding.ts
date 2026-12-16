@@ -9,10 +9,10 @@ import { useLibraryStats } from '@/features/stats/queries/use-library-stats';
 import type { LibraryStatsResponse } from '@/features/stats/types';
 import { queryKeys } from '@/lib/query-keys';
 
-/** While onboarding is not finished, stats refresh often, so an entity or a Player visit elsewhere shows up soon. */
+/** While onboarding is not finished, stats refresh often, so a card or a Player visit elsewhere shows up soon. */
 const ONBOARDING_STALE_TIME_MS = 30 * 1000;
 
-/** Onboarding is finished once the user has created an entity and has opened the Player. */
+/** Onboarding is finished once the user has created a card and has opened the Player. */
 function isOnboardingPending(stats: LibraryStatsResponse | undefined): boolean {
     return !stats || !stats.firstEntityCreated || !stats.playerOpened;
 }

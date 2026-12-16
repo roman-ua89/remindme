@@ -37,7 +37,7 @@ Response:
 | `newThisWeek` | active users (`is_active = true`) with `created_at` within the last 7 days |
 | `notVerified` | active users (`is_active = true`) with `email_verified_at IS NULL` |
 | `entitiesTotal` | `COUNT(*)` in `entities` |
-| `entitiesNewThisWeek` | entities with `created_at` within the last 7 days |
+| `entitiesNewThisWeek` | cards with `created_at` within the last 7 days |
 | `dailyActiveUsers` | 30 rows `{ date, users }`, today and the 29 days before, oldest first, zero-filled |
 | `playerTime` | 30 rows `{ date, seconds }` (`SUM(player_seconds)`), zero-filled, plus `totalSeconds` (30 days) and `averageSecondsPerActiveUser` = `SUM(player_seconds) / COUNT(DISTINCT user_id)` over the last 7 days |
 
@@ -46,8 +46,8 @@ Response:
 - Route `/account/admin` (Administration › Overview), redirects users without `users:manage` to `/account`. Breadcrumb: Home › Account settings › Administration. It is its own route with the same nav, so personal and admin sections do not load together; later admin sections can become `/account/admin/<section>`.
 - Settings nav: an **Administration** group (admins only) with Overview active and Users, Feedback, Audit log, Maintenance as "Later".
 - `features/admin/`: `api.ts`, `queries/use-admin-overview.ts` (`staleTime` 5 min, key `queryKeys.admin.overview`), `components/AdminOverviewCard.tsx` and chart components.
-- Card header: title, subtitle "Today, 7 Dec 2026 · updated 10:42", and a **Refresh** icon button in the top-right corner that calls `refetch()`; it spins and is disabled while fetching.
-- Tiles, one row of 4 from 1024px (2 × 2 below): Registered users (+N this week) · Active in last 7 days (N% of users) · Not verified yet (Resend from Users) · Entities total (+N this week).
+- Panel header: title, subtitle "Today, 7 Dec 2026 · updated 10:42", and a **Refresh** icon button in the top-right corner that calls `refetch()`; it spins and is disabled while fetching.
+- Tiles, one row of 4 from 1024px (2 × 2 below): Registered users (+N this week) · Active in last 7 days (N% of users) · Not verified yet (Resend from Users) · Cards total (+N this week).
 - Charts side by side in one row from 1024px (stacked below).
 - **Daily active users**: shadcn `BarChart` (recharts), last 30 days.
 - **Time in Player · all users**: shadcn `AreaChart` with `type='monotone'` (rounded line); above it "N min · average per active user, last 7 days"; footer "6 Nov · Total, last 30 days: 312 h · Today".

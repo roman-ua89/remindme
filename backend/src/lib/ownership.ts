@@ -60,7 +60,7 @@ export async function getEntityForUser(categoryId: string, topicId: string, enti
     });
 
     if (!entity) {
-        throw notFound('Entity not found');
+        throw notFound('Card not found');
     }
 
     return entity;
@@ -79,7 +79,7 @@ export async function getEntityByIdForUser(entityId: string, user: AuthUser) {
     });
 
     if (!entity) {
-        throw notFound('Entity not found');
+        throw notFound('Card not found');
     }
 
     if (entity.topic.category.userId !== user.id && !hasPermission(user, 'content:manage_any')) {
