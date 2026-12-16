@@ -26,7 +26,7 @@ describe('getOnboardingTip', () => {
         expect(getOnboardingTip(undefined, flags)).toBeNull();
     });
 
-    it('shows tip 1 before the user has ever created an entity', () => {
+    it('shows tip 1 before the user has ever created a card', () => {
         expect(getOnboardingTip(stats(NEW_USER), NONE)).toBe(1);
     });
 
@@ -35,7 +35,7 @@ describe('getOnboardingTip', () => {
         expect(getOnboardingTip(stats(NEW_USER), BOTH_DISMISSED)).toBeNull();
     });
 
-    it('hides tip 1 when the first entity was created and the library is empty again', () => {
+    it('hides tip 1 when the first card was created and the library is empty again', () => {
         const emptiedLibrary: StatsInput = { entitiesCount: 0, firstEntityCreated: true, playerOpened: false };
 
         expect(getOnboardingTip(stats(emptiedLibrary), NONE)).toBeNull();
@@ -49,7 +49,7 @@ describe('getOnboardingTip', () => {
         expect(getOnboardingTip(stats(emptiedLibrary), TIP2_DISMISSED)).toBeNull();
     });
 
-    it('shows tip 2 when the library has an entity and the Player was never opened', () => {
+    it('shows tip 2 when the library has a card and the Player was never opened', () => {
         const withEntity: StatsInput = { entitiesCount: 1, firstEntityCreated: true, playerOpened: false };
 
         expect(getOnboardingTip(stats(withEntity), NONE)).toBe(2);
@@ -63,7 +63,7 @@ describe('getOnboardingTip', () => {
         expect(getOnboardingTip(stats(withEntity), BOTH_DISMISSED)).toBeNull();
     });
 
-    it('shows no tip when the library has an entity and the Player was opened', () => {
+    it('shows no tip when the library has a card and the Player was opened', () => {
         const opened: StatsInput = { entitiesCount: 3, firstEntityCreated: true, playerOpened: true };
 
         expect(getOnboardingTip(stats(opened), NONE)).toBeNull();

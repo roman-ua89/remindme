@@ -9,7 +9,7 @@ export function ImageBlockPreview({ previewUrl }: ImageBlockPreviewProps) {
 
     return (
         <div className='overflow-hidden rounded-md border border-input bg-muted/30'>
-            <img src={previewUrl} alt='Entity image' className='max-h-64 w-full object-contain' />
+            <img src={previewUrl} alt='Card image' className='max-h-64 w-full object-contain' />
         </div>
     );
 }

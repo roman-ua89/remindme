@@ -2,7 +2,7 @@ import type { Prisma } from '@prisma/client';
 
 import { prisma } from './prisma.js';
 
-/** Excluded entity count per topic; topics without excluded entities are absent. */
+/** Excluded card count per topic; topics without excluded cards are absent. */
 export async function findTopicExcludedCounts(
     where: Prisma.EntityWhereInput,
 ): Promise<{ topicId: string; excludedCount: number }[]> {

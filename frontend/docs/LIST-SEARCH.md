@@ -1,6 +1,6 @@
 # List Search
 
-Reusable search pattern for paginated list pages. **Entities** is the reference implementation; **Categories** (`CategoriesPage`) and **Topics** (`TopicsPage`) can adopt the same building blocks with minimal page-specific wiring.
+Reusable search pattern for paginated list pages. **Cards** is the reference implementation; **Categories** (`CategoriesPage`) and **Topics** (`TopicsPage`) can adopt the same building blocks with minimal page-specific wiring.
 
 Search state lives in **local component state** (not in the URL). Pagination stays in the URL via `page` (see [list-page-search.ts](../src/lib/list-page-search.ts)).
 
@@ -20,7 +20,7 @@ Search state lives in **local component state** (not in the URL). Pagination sta
 
 | Resource | Page | DB / contract field | Backend filter |
 |----------|------|---------------------|----------------|
-| Entities | `EntitiesPage` | `title` | `textContainsFilter('title', query.search)` |
+| Cards | `EntitiesPage` | `title` | `textContainsFilter('title', query.search)` |
 | Categories | `CategoriesPage` | `name` | `textContainsFilter('name', query.search)` |
 | Topics | `TopicsPage` | `name` | `textContainsFilter('name', query.search)` |
 
@@ -238,11 +238,11 @@ Use this when implementing or verifying search on any list page:
 
 ---
 
-## Files modified for Entities (reference)
+## Files modified for Cards (reference)
 
 | Layer | New | Modified |
 |-------|-----|----------|
 | Contracts | — | `packages/contracts/src/common/pagination.ts` |
 | Backend | `backend/src/lib/search.ts` | `entities.service.ts`, `entities.routes.ts` |
 | Frontend shared | `use-list-search.ts`, `ListSearchInput.tsx` | `query-keys.ts` |
-| Frontend entities | — | `api.ts`, `use-entities.ts`, `EntitiesPage.tsx` |
+| Frontend cards | — | `api.ts`, `use-entities.ts`, `EntitiesPage.tsx` |

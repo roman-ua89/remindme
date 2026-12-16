@@ -180,6 +180,19 @@ describe('register', () => {
         });
         expect(mocks.backgroundTasks).toHaveLength(0);
     });
+
+    it('rejects a common password with a 422 field error on password, before any lookup, hash or write', async () => {
+        const hash = vi.spyOn(bcrypt, 'hash');
+
+        await expect(register({ email: 'new@example.com', password: 'Password' })).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'password', message: 'This password is too common. Choose a different one.' }],
+        });
+        expect(mocks.findUser).not.toHaveBeenCalled();
+        expect(hash).not.toHaveBeenCalled();
+        expect(mocks.createUser).not.toHaveBeenCalled();
+        expect(mocks.backgroundTasks).toHaveLength(0);
+    });
 });
 
 describe('login', () => {
@@ -404,6 +417,19 @@ describe('resetPassword', () => {
         expect(mocks.updateManyResetTokens).toHaveBeenCalledOnce();
         expect(mocks.updateUser).not.toHaveBeenCalled();
         expect(mocks.updateManyUsers).not.toHaveBeenCalled();
+    });
+
+    it('rejects a common password with a 422 field error before the link is looked up, so the link stays unused', async () => {
+        const hash = vi.spyOn(bcrypt, 'hash');
+
+        await expect(resetPassword({ token: 'b'.repeat(64), password: 'password' })).rejects.toMatchObject({
+            statusCode: 422,
+            errors: [{ field: 'password', message: 'This password is too common. Choose a different one.' }],
+        });
+        expect(mocks.findResetToken).not.toHaveBeenCalled();
+        expect(hash).not.toHaveBeenCalled();
+        expect(mocks.updateManyResetTokens).not.toHaveBeenCalled();
+        expect(mocks.updateUser).not.toHaveBeenCalled();
     });
 });
 

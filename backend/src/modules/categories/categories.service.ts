@@ -36,7 +36,7 @@ function toCategoryDto(category: { id: string; name: string }, topicCount: numbe
 }
 
 /**
- * entityCount counts all entities; completion is the share of included entities already past the
+ * entityCount counts all cards; completion is the share of included cards already past the
  * category's lowest scheduleCount, i.e. progress through the current Player round.
  */
 async function getCategoryStatsByIds(categoryIds: string[]): Promise<Map<string, CategoryStats>> {

@@ -159,7 +159,7 @@ export async function updateTopic(
     );
 }
 
-/** Sets visibility on every entity of the topic; the topic's own visibility is derived from its entities. */
+/** Sets visibility on every card of the topic; the topic's own visibility is derived from its cards. */
 export async function setTopicVisibility(
     user: AuthUser,
     categoryId: string,
@@ -186,7 +186,7 @@ export async function deleteTopic(user: AuthUser, categoryId: string, topicId: s
     });
 
     if (entityCount > 0) {
-        throw conflict('Cannot delete a topic that contains entities');
+        throw conflict('Cannot delete a topic that contains cards');
     }
 
     await prisma.topic.delete({ where: { id: topicId } });

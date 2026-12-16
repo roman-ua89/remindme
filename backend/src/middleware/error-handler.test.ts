@@ -23,11 +23,11 @@ const prismaError = (code: string) =>
 
 describe('errorHandler', () => {
     it('answers an AppError with its status and body', () => {
-        const res = run(notFound('Entity not found'));
+        const res = run(notFound('Card not found'));
 
         expect(res.status).toHaveBeenCalledWith(404);
         expect(res.json).toHaveBeenCalledWith(
-            expect.objectContaining({ message: 'Entity not found', code: 'NOT_FOUND' }),
+            expect.objectContaining({ message: 'Card not found', code: 'NOT_FOUND' }),
         );
     });
 

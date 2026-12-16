@@ -1,6 +1,6 @@
 # RemindMe — Player
 
-How the **Player** works: a client-held session of shuffled batches of up to 10 full entities, always preferring the least-revised items in scope.
+How the **Player** works: a client-held session of shuffled batches of up to 10 full cards, always preferring the least-revised items in scope.
 
 Product behavior is summarized in [PRODUCT.md §3.5](PRODUCT.md). This document is the implementation-level explanation.
 
@@ -10,7 +10,7 @@ Product behavior is summarized in [PRODUCT.md §3.5](PRODUCT.md). This document 
 
 ## 1. What the Player is
 
-The Player (`/player`) is where the user revises information they already added. It shows **one entity at a time** as a read-only preview (title + constructor blocks).
+The Player (`/player`) is where the user revises information they already added. It shows **one card at a time** as a read-only preview (title + constructor blocks).
 
 **Done** and **Skip** both advance to the next card. They only differ by which counter they increment:
 
@@ -18,7 +18,7 @@ The Player (`/player`) is where the user revises information they already added.
 |--------|----------|------------|
 | **Done** | `revised_count + 1` | Next item in the current pack |
 | **Skip** | `skipped_count + 1` | Next item in the current pack |
-| **Stop** | No change for the current entity | Home (`/`) |
+| **Stop** | No change for the current card | Home (`/`) |
 
 There is **no server session table**. The frontend holds the current pack and the ids shown in the current **round**.
 
@@ -28,14 +28,14 @@ There is **no server session table**. The frontend holds the current pack and th
 
 Think of the Player as dealing cards in **packs of 10**, always preferring “least revised.”
 
-1. Open Player with a **scope** (category, topic, or single entity) from a Play button.
-2. Ask the backend for a pack: up to 10 random **full entities** that are still eligible, not already shown this round, and currently at the **lowest `schedule_count`** among what’s left (`revised_count` plus an offset set at creation — see below).
+1. Open Player with a **scope** (category, topic, or single card) from a Play button.
+2. Ask the backend for a pack: up to 10 random **full cards** that are still eligible, not already shown this round, and currently at the **lowest `schedule_count`** among what’s left (`revised_count` plus an offset set at creation — see below).
 3. Show `queue[0]` from memory. The next card is already in `queue[1]` — no extra fetch while playing.
-4. Done or Skip mutates that entity, then drops it from the queue.
+4. Done or Skip mutates that card, then drops it from the queue.
 5. When the pack is empty → modal: **Get next 3** or **Go to Home**.
-6. If a pack request returns nothing because every eligible id was already shown → **round reset** (clear shown ids and deal again). If it is still empty, the scope has zero eligible entities.
+6. If a pack request returns nothing because every eligible id was already shown → **round reset** (clear shown ids and deal again). If it is still empty, the scope has zero eligible cards.
 
-Skip does **not** raise `revised_count`, so skipped entities stay in the low pool and **re-enter** on the next round. Done entities move up a tier and appear less often until others catch up.
+Skip does **not** raise `revised_count`, so skipped cards stay in the low pool and **re-enter** on the next round. Done cards move up a tier and appear less often until others catch up.
 
 ---
 
@@ -45,9 +45,9 @@ Skip does **not** raise `revised_count`, so skipped entities stay in the low poo
 
 | Play button on | Search param | Scope |
 |----------------|--------------|--------|
-| Category row (Home) | `?categoryId=` | All `included` entities in that category |
-| Topic row (Category detail) | `?topicId=` | All `included` entities in that topic |
-| Entity row (Topic detail) | `?entityId=` | That entity only (pack of 1 if eligible) |
+| Category row (Home) | `?categoryId=` | All `included` cards in that category |
+| Topic row (Category detail) | `?topicId=` | All `included` cards in that topic |
+| Card row (Topic detail) | `?entityId=` | That card only (pack of 1 if eligible) |
 
 Tapping a row name still opens detail. **Play** only starts the Player.
 
@@ -61,8 +61,8 @@ Session state lives in `PlayerPage` (React state), not Zustand and not the datab
 
 | Field | Meaning |
 |-------|---------|
-| `queue` | Remaining full entities in this pack (head is on screen) |
-| `shownEntityIds` | Entity ids already Done or Skipped in the **current round** |
+| `queue` | Remaining full cards in this pack (head is on screen) |
+| `shownEntityIds` | Card ids already Done or Skipped in the **current round** |
 | `batchTotal` | Pack size when the pack arrived (may be fewer than 10) |
 | `completedInBatch` | How many cards in this pack were advanced (Done or Skip) |
 | `status` | `loading` · `playing` · `batchComplete` · `depleted` · `error` |
@@ -105,17 +105,17 @@ After the last Done/Skip, the bar is full and the continue modal opens. **Get ne
 }
 ```
 
-Each item is a full entity (title + blocks) plus `categoryId` so Done/Skip can call the nested revise/skip routes without another lookup.
+Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can call the nested revise/skip routes without another lookup.
 
 **Selection**
 
-1. Resolve ownership of the scope (category / topic / entity belongs to the user).
+1. Resolve ownership of the scope (category / topic / card belongs to the user).
 2. Filter eligible rows: in scope, `visibility = included`, id not in `excludeEntityIds`.
 3. Compute `minCount = MIN(schedule_count)` on that set.
 4. Take rows with `schedule_count = minCount`, shuffle, take up to `limit` ids.
-5. Load those ids with blocks (same shape as get-entity) and attach `categoryId` from the topic.
+5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-New entities are created with `schedule_count = MIN(schedule_count)` of included entities in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI.
+New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI.
 
 Done and Skip reuse existing endpoints:
 
@@ -130,8 +130,8 @@ An empty `items: []` response is not always “nothing to revise.”
 
 | Empty response when | Meaning | Action |
 |---------------------|---------|--------|
-| `shownEntityIds` is non-empty | Every eligible entity was shown this round | Clear `shownEntityIds`, refetch with `excludeEntityIds: []` → **new round** |
-| `shownEntityIds` is already empty (open or after reset) | Zero eligible entities in scope | **Depleted** UI — Home only |
+| `shownEntityIds` is non-empty | Every eligible card was shown this round | Clear `shownEntityIds`, refetch with `excludeEntityIds: []` → **new round** |
+| `shownEntityIds` is already empty (open or after reset) | Zero eligible cards in scope | **Depleted** UI — Home only |
 
 Reset runs **at most once** per continue action. A second empty response means the scope is truly empty. Database counters persist across rounds; each new pack re-queries the current min pool.
 
@@ -170,8 +170,8 @@ flowchart TD
 | Continue returns `[]` (round complete) | Clear shown ids, fetch a new round; user stays in Player |
 | Continue returns `[]` twice | Depleted UI (Home only) |
 | Empty scope on open | First fetch is `[]` with empty shown ids → depleted |
-| 20 entities, 10 + 10 then `[]` | Round reset; skipped entities are eligible again |
-| Single-entity scope | Pack of 1; continue with exclude → `[]` → reset → same entity again |
+| 20 cards, 10 + 10 then `[]` | Round reset; skipped cards are eligible again |
+| Single-card scope | Pack of 1; continue with exclude → `[]` → reset → same card again |
 | **Stop** mid-card | Home immediately; current counters unchanged |
 | Batch size from profile | Not implemented — named constant + server clamp only |
 | Category Play on empty live categories | Play enablement still uses demo counts in some list rows — follow-up |
@@ -194,7 +194,7 @@ The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) agains
 
 ## 7.2 First-visit tip
 
-The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the card is `features/onboarding/components/PlayerTip.tsx`.
+The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the panel is `features/onboarding/components/PlayerTip.tsx`.
 
 - **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData` (which also hides Tip 2 in this tab) and sends `POST /player/opened`. A failed read shows no tip. A failed `POST` is ignored: the server flag stays `false`, so the next visit shows the tip again.
 - **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.

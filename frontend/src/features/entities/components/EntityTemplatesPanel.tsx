@@ -53,7 +53,7 @@ export const EntityTemplatesPanel = ({
                         <VisibilitySwitch
                             included={visibility === 'included'}
                             onChange={(included) => onVisibilityChange(included ? 'included' : 'excluded')}
-                            ariaLabel='Entity visibility'
+                            ariaLabel='Card visibility'
                             onTooltip='Shown in the Player'
                             offTooltip='Hidden from the Player'
                         />

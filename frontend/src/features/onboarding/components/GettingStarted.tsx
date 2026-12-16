@@ -21,7 +21,7 @@ interface TipCopy {
     linkLabel?: string;
 }
 
-const STEP_LABELS = ['Create a category', 'Add a topic', 'Add an entity', 'Build a card'];
+const STEP_LABELS = ['Create a category', 'Add a topic', 'Add a card', 'Build the card'];
 
 /** The step each page is on. Steps before it are done, steps after it are upcoming. */
 const CURRENT_STEP: Record<GettingStartedPage, number> = {
@@ -91,7 +91,7 @@ const TIP1: Record<GettingStartedPage, TipCopy> = {
     entities: {
         body: (
             <>
-                Click <Bold>Add entity</Bold>. It opens the constructor, where you’ll build the card: a word, a fact, a code snippet.
+                Click <Bold>Add card</Bold>. It opens the constructor, where you’ll build the card: a word, a fact, a code snippet.
             </>
         ),
     },

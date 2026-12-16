@@ -91,7 +91,7 @@ export function EntityContentPanel({
                                 <Input
                                     id='entity-title'
                                     maxLength={constants.maxTitleSymbols}
-                                    placeholder='Entity title'
+                                    placeholder='Card title'
                                     aria-invalid={fieldState.invalid}
                                     className='flex-1'
                                     {...field}

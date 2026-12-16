@@ -11,17 +11,17 @@ How to move the app to the new "warm paper" design. Each step below is sized to 
 
 | In scope | Design boards |
 |----------|---------------|
-| Styleguide across the whole app (tokens, fonts, buttons, fields, lists, cards) | "Styleguide" |
+| Styleguide across the whole app (tokens, fonts, buttons, fields, lists, panels) | "Styleguide" |
 | Home page — guest | "Main page day (not logged in user)" |
 | Home page — logged in | "main page, logged in" |
-| Categories, Topics and Entities list pages | "Styleguide" → *Entity list* (the three pages share one row pattern) |
+| Categories, Topics and Cards list pages | "Styleguide" → *Card list* (the three pages share one row pattern) |
 | Constructor page, incl. new hover placeholders in the content area | "Constructor · colourful" |
 | Player page with all block templates | "Player · List", "Player · Text + Code + Code (hidden)", "Player · Text + Text + Link" |
 
 ### Limitations (agreed)
 
 - **Score logic is not implemented.** Drops per day, total drops and the tree stage are **placeholder values** (a random number). No API, no persistence.
-- **Sun:** always render **gradation 2** ("Sun · 3 gradations", middle card). Gradations 1 and 3 came with score logic (score task 5): logged-in users now see the gradation of their level.
+- **Sun:** always render **gradation 2** ("Sun · 3 gradations", middle tile). Gradations 1 and 3 came with score logic (score task 5): logged-in users now see the gradation of their level.
 - **No night design** ("Main page night" is out of scope).
 - **Other pages are skipped:** About, Feedback, Changelog, Email template, Auth pages, Player recall mode (proposal). The footer with their links is skipped too.
 - **Image block is skipped** on Constructor and Player: keep the current Image editor/preview and template button exactly as they are today (they only pick up new global tokens automatically).
@@ -35,8 +35,8 @@ How to move the app to the new "warm paper" design. Each step below is sized to 
 | Token | Hex | Use |
 |-------|-----|-----|
 | `background` | `#F8F4ED` | Page background ("warm paper") |
-| `card` / `surface` | `#FFFDF8` | Cards, panels, header buttons |
-| `border` | `#E9E1D4` | Card and control borders |
+| `card` / `surface` | `#FFFDF8` | Panels, tiles, header buttons |
+| `border` | `#E9E1D4` | Panel and control borders |
 | `input-border` | `#DCD2C3` | Text fields, switch off-state |
 | `foreground` | `#2E2620` | Main text |
 | `muted-foreground` | `#6E6257` | Secondary text |
@@ -59,10 +59,10 @@ How to move the app to the new "warm paper" design. Each step below is sized to 
 | Text | `#6E6257` | `#EFEAE2` | neutral grey |
 | Code | `#6C55A3` | `#ECE6F6` | code surface `#F7F4FC`, border `#E4DCF2` |
 | List | `#4C8A35` | `#E6F2DC` | Player table headers use blue (see Step 9) |
-| Link | `#3F72A6` | `#E3EEF8` | link card bg `#F4F8FC`, border `#C9DDF0` |
+| Link | `#3F72A6` | `#E3EEF8` | link panel bg `#F4F8FC`, border `#C9DDF0` |
 | Image | — | — | unchanged (out of scope) |
 
-### Entity-list icon buttons ("Styleguide" → *Entity list*)
+### Card-list icon buttons ("Styleguide" → *Card list*)
 
 | Button | Default | Row hover | Button hover |
 |--------|---------|-----------|--------------|
@@ -83,7 +83,7 @@ Markers: Needs edit `#8FB0D6`, To remove `#E39A8E`, Hidden from Player `#C9BDAE`
 
 - Headings: **Fraunces** (500), body: **Figtree** (400/500/600). Replaces Inter.
 - Eyebrow labels: 13px, 600, `letter-spacing: .12em`, uppercase, accent colour.
-- Radius: pills `999px`; cards `20–24px`; rows `16px`; fields `12px`; icon tiles `8–10px`.
+- Radius: pills `999px`; panels `20–24px`; rows `16px`; fields `12px`; icon tiles `8–10px`.
 - Layout stays on the 1024px `PageContainer`; Player content column 760px (808px incl. padding).
 
 ---
@@ -136,7 +136,7 @@ App shell:
 Board: "Main page day (not logged in user)".
 
 - Hero, centred: eyebrow "A few minutes a day", H1 "Remember what you've learned." (Fraunces 54px), subtitle (23px muted, max 640px), CTA "See how it works" (accent, `xl`).
-- "Grow your tree" section: title + one-line explanation + 3 cards using `TreeIllustration` stages 1, 4, 6 (labels Sprout · Day 1, Leaves · Days 6–10, Apples · Days 11–15).
+- "Grow your tree" section: title + one-line explanation + 3 tiles using `TreeIllustration` stages 1, 4, 6 (labels Sprout · Day 1, Leaves · Days 6–10, Apples · Days 11–15).
 - CTA target: no tour exists yet — the button opens the login dialog (decision §5.2).
 
 **Done when:** `npm run ci` is green and the page matches the board at 1280px.
@@ -145,18 +145,18 @@ Board: "Main page day (not logged in user)".
 
 Board: "main page, logged in" (fits 1280×800 without scrolling).
 
-- Tree card (grid: illustration · text · CTA): `TreeIllustration` for the placeholder stage + grey `WateringCan` with one drop; title "Your tree · {stage name}", "{n} drops", hint "Come back tomorrow to earn up to 3 more drops." (all from Step 4); inline library stats (categories · topics · entities, real data from `useLibraryStats`) separated by thin dividers; CTA "Open my categories" (accent, 56px).
-- Two chart cards side by side: Daily activity (stacked bars revised/skipped) and Time in Player (area + dashed 30-min goal line). Restyle `DailyActivityChart` / `PlayerTimeChart` (Recharts) with the chart tokens, uppercase captions, big Fraunces numbers.
+- Tree panel (grid: illustration · text · CTA): `TreeIllustration` for the placeholder stage + grey `WateringCan` with one drop; title "Your tree · {stage name}", "{n} drops", hint "Come back tomorrow to earn up to 3 more drops." (all from Step 4); inline library stats (categories · topics · cards, real data from `useLibraryStats`) separated by thin dividers; CTA "Open my categories" (accent, 56px).
+- Two chart panels side by side: Daily activity (stacked bars revised/skipped) and Time in Player (area + dashed 30-min goal line). Restyle `DailyActivityChart` / `PlayerTimeChart` (Recharts) with the chart tokens, uppercase captions, big Fraunces numbers.
 - Keep month navigation from `ActivityMonthNav` but style it as small pills.
 
 **Done when:** `npm run ci` is green; at 1280×800 the page has no vertical scroll and matches the board.
 
-### Step 7 — Categories, Topics, Entities list pages
+### Step 7 — Categories, Topics, Cards list pages
 
-Reference: "Styleguide" → *Entity list*. The three pages share one layout, so build shared pieces first.
+Reference: "Styleguide" → *Card list*. The three pages share one layout, so build shared pieces first.
 
-- `components/shared/ListRow.tsx`: card row (16px radius, `#FFFDF8`, border `#E9E1D4`), title link (16px, 600; accent on hover) + meta line (13px muted), right side: markers, "{n} revised" count, visibility switch, round icon buttons Play / Edit / Remove with the three-level colours from §2 (default → row hover → button hover). Hidden rows: dashed border, paper background, muted title.
-- Page header: breadcrumbs (muted, current item bold), page title (Fraunces), primary action (Add category/topic/entity) on the right; search field and pagination restyled.
+- `components/shared/ListRow.tsx`: row (16px radius, `#FFFDF8`, border `#E9E1D4`), title link (16px, 600; accent on hover) + meta line (13px muted), right side: markers, "{n} revised" count, visibility switch, round icon buttons Play / Edit / Remove with the three-level colours from §2 (default → row hover → button hover). Hidden rows: dashed border, paper background, muted title.
+- Page header: breadcrumbs (muted, current item bold), page title (Fraunces), primary action (Add category/topic/card) on the right; search field and pagination restyled.
 - Apply to `CategoryCard`, `TopicCard`, `EntityCard` (or replace them with `ListRow`), plus empty states and Add/Edit popovers.
 - Remove still uses `AlertDialog` (unchanged behaviour).
 
@@ -168,7 +168,7 @@ Board: "Constructor · colourful".
 
 - Header: breadcrumbs left; "Back" (outline) and "Save" (positive) right.
 - Templates panel (`EntityTemplatesPanel`): "Shown in the Player" switch (green), divider, "Add a block" title + hint, template buttons with coloured icon tiles — Text grey, Code lavender, List green, Link blue (Image unchanged); hovered template button gets a stronger border, shadow and a "+" icon. Blocks counter "3 / 20" with a thin bar (gradient `#6FA8D6 → #7DBA5E`). "Preview" button = `secondary`.
-- **Content area hover placeholders** (new): while a template is hovered (`onHoverTemplate`), show a dashed card (`1.5px dashed #D8C6B4`, bg `#FCF9F3`, 16px radius) at the insertion point with a coloured icon tile (28px) + "A {type} block will be added here" and a neutral skeleton:
+- **Content area hover placeholders** (new): while a template is hovered (`onHoverTemplate`), show a dashed panel (`1.5px dashed #D8C6B4`, bg `#FCF9F3`, 16px radius) at the insertion point with a coloured icon tile (28px) + "A {type} block will be added here" and a neutral skeleton:
   - Text — three grey lines;
   - Code — tinted code panel with short coloured bars;
   - List — 2 × 3 grid of rounded cells;
@@ -189,14 +189,14 @@ Boards: "Player · List", "Player · Text + Code + Code (hidden)", "Player · Te
   - **Text** (`TextBlockPreview`): 18px / 1.65 body; inline highlights such as formulas use a soft paper chip.
   - **Code** (`CodeBlockPreview`): lavender panel with a header bar (file label left, language right), monospace 15px, syntax colours (keyword `#6C55A3`, string `#3D7A2B`, number `#B04A34`, function `#3F72A6`, comment `#716895`; string, number and comment darkened for AA). When `blurredByDefault`: blur the code, header hint "Hidden until you reveal it", centred white pill "Show code" (lavender text) over it; click reveals.
   - **List** (`ListBlockPreview`): two-column table, header cells blue (`#3F72A6` on `#EEF5FB`), borders `#DCE8F4`.
-  - **Link** (`LinkBlockPreview`): blue card — icon tile, title, URL (`#2F5F8F`, darkened for AA), arrow icon.
+  - **Link** (`LinkBlockPreview`): blue panel — icon tile, title, URL (`#2F5F8F`, darkened for AA), arrow icon.
   - **Image**: unchanged.
 - Actions (`PlayerActions`): "Skip" (`secondary`, 52px, min 160px) and "Done" (`positive`, 52px, min 200px); shortcuts hint with `kbd` chips.
 - Restyle `PlayerBatchCompleteDialog` and `PlayerDepleted` with the same tokens.
 
 - No yellow example note under the List table (decision §5.4); no recall mode (decision §5.5).
 
-**Done when:** `npm run ci` is green; seeded entities covering Text, Code (visible and hidden), List and Link render like the three boards (without the streak chip and the example note).
+**Done when:** `npm run ci` is green; seeded cards covering Text, Code (visible and hidden), List and Link render like the three boards (without the streak chip and the example note).
 
 ### Step 10 — Docs and cleanup
 
@@ -230,4 +230,4 @@ Steps 5, 7, 8 and 9 touch different features and can run in parallel after Step 
 2. **"See how it works" (guest Home)** — opens the login dialog until a tour exists.
 3. **Streak chip in Player** — replaced by the next-drop chip (`NextDropChip`) beside the timer: "Next drop in N min", or "3/3 today" at the daily cap. It comes with score logic.
 4. **Yellow example note** under the table in "Player · List" — dropped for now.
-5. **Recall mode** ("Player · recall mode (proposal)") — skipped for now; the "Shown in the Player" switch stays the only entity-level toggle in the Constructor panel.
+5. **Recall mode** ("Player · recall mode (proposal)") — skipped for now; the "Shown in the Player" switch stays the only card-level toggle in the Constructor panel.

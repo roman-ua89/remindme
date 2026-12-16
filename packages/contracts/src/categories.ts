@@ -8,11 +8,11 @@ export const categorySchema = z.object({
   name: z.string(),
   topicCount: z.number().int().nonnegative(),
   entityCount: z.number().int().nonnegative(),
-  /** % of included entities already revised in the current Player round (scheduleCount above the category min) */
+  /** % of included cards already revised in the current Player round (scheduleCount above the category min) */
   completion: z.number().int().min(0).max(100),
-  /** Distinct markers across the category's entities, ascending */
+  /** Distinct markers across the category's cards, ascending */
   markers: z.array(entityMarkerSchema),
-  /** True when at least one of the category's entities is excluded */
+  /** True when at least one of the category's cards is excluded */
   hasExcludedEntities: z.boolean(),
 })
 

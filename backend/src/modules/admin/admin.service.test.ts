@@ -167,7 +167,7 @@ describe('getAdminOverview', () => {
         expect(mocks.countUsers).toHaveBeenCalledWith({ where: { isActive: true, emailVerifiedAt: null } });
     });
 
-    it('counts all entities, and the entities created in the last 7 days', async () => {
+    it('counts all cards, and the cards created in the last 7 days', async () => {
         givenDatabase({ entitiesTotal: 40, entitiesNewThisWeek: 5 });
 
         const overview = await getAdminOverview(undefined);

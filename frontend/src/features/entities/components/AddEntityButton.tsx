@@ -21,7 +21,7 @@ export function AddEntityButton({ categoryId, topicId }: AddEntityButtonProps) {
             }}
         >
             <PlusIcon />
-            Add entity
+            Add card
         </Button>
     );
 }

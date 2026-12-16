@@ -13,7 +13,7 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 | Layer | Choice | Role |
 |-------|--------|------|
 | Language | TypeScript (strict) | Types across API contracts, routes, and stores |
-| UI | React 19 (latest stable) | Component model, pages, entity constructor |
+| UI | React 19 (latest stable) | Component model, pages, card constructor |
 | Styling | Tailwind CSS | Utility classes, design tokens, responsive layout |
 | UI kit | shadcn/ui | Accessible primitives (Button, Dialog, Form, …); copied into repo |
 | Icons | Lucide (`lucide-react`) | Consistent SVG icons for nav, actions, and empty states; default for shadcn/ui |
@@ -22,13 +22,14 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 | Server state | TanStack Query v5 | Fetch, cache, and mutate API data |
 | Client state | Zustand | Ephemeral UI preferences (theme, nav drawer) |
 | HTTP | Axios | Shared API client (interceptors, base URL) |
-| Lists | Classic pagination | Offset-based pages for entity lists on topic detail (TanStack Query + UI controls) |
+| Lists | Classic pagination | Offset-based pages for card lists on topic detail (TanStack Query + UI controls) |
 | Forms | react-hook-form + Zod | Form state, validation, typed submit handlers |
+| Common passwords | `@zxcvbn-ts/language-common` (`passwords-common` list) | Refuses a common new password in the auth and account forms. Loaded lazily on first use (`features/auth/utils/common-password.ts`), so the dictionary is its own chunk; the API checks the same list |
 | API types | `@remindme/contracts` | Shared DTO types — re-exported per feature |
-| Rich text editor | TipTap (`@tiptap/react`) | Entity constructor **Text** blocks ([PRODUCT.md §3.4](PRODUCT.md)); reusable for other rich-text surfaces |
-| Code block editor | `@uiw/react-codemirror` | Entity constructor **Code** blocks ([PRODUCT.md §3.4](PRODUCT.md)); MVP languages: JavaScript + TypeScript |
-| Image upload | Custom component (`ImageBlockEditor`) | Entity constructor **Image** blocks — centered file picker + drag-drop; upload via `features/media/` |
-| Dates | date-fns | Format and parse dates for display (entity lists, timestamps, relative times) |
+| Rich text editor | TipTap (`@tiptap/react`) | Card constructor **Text** blocks ([PRODUCT.md §3.4](PRODUCT.md)); reusable for other rich-text surfaces |
+| Code block editor | `@uiw/react-codemirror` | Card constructor **Code** blocks ([PRODUCT.md §3.4](PRODUCT.md)); MVP languages: JavaScript + TypeScript |
+| Image upload | Custom component (`ImageBlockEditor`) | Card constructor **Image** blocks — centered file picker + drag-drop; upload via `features/media/` |
+| Dates | date-fns | Format and parse dates for display (card lists, timestamps, relative times) |
 | Toasts | Sonner (`components/ui/sonner.tsx`) | Mutation feedback. Error toasts go through `toastApiError` (`lib/auth.ts`), which stays silent for a request that failed because the session ended |
 | Lint | ESLint (flat config) | Code quality, React/TS rules |
 | Format | Prettier | Consistent formatting |
@@ -134,14 +135,14 @@ Clear boundaries prevent TanStack Query and Zustand from overlapping.
 
 ### TanStack Query owns (server state)
 
-- Categories, topics, entities (with blocks), user profile
+- Categories, topics, cards (with blocks), user profile
 - All data persisted on the backend
-- Cache invalidation after mutations (create category, add topic, save entity, delete entity)
+- Cache invalidation after mutations (create category, add topic, save card, delete card)
 
 ### Zustand owns (client state)
 
 - **Transient UI:** theme, nav drawer, modal open/close
-- Entity constructor draft state lives in **react-hook-form**, not Zustand
+- Card constructor draft state lives in **react-hook-form**, not Zustand
 
 ### Auth token storage
 
@@ -163,8 +164,8 @@ Maps product features from [PRODUCT.md](PRODUCT.md) to stack owners:
 | Category list (Home) | Query |
 | Create category (popover) | Forms + Mutation |
 | Category detail (topics list) | Query |
-| Topic detail (entity list) | Query |
-| Entity constructor (create/edit) | Forms (Title + blocks) + Mutation |
+| Topic detail (card list) | Query |
+| Card constructor (create/edit) | Forms (Title + blocks) + Mutation |
 | Player (revision) | Mutation (fetch pack + Done/Skip); current pack held in page state |
 | Auth pages | Router guards + Query for user profile + Forms |
 
@@ -198,11 +199,11 @@ Aligned with product pages from [PRODUCT.md §3.1](PRODUCT.md):
 /categories                          → Categories list
 /categories/$categoryId              → Category detail (topics list)
 /categories/$categoryId/topics/$topicId
-                                     → Topic detail (entities list)
+                                     → Topic detail (cards list)
 /categories/$categoryId/topics/$topicId/entities/new
-                                     → Entity constructor (create)
+                                     → Card constructor (create)
 /categories/$categoryId/topics/$topicId/entities/$entityId
-                                     → Entity constructor (edit)
+                                     → Card constructor (edit)
 /player                              → Player (revision; search: categoryId | topicId | entityId)
 ```
 
@@ -230,15 +231,15 @@ src/routes/
           $topicId/
             index.tsx                            → topic detail
             entities/
-              new.tsx                            → entity constructor (create)
-              $entityId.tsx                      → entity constructor (edit)
+              new.tsx                            → card constructor (create)
+              $entityId.tsx                      → card constructor (edit)
 ```
 
 ### Conventions
 
 - **File-based routing only** — add or rename files under `src/routes/` to add routes; avoid a separate manual route tree
 - **`@tanstack/router-plugin`** in `vite.config.ts`; aliases aligned with `tsconfig` (`@/` → `src/`)
-- **Route loaders** prefetch Query data where it reduces waterfall (e.g. entity with blocks on constructor page)
+- **Route loaders** prefetch Query data where it reduces waterfall (e.g. card with blocks on constructor page)
 - **`beforeLoad` guards** on authenticated routes; redirect unauthenticated users to `/?auth=login` (the Home page opens the sign-in view of the auth dialog)
 - **Search params** for filters (e.g. `?sort=addedAt`) — shareable URLs
 - **Typed route params** — no stringly-typed `useParams()`
@@ -246,7 +247,7 @@ src/routes/
 ### Layouts
 
 - **Auth layout:** reset password and verify email (no app chrome); sign in, create account and forgot password are one dialog on Home
-- **App layout:** Home, category/topic/entity browsing (shared nav/header)
+- **App layout:** Home, category/topic/card browsing (shared nav/header)
 
 ---
 
@@ -269,11 +270,11 @@ queryKeys.player.batch(scopeKey)
 
 ### Player batch session
 
-The **Player** ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) shows one entity at a time from an in-memory pack of up to 3 full entities:
+The **Player** ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) shows one card at a time from an in-memory pack of up to 3 full cards:
 
 - **`use-player-batch.ts`** — mutation that fetches a pack (`POST /player/batch`) and applies the round-reset rule when `items` is empty
-- **`use-mark-done.ts`** / **`use-mark-skip.ts`** — mutations; invalidate scoped entity/topic/category list keys on success
-- Session queue lives in `PlayerPage` state — the next card is `queue[1]`, so there is no per-entity GET or prefetch hook
+- **`use-mark-done.ts`** / **`use-mark-skip.ts`** — mutations; invalidate scoped card/topic/category list keys on success
+- Session queue lives in `PlayerPage` state — the next card is `queue[1]`, so there is no per-card GET or prefetch hook
 
 ### Custom hooks
 
@@ -297,13 +298,13 @@ features/player/queries/use-mark-skip.ts          → useMarkSkip()
 - Hook files call pure functions from the feature's `api.ts` via `queryFn` / `mutationFn`
 - File names use kebab-case: `use-create-category.ts` exports `useCreateCategory`
 
-### Entity lists
+### Card lists
 
-Topic detail shows entities as a **paginated list** — `useQuery` keyed on page number, with prev/next controls. See §7.
+Topic detail shows cards as a **paginated list** — `useQuery` keyed on page number, with prev/next controls. See §7.
 
 ### Mutations and cache
 
-- **Invalidate narrowly:** after saving an entity, invalidate that topic's entity list — not the entire cache
+- **Invalidate narrowly:** after saving a card, invalidate that topic's card list — not the entire cache
 - **Optimistic updates** only where UX benefit is clear (simple toggles)
 - **Default `staleTime`:** longer for relatively static data (categories, topics)
 
@@ -359,14 +360,14 @@ Request/response types are **imported from `@remindme/contracts`** and re-export
 
 ## 7. Pagination
 
-Entity lists (topic detail entities, and any other large collections) use **classic offset pagination** — not infinite scroll or list virtualization ([PRODUCT.md §3.3](PRODUCT.md)).
+Card lists (topic detail cards, and any other large collections) use **classic offset pagination** — not infinite scroll or list virtualization ([PRODUCT.md §3.3](PRODUCT.md)).
 
 - API returns a paginated slice via query params (`page`, `limit` — shapes in `@remindme/contracts` `pagination.ts`)
 - Frontend: dedicated `useQuery` hook keyed on page number; refetch when the user changes page
 - UI: standard prev/next (or page-number) controls built from shadcn/ui primitives
 - Define a default page size in contracts or feature constants
 - Loading, error, and empty states render at the list level — outside pagination controls
-- After entity mutations, invalidate that topic's entity list query; reset to page 1 if the current page becomes empty
+- After card mutations, invalidate that topic's card list query; reset to page 1 if the current page becomes empty
 
 ---
 
@@ -381,7 +382,7 @@ Entity lists (topic detail entities, and any other large collections) use **clas
 - **One store per domain** — avoid a single global god store
 - Use **selectors** to limit re-renders (`useUiStore(s => s.theme)`)
 - **Persist sparingly:** theme via `persist` middleware if needed
-- Entity constructor form state uses **react-hook-form**, not Zustand
+- Card constructor form state uses **react-hook-form**, not Zustand
 
 Player pack state lives in `PlayerPage` component state ([PLAYER.md](PLAYER.md)); there is no `player-session` store.
 
@@ -396,7 +397,7 @@ All user input flows use **react-hook-form** for form state and **Zod** for vali
 - Auth: login, register, forgot password
 - Create category (popover on Categories — name only; topics are created separately on Category detail)
 - Add topic (Category detail)
-- Entity constructor: Title + ordered constructor blocks (Text, Code, Image, List, Link)
+- Card constructor: Title + ordered constructor blocks (Text, Code, Image, List, Link)
 
 ### Conventions
 
@@ -410,7 +411,7 @@ All user input flows use **react-hook-form** for form state and **Zod** for vali
 - Prefer **`register` / `Controller`** for inputs; use `Controller` when integrating controlled third-party inputs (TipTap, CodeMirror, image upload)
 - Wrap fields with shadcn **`<Form>`** / **`<FormField>`** for consistent labels, errors, and a11y (see §10)
 - **`defaultValues`** from route loader or Query data on edit screens; reset with `reset()` when async data arrives
-- **Entity constructor:** validate Title + `EntityBlock[]` via `saveEntitySchema` from contracts; use block-type-specific editors with `Controller`; enforce max 20 blocks in UI before submit
+- **Card constructor:** validate Title + `EntityBlock[]` via `saveEntitySchema` from contracts; use block-type-specific editors with `Controller`; enforce max 20 blocks in UI before submit
 
 ### Rich text (TipTap)
 
@@ -418,8 +419,8 @@ All user input flows use **react-hook-form** for form state and **Zod** for vali
 
 | Concern | Convention |
 |---------|------------|
-| **Primary use** | Entity constructor **Text** template — `TextBlockEditor.tsx` in `features/entities/components/blocks/` |
-| **Other uses** | Same TipTap setup powers read-only preview (`generateHTML`) in Entity constructor and **Player** (`PlayerPreview`) — share extensions and serialization helpers |
+| **Primary use** | Card constructor **Text** template — `TextBlockEditor.tsx` in `features/entities/components/blocks/` |
+| **Other uses** | Same TipTap setup powers read-only preview (`generateHTML`) in Card constructor and **Player** (`PlayerPreview`) — share extensions and serialization helpers |
 | **Persistence** | Store TipTap JSON (`editor.getJSON()`) in `entity_blocks.content_json` — not HTML (see [DATABASE.md §4](DATABASE.md)) |
 | **Form wiring** | `Controller` on the block's `contentJson`; update on `onUpdate` (debounce optional) |
 | **Preview styling** | Render stored JSON with `generateHTML` inside `@tailwindcss/typography` `prose` classes |
@@ -433,7 +434,7 @@ Install extensions incrementally (e.g. `@tiptap/starter-kit`, `@tiptap/extension
 
 | Concern | Convention |
 |---------|------------|
-| **Primary use** | Entity constructor **Code** template — `CodeBlockEditor.tsx` in `features/entities/components/blocks/` |
+| **Primary use** | Card constructor **Code** template — `CodeBlockEditor.tsx` in `features/entities/components/blocks/` |
 | **Other uses** | Same CodeMirror setup powers read-only preview in `EntityPreviewPanel.tsx` and **Player** `PlayerPreview.tsx` (`editable={false}`) |
 | **Persistence** | Store `{ language, value, blurredByDefault }` in `entity_blocks.content_json` (see [DATABASE.md §4](DATABASE.md)) — not HTML |
 | **Form wiring** | `Controller` on the block's `contentJson`; update `value` on `onChange`; update `language` via a shadcn **Select**; optional **Blured by default** checkbox on `blurredByDefault` |
@@ -467,7 +468,7 @@ Additional languages (Python, SQL, etc.) are added later via `@codemirror/lang-*
 
 | Concern | Convention |
 |---------|------------|
-| **Primary use** | Entity constructor **Image** template — `ImageBlockEditor.tsx` in `features/entities/components/blocks/` |
+| **Primary use** | Card constructor **Image** template — `ImageBlockEditor.tsx` in `features/entities/components/blocks/` |
 | **Empty state** | Bordered drop zone; **Choose image** button centered in the container; drag-and-drop onto the container |
 | **After upload** | Image preview fills the container (`object-contain`); inline **Remove** control clears the image |
 | **Re-upload** | After remove, return to empty state — user can pick or drop again |
@@ -505,9 +506,9 @@ const form = useForm<CreateCategoryInput>({
 ### Scope
 
 - **shadcn/ui:** app chrome and shared patterns — nav, buttons, inputs, dialogs, sheets, toasts, dropdowns, forms
-- **List row actions** (Categories, Category detail topics, Topic detail entities): rendered by the shared `ListRow` (`components/shared/ListRow.tsx`) with icon-only round buttons — play, pencil for rename/edit, trash for delete/remove; put the action name in `aria-label`; do **not** use `DropdownMenu` on these pages; reserve dropdowns for app chrome (e.g. user menu in `AppHeader`)
+- **List row actions** (Categories, Category detail topics, Topic detail cards): rendered by the shared `ListRow` (`components/shared/ListRow.tsx`) with icon-only round buttons — play, pencil for rename/edit, trash for delete/remove; put the action name in `aria-label`; do **not** use `DropdownMenu` on these pages; reserve dropdowns for app chrome (e.g. user menu in `AppHeader`)
 - **Lucide:** nav items, toolbar actions, form affordances, empty states, block editor controls — including **TipTap** formatting toolbar buttons
-- **Tailwind:** all styling, including the **entity constructor** preview panel and block editors in `features/entities/` — compose shadcn building blocks where they fit; use utility classes for block-specific layouts; TipTap preview uses `@tailwindcss/typography` `prose`; CodeMirror theme via Tailwind on the editor wrapper
+- **Tailwind:** all styling, including the **card constructor** preview panel and block editors in `features/entities/` — compose shadcn building blocks where they fit; use utility classes for block-specific layouts; TipTap preview uses `@tailwindcss/typography` `prose`; CodeMirror theme via Tailwind on the editor wrapper
 
 ### Conventions
 
@@ -529,7 +530,7 @@ const form = useForm<CreateCategoryInput>({
 
 ### Fonts
 
-- **Figtree Variable** is the UI font (`--font-sans`, applied to `html`). **Fraunces Variable** is the heading font (`--font-heading`, the `font-heading` class), used for headings such as the Home hero, the tree card title and the library counts, and for the logo wordmark.
+- **Figtree Variable** is the UI font (`--font-sans`, applied to `html`). **Fraunces Variable** is the heading font (`--font-heading`, the `font-heading` class), used for headings such as the Home hero, the tree panel title and the library counts, and for the logo wordmark.
 - Both load through `@fontsource-variable` packages imported at the top of `src/index.css`.
 - Figtree and Fraunces have no Cyrillic glyphs, so Cyrillic text falls back to system fonts. Which fallback to accept is still open.
 
@@ -543,7 +544,7 @@ Button variants are CVA variants in `components/ui/button.tsx`:
 | `positive` | Green confirm actions, e.g. Done in the Player |
 | `secondary` | Light blue alternative actions, e.g. Skip in the Player |
 | `stop` | Red-tinted stop action (Player Stop) |
-| `outline` | Secondary actions on a card background, e.g. Back in the Constructor |
+| `outline` | Secondary actions on a panel background, e.g. Back in the Constructor |
 | `ghost` | Low-emphasis actions |
 | `destructive` | Destructive actions; confirm them with an AlertDialog |
 | `defaultEditorBtn`, `selectedEditorBtn` | TipTap toolbar buttons; they use Tailwind's blue palette, not the tokens |
@@ -553,7 +554,7 @@ Sizes: `sm` (32px), default (44px), `lg` (52px) and `xl` (62px). Icon buttons: `
 ### Brand components and list rows
 
 - `components/brand/` holds the logo (`SproutLogo`), the sun glow (`SunGlow`, rendered once in `routes/__root.tsx`), the tree illustration (`TreeIllustration`, stages 1 to 6 under `brand/tree/`), and the drop and watering-can icons (`DropIcon`, `WateringCan`).
-- `components/shared/ListRow.tsx` is the row card for the Categories, Topics and Entities lists. It takes a title, a meta line, details and actions. The `hidden` variant (dashed border, paper background) marks hidden rows. `listRowActionClassName` gives the play, edit and remove buttons their colours.
+- `components/shared/ListRow.tsx` is the row component for the Categories, Topics and Cards lists. It takes a title, a meta line, details and actions. The `hidden` variant (dashed border, paper background) marks hidden rows. `listRowActionClassName` gives the play, edit and remove buttons their colours.
 
 ### Icons (Lucide)
 
@@ -795,7 +796,7 @@ export type { Category, CreateCategoryInput } from '@remindme/contracts/categori
 | Request bodies the API accepts | `confirmPassword`, UI-only form fields |
 | Response DTOs the API returns | Prisma model types |
 | Path/query param schemas | TanStack Router search-param schemas |
-| Shared enums (`BlockType`, roles) | Entity constructor UI-only helpers |
+| Shared enums (`BlockType`, roles) | Card constructor UI-only helpers |
 | Pagination, `ApiError` shapes | Block editor local state |
 
 When a form matches the API payload, **import the contract schema** — do not copy-paste field rules into `schemas.ts`.
@@ -949,7 +950,7 @@ flowchart LR
 - REST JSON under **`/api/v1`**
 - **`cors`** — allow the frontend origin; **`credentials: true`**
 - **`cookie-parser`** — read JWT from httpOnly cookie
-- **`express.json()`** — JSON bodies; size limit tuned for entity payloads
+- **`express.json()`** — JSON bodies; size limit tuned for card payloads
 - Central **`error-handler`** middleware — map `AppError` to HTTP status + JSON body
 - **Route modules** grouped by domain (`auth`, `categories`, `topics`, `entities`, `media`, `users`)
 
@@ -962,7 +963,7 @@ Prisma maps [DATABASE.md](DATABASE.md) tables 1:1:
 | `User`, `Role`, `Permission`, `UserRole`, `RolePermission` | RBAC; seed `user` and `admin` roles |
 | `PasswordResetToken` | Hashed token, expiry, single-use via `used_at` |
 | `Category`, `Topic`, `Entity` | Content hierarchy; ownership via `Category.userId` |
-| `EntityBlock`, `ListBlockRow` | Constructor blocks; max 20 blocks per entity |
+| `EntityBlock`, `ListBlockRow` | Constructor blocks; max 20 blocks per card |
 | `MediaAsset` | Upload metadata; binary in object storage |
 
 **Enums:** `BlockType` (`text`, `code`, `image`, `list`, `link`), `EntityVisibility` (`included`, `excluded`).
@@ -1005,26 +1006,26 @@ Prisma maps [DATABASE.md](DATABASE.md) tables 1:1:
 
 Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `packages/contracts` and mirrored in the OpenAPI spec.
 
-**Nested REST style:** content resources mirror the frontend URL hierarchy (`Category → Topic → Entity`). Topics and entities are always addressed under their parent category (and topic for entities). Auth and media upload stay at top-level paths.
+**Nested REST style:** content resources mirror the frontend URL hierarchy (`Category → Topic → Card`). Topics and cards are always addressed under their parent category (and topic for cards). Auth and media upload stay at top-level paths.
 
 | Area | Endpoints (sketch) |
 |------|-------------------|
 | **Auth** | Under `/api/v1/auth`: `POST` `/register`, `/login`, `/logout`, `/logout-all`, `/forgot-password`, `/reset-password`, `/verify-email`, `/resend-verification`; `GET` `/me` |
 | **Categories** | `GET /categories`, `POST /categories` (name only), `PATCH/DELETE /categories/:categoryId` |
 | **Topics** | `GET/POST /categories/:categoryId/topics`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId` |
-| **Entities** | `GET/POST /categories/:categoryId/topics/:topicId/entities`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId/entities/:entityId` |
+| **Cards** | `GET/POST /categories/:categoryId/topics/:topicId/entities`; `GET/PATCH/DELETE /categories/:categoryId/topics/:topicId/entities/:entityId` |
 | **Player** | `POST /player/batch`; `POST /player/opened`; `PATCH …/entities/:entityId/revise`; `PATCH …/entities/:entityId/skip` |
-| **Entity blocks** | Nested in entity create/update payload — atomic save of title + ordered blocks (max 20) |
+| **Card blocks** | Nested in card create/update payload — atomic save of title + ordered blocks (max 20) |
 | **Media** | `POST /media/upload` → returns `media_asset_id` (standalone; referenced by image blocks) |
 | **Admin API** | `GET/PATCH /users/:id` — gated by `users:manage`; **no admin UI in v1** (see §16) |
 
 **Status codes:** `401` unauthenticated, `403` missing permission, `409` conflict (e.g. delete non-empty category), `422` validation errors.
 
-**Entity save:** use **`prisma.$transaction`** — upsert entity, replace block set by position, enforce max 20 blocks in the service layer before writing.
+**Card save:** use **`prisma.$transaction`** — upsert card, replace block set by position, enforce max 20 blocks in the service layer before writing.
 
 ### 15.7 Media uploads
 
-**Frontend:** `features/media/api.ts` exposes `uploadMedia()`; `features/media/queries/use-upload-media.ts` wraps it as a mutation. Entity constructor `ImageBlockEditor` calls this hook via custom file-picker + drag-drop UI (see §9).
+**Frontend:** `features/media/api.ts` exposes `uploadMedia()`; `features/media/queries/use-upload-media.ts` wraps it as a mutation. Card constructor `ImageBlockEditor` calls this hook via custom file-picker + drag-drop UI (see §9).
 
 **Backend:** `backend/src/modules/media/` — routes + service.
 
@@ -1032,7 +1033,7 @@ Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `
 2. Validate mime type and size limits
 3. Store binary through the storage driver (`lib/storage.ts`): **local** disk under `UPLOAD_DIR`, or **Vercel Blob** (`vercel-blob`); persist metadata in `media_assets`
 4. Image blocks reference `media_asset_id`
-5. Assets are deleted with their entity when no block still references them; removing or replacing blocks leaves orphan rows (no background queue in v1)
+5. Assets are deleted with their card when no block still references them; removing or replacing blocks leaves orphan rows (no background queue in v1)
 
 `STORAGE_DRIVER` selects the driver: `local` (default) or `vercel-blob`.
 
@@ -1132,7 +1133,7 @@ These are **not** part of the chosen stack. Decide when implementing the relevan
 |------|--------|
 | 2026-11-23 | Redesign: Figtree and Fraunces fonts replace the previous sans font; colour tokens in `index.css`; button variants and sizes; `components/brand/`; shared `ListRow` |
 | 2026-08-31 | Adopt date-fns for date formatting and parsing in the frontend |
-| 2026-08-18 | Player batched session: pack mutation instead of per-entity prefetch; Progress bar |
+| 2026-08-18 | Player batched session: pack mutation instead of per-card prefetch; Progress bar |
 | 2026-06-29 | Initial tech stack document |
 | 2026-06-29 | Adopt react-hook-form + Zod for forms |
 | 2026-06-29 | Adopt Tailwind CSS + shadcn/ui for styling and UI primitives |
@@ -1145,12 +1146,12 @@ These are **not** part of the chosen stack. Decide when implementing the relevan
 | 2026-07-13 | Repo layout: `frontend/` + `backend/`; backend stack TBD |
 | 2026-07-13 | Adopt backend stack: Express 5 + Prisma + PostgreSQL; document in §15 |
 | 2026-07-13 | Adopt shared API contracts: `packages/contracts` (`@remindme/contracts`); document in §12 |
-| 2026-07-13 | Align with PRODUCT: entity constructor model; Category → Topic → Entity routes; defer revision/statistics/templates |
+| 2026-07-13 | Align with PRODUCT: card constructor model; Category → Topic → Card routes; defer revision/statistics/templates |
 | 2026-07-13 | Add Player (`/player`): TanStack Query prefetch, Done/Skip mutations, read-only preview reuse |
-| 2026-07-13 | Nested REST API for topics/entities; add `features/media/` + `modules/media/`; defer admin UI and entity-constructor editor/toast libraries |
-| 2026-07-13 | Adopt TipTap as rich text editor for Entity constructor Text blocks (§9) |
-| 2026-07-13 | Adopt `@uiw/react-codemirror` for Entity constructor Code blocks; MVP languages: JavaScript + TypeScript (§9) |
+| 2026-07-13 | Nested REST API for topics/entities; add `features/media/` + `modules/media/`; defer admin UI and card-constructor editor/toast libraries |
+| 2026-07-13 | Adopt TipTap as rich text editor for Card constructor Text blocks (§9) |
+| 2026-07-13 | Adopt `@uiw/react-codemirror` for Card constructor Code blocks; MVP languages: JavaScript + TypeScript (§9) |
 | 2026-07-13 | Image blocks: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove (§9) |
-| 2026-07-13 | Drop TanStack Virtual; adopt classic offset pagination for entity lists (§7) |
+| 2026-07-13 | Drop TanStack Virtual; adopt classic offset pagination for card lists (§7) |
 | 2026-08-31 | Code blocks: persist `blurredByDefault` in `content_json`; click-to-reveal blur in preview/Player |
 | 2026-10-23 | Link blocks: `{ title, url }` in `content_json`; `LinkBlockEditor` / `LinkBlockPreview` (new tab + external-link icon) |

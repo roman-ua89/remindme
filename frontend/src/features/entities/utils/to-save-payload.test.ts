@@ -54,7 +54,7 @@ describe('toSaveEntityPayload', () => {
         ]);
     });
 
-    it('accepts an entity without blocks', () => {
+    it('accepts a card without blocks', () => {
         expect(toSaveEntityPayload({ title: 'Empty', blocks: [] })).toStrictEqual({ title: 'Empty', blocks: [] });
     });
 
@@ -74,7 +74,7 @@ describe('toSaveEntityPayload', () => {
         expect(payload.blocks.map((block) => block.position)).toStrictEqual(Array.from({ length: 20 }, (_, index) => index));
     });
 
-    it('throws when there are more blocks than an entity can hold', () => {
+    it('throws when there are more blocks than a card can hold', () => {
         // Spec: up to 20 ordered blocks, so 20 + 1 is one too many.
         const blocks = Array.from({ length: 20 + 1 }, (_, index): EntityBlockForm => ({
             clientId: `text-${index}`,

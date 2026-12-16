@@ -10,9 +10,9 @@ Product behavior lives in [PRODUCT.md](PRODUCT.md). This document describes how 
 
 | Decision | Choice |
 |----------|--------|
-| Ownership | Each user owns their categories; topics and entities inherit ownership via the FK chain |
+| Ownership | Each user owns their categories; topics and cards inherit ownership via the FK chain |
 | Roles | Extensible RBAC: `roles` + `permissions` + join tables; seed `user` and `admin` |
-| Entity constructor | **No table** — UI only ([PRODUCT.md §3.4](PRODUCT.md)); persist as `entities.title` + ordered `entity_blocks` (0–20 per entity) |
+| Card constructor | **No table** — UI only ([PRODUCT.md §3.4](PRODUCT.md)); persist as `entities.title` + ordered `entity_blocks` (0–20 per card) |
 | Text blocks | TipTap JSON in `content_json` (ProseMirror document shape) |
 | Code blocks | `{ language, value, blurredByDefault }` in `content_json` — edited via `@uiw/react-codemirror`; v1 languages: `javascript`, `typescript` |
 | Image blocks | Upload to object storage; DB holds `media_assets` + FK from the block |
@@ -20,7 +20,7 @@ Product behavior lives in [PRODUCT.md](PRODUCT.md). This document describes how 
 | Link blocks | `{ title, url }` in `content_json` |
 | Password reset | Dedicated token table (hashed tokens, expiry, single-use) |
 | Revision counters | Lifetime totals on `entities` (`revised_count`, `skipped_count`) plus a per-user, per-local-day rollup in `user_daily_activity` — both updated only by **Player** Done/Skip; no session tables |
-| Revision eligibility | `entities.visibility` gates whether an entity can enter a Player pack |
+| Revision eligibility | `entities.visibility` gates whether a card can enter a Player pack |
 | Scope | v1 includes **Player** at `/player`; session queue is a client-held pack (see [PLAYER.md](PLAYER.md)); no statistics page or session summary tables |
 
 ### Explicit non-tables
@@ -30,7 +30,7 @@ Product behavior lives in [PRODUCT.md](PRODUCT.md). This document describes how 
 
 ---
 
-## 2. Entity relationship overview
+## 2. Card relationship overview
 
 ```mermaid
 erDiagram
@@ -54,8 +54,8 @@ Content hierarchy:
 flowchart TD
     User --> Category
     Category --> Topic
-    Topic --> Entity
-    Entity --> Blocks["entity_blocks (0–20)"]
+    Topic --> Card
+    Card --> Blocks["entity_blocks (0–20)"]
     Blocks --> ListRows["list_block_rows (list type)"]
     Blocks --> Media["media_assets (image type)"]
 ```
@@ -85,7 +85,7 @@ Conventions used below:
 | `display_name` | text | yes | Optional profile label |
 | `is_active` | boolean | no | Default `true`; inactive users cannot sign in |
 | `email_verified_at` | timestamptz | yes | Reserved for a future verify flow |
-| `first_entity_created_at` | timestamptz | yes | Set once, when the user creates their first entity; never cleared, even when every entity is deleted. `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
+| `first_entity_created_at` | timestamptz | yes | Set once, when the user creates their first card; never cleared, even when every card is deleted. `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
 | `player_opened_at` | timestamptz | yes | Set once, on the first Player visit (`POST /player/opened`); `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
 | `created_at` | timestamptz | no | |
 | `updated_at` | timestamptz | no | |
@@ -192,7 +192,7 @@ Registration assigns the `user` role. A user may hold multiple roles.
 
 **Indexes:** `(category_id, position)`
 
-May exist with zero entities.
+May exist with zero cards.
 
 ---
 
@@ -204,9 +204,9 @@ May exist with zero entities.
 | `topic_id` | UUID | no | FK → `topics.id` |
 | `title` | text | no | Required; shown as the row label on Topic detail |
 | `position` | integer | no | Order within the topic |
-| `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; shown on Topic detail entity rows as gray `{count} revised` before the Play button |
+| `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; shown on Topic detail card rows as gray `{count} revised` before the Play button |
 | `skipped_count` | integer | no | Default `0`; incremented when user presses **Skip** in the Player; does not increment `revised_count` |
-| `schedule_count` | integer | no | Player ordering only (not in API DTOs). On create: min `schedule_count` of included entities in the topic, else category, else `0`; +1 on **Done** together with `revised_count` |
+| `schedule_count` | integer | no | Player ordering only (not in API DTOs). On create: min `schedule_count` of included cards in the topic, else category, else `0`; +1 on **Done** together with `revised_count` |
 | `visibility` | enum / text | no | `included` \| `excluded`; default `included` |
 | `marker` | smallint | yes | `NULL` = none, `1` = needs edit (blue dot), `2` = to remove (red dot); set from the Constructor or Player toggle; values mirror `ENTITY_MARKER` in contracts |
 | `created_at` | timestamptz | no | |
@@ -219,15 +219,15 @@ Belongs to exactly one topic. Title is not a constructor block and does not coun
 
 **Revision fields (Player UI):**
 
-Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses these fields within a scope (category, topic, or single entity):
+Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses these fields within a scope (category, topic, or single card):
 
-- **Eligibility:** only `visibility = included` entities enter a Player pack.
-- **Pack contents:** random sample (up to 10) from entities at the **minimum** `schedule_count` among eligible rows not in the client’s `shownEntityIds` for the current round.
+- **Eligibility:** only `visibility = included` cards enter a Player pack.
+- **Pack contents:** random sample (up to 10) from cards at the **minimum** `schedule_count` among eligible rows not in the client’s `shownEntityIds` for the current round.
 - **After Done:** increment `revised_count` and `schedule_count`; the next card is the next item already in the client pack. The following pack re-queries the min pool.
-- **After Skip:** increment `skipped_count` only; navigation is the same as Done. The entity stays in the low pool and can re-enter after a **round reset**.
-- **Once per round:** each entity in scope is shown at most once per round (`shownEntityIds` on the client; no session table). When a pack request returns empty, shown ids are cleared and a new round starts.
-- **Single-entity scope:** Play on one entity row deals a pack of 1; continue after Done/Skip resets the round and can show the same entity again.
-- `visibility = excluded` removes the entity from the Player candidate set (still editable on Topic detail / constructor).
+- **After Skip:** increment `skipped_count` only; navigation is the same as Done. The card stays in the low pool and can re-enter after a **round reset**.
+- **Once per round:** each card in scope is shown at most once per round (`shownEntityIds` on the client; no session table). When a pack request returns empty, shown ids are cleared and a new round starts.
+- **Single-card scope:** Play on one card row deals a pack of 1; continue after Done/Skip resets the round and can show the same card again.
+- `visibility = excluded` removes the card from the Player candidate set (still editable on Topic detail / constructor).
 - Index `(topic_id, visibility, schedule_count)` supports the min-pool pack query.
 
 ---
@@ -236,14 +236,14 @@ Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses 
 
 #### `entity_blocks`
 
-Ordered content units for one entity. There is **no** separate constructor table.
+Ordered content units for one card. There is **no** separate constructor table.
 
 | Field | Type | Null | Notes |
 |-------|------|------|-------|
 | `id` | UUID | no | PK |
 | `entity_id` | UUID | no | FK → `entities.id` (`ON DELETE CASCADE`) |
 | `block_type` | enum / text | no | `text` \| `code` \| `image` \| `list` \| `link` |
-| `position` | integer | no | `0`–`19`; unique per entity |
+| `position` | integer | no | `0`–`19`; unique per card |
 | `content_json` | jsonb | yes | Used by `text` and `code` (see §4) |
 | `media_asset_id` | UUID | yes | FK → `media_assets.id`; used by `image` |
 | `created_at` | timestamptz | no | |
@@ -252,7 +252,7 @@ Ordered content units for one entity. There is **no** separate constructor table
 **Indexes / constraints:**
 
 - Unique `(entity_id, position)`
-- Check: `position` between `0` and `19` (max **20** blocks per entity)
+- Check: `position` between `0` and `19` (max **20** blocks per card)
 - Type-specific nullability (enforce in DB checks and/or application):
 
 | `block_type` | `content_json` | `media_asset_id` | Child rows |
@@ -309,7 +309,7 @@ Image blocks reference a row via `entity_blocks.media_asset_id`. Orphan cleanup 
 
 #### `user_daily_activity`
 
-Per-user, per-day revision counters for the Home **Daily activity** chart. Written in the same transaction as the entity counter on Player **Done** / **Skip** (upsert + increment); read by month. Never recomputed from `entities`.
+Per-user, per-day revision counters for the Home **Daily activity** chart. Written in the same transaction as the card counter on Player **Done** / **Skip** (upsert + increment); read by month. Never recomputed from `entities`.
 
 | Field | Type | Null | Notes |
 |-------|------|------|-------|
@@ -321,7 +321,7 @@ Per-user, per-day revision counters for the Home **Daily activity** chart. Writt
 
 **Keys:** PK `(user_id, activity_date)` — also serves the month range read.
 
-**Extending:** new daily metrics (e.g. sessions completed) are added as counter columns with default `0`. History is per user, so deleting entities/topics/categories does not change it. Lifetime counters that existed before this table are not backfilled.
+**Extending:** new daily metrics (e.g. sessions completed) are added as counter columns with default `0`. History is per user, so deleting cards/topics/categories does not change it. Lifetime counters that existed before this table are not backfilled.
 
 ---
 
@@ -410,7 +410,7 @@ Additional roles (e.g. `manager`) are added as rows + `role_permissions` mapping
 
 | `code` | Meaning |
 |--------|---------|
-| `content:manage_own` | Create/update/delete own categories, topics, entities, blocks, media |
+| `content:manage_own` | Create/update/delete own categories, topics, cards, blocks, media |
 | `content:manage_any` | Manage any user’s content (admin) |
 | `users:manage` | List, activate/deactivate, assign roles to users (admin) |
 
@@ -433,14 +433,14 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 | Category may have zero topics | Allowed |
 | Delete category only when empty | `ON DELETE RESTRICT` on `topics.category_id` + app check |
 | Topic belongs to exactly one category | `topics.category_id` NOT NULL FK |
-| Topic may have zero entities | Allowed |
-| Entity belongs to exactly one topic | `entities.topic_id` NOT NULL FK |
-| Entity title required | `entities.title` NOT NULL |
+| Topic may have zero cards | Allowed |
+| Card belongs to exactly one topic | `entities.topic_id` NOT NULL FK |
+| Card title required | `entities.title` NOT NULL |
 | Revised / skipped counters start at 0 | `revised_count` / `skipped_count` NOT NULL, default `0`; non-negative |
 | Done increments revised_count | Player **Done** → `revised_count + 1` |
 | Skip does not count as revised | Player **Skip** → `skipped_count + 1` only |
-| Excluded entities are not Player-eligible | Filter `visibility = 'included'` when building a Player pack |
-| 0–20 constructor blocks per entity | Unique positions 0–19; app disables add at 20 |
+| Excluded cards are not Player-eligible | Filter `visibility = 'included'` when building a Player pack |
+| 0–20 constructor blocks per card | Unique positions 0–19; app disables add at 20 |
 | Block order persisted | `entity_blocks.position` |
 | User sees only own content | Filter via `categories.user_id` (admins use `content:manage_any`) |
 | Registration assigns regular role | Insert into `user_roles` with `user` |
@@ -450,7 +450,7 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 ### Ownership queries
 
 - List a user’s categories: `WHERE categories.user_id = :userId`
-- Topics / entities / blocks: join through `categories` → `topics` → `entities` → `entity_blocks`
+- Topics / cards / blocks: join through `categories` → `topics` → `entities` → `entity_blocks`
 - Admins with `content:manage_any` may omit the owner filter
 
 ---
@@ -460,7 +460,7 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 - **UUID PKs** keep IDs safe for distributed generation and client-side create flows.
 - **Ownership at category level** avoids denormalizing `user_id` onto every child while keeping ACL joins short; add covering indexes on FK columns as volume grows.
 - **New block types** extend the `block_type` enum (or check constraint) and either reuse `content_json` / a new side table — hierarchy tables stay unchanged.
-- **List rows and media** stay normalized so large lists and many images do not bloat entity or block rows.
+- **List rows and media** stay normalized so large lists and many images do not bloat card or block rows.
 - **RBAC join tables** allow new roles and permissions without altering `users`.
 
 ---
@@ -471,7 +471,7 @@ Not modeled in v1 (may appear in later schema revisions):
 
 - Revision **session** / **session summary** tables (Player session state is client-side; durable counters and eligibility are on `entities`)
 - Templates / template fields
-- Statistics aggregates (beyond summing entity counters)
+- Statistics aggregates (beyond summing card counters)
 - Category icon, color, description (PRODUCT: optional future fields)
 - Email verification tokens (column `email_verified_at` is reserved only)
 - Soft deletes / audit log tables

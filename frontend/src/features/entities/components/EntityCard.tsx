@@ -69,7 +69,7 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                                 visibility: included ? 'included' : 'excluded',
                             })
                         }
-                        ariaLabel='Entity visibility'
+                        ariaLabel='Card visibility'
                         onTooltip='Shown in the Player'
                         offTooltip='Hidden from the Player'
                     />
@@ -79,14 +79,14 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                 <>
                     <PlayButton
                         scope={{ type: 'entity', entityId: entity.id }}
-                        ariaLabel='Play entity'
+                        ariaLabel='Play card'
                         className={listRowActionClassName.play}
                         isHighlighted={isHighlighted}
                     />
                     <Button
                         variant='ghost'
                         size='icon'
-                        aria-label='Edit entity'
+                        aria-label='Edit card'
                         className={listRowActionClassName.edit}
                         onClick={() => onEdit(entity.id)}
                     >
@@ -95,14 +95,14 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                     <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
                         <AlertDialogTrigger
                             render={
-                                <Button variant='destructive' size='icon' className={listRowActionClassName.remove} aria-label='Remove entity'>
+                                <Button variant='destructive' size='icon' className={listRowActionClassName.remove} aria-label='Remove card'>
                                     <Trash2Icon />
                                 </Button>
                             }
                         />
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Remove entity?</AlertDialogTitle>
+                                <AlertDialogTitle>Remove card?</AlertDialogTitle>
                                 <AlertDialogDescription>
                                     This will permanently remove &ldquo;{entity.title}&rdquo;. This action cannot be undone.
                                 </AlertDialogDescription>

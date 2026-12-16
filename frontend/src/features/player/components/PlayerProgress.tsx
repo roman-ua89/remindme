@@ -20,7 +20,7 @@ function getSegmentState(index: number, completedInBatch: number): SegmentState 
     return index === completedInBatch ? 'current' : 'upcoming';
 }
 
-/** One segment per entity in the pack: done, the one on screen now, then upcoming. */
+/** One segment per card in the pack: done, the one on screen now, then upcoming. */
 export const PlayerProgress = ({ progress }: PlayerProgressProps) => {
     const { completedInBatch, batchTotal, remainingInBatch } = progress;
 

@@ -7,7 +7,7 @@ const isCurrentUserKey = (queryKey: readonly unknown[]) =>
 
 /**
  * After a logout, an account deletion, or before another account signs in on this tab: the tab re-renders as a guest,
- * and every cached query of the old account (library, entities, stats, activity, Player packs) is dropped.
+ * and every cached query of the old account (library, cards, stats, activity, Player packs) is dropped.
  */
 export function clearSessionQueries(queryClient: QueryClient) {
     // Set to null (guest) rather than remove: mounted components re-render logged out without a refetch or a pending state.

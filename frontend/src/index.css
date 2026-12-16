@@ -91,7 +91,7 @@
     --blocks-meter-from: var(--drop);
     --blocks-meter-to: var(--tree-leaf);
 
-    /* entity list */
+    /* card list */
     --action-play: #f8ede7;
     --action-play-row-hover: #efd6ca;
     --action-play-hover: #e6c3b2;
@@ -270,7 +270,7 @@ body {
     --color-blocks-meter-from: var(--blocks-meter-from);
     --color-blocks-meter-to: var(--blocks-meter-to);
 
-    /* entity list */
+    /* card list */
     --color-action-play: var(--action-play);
     --color-action-play-row-hover: var(--action-play-row-hover);
     --color-action-play-hover: var(--action-play-hover);

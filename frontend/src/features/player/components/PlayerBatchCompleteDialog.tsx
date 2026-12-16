@@ -14,7 +14,7 @@ export const PlayerBatchCompleteDialog = ({ open, isLoading = false, onNextBatch
             <DialogContent showCloseButton={false}>
                 <DialogHeader>
                     <DialogTitle className='text-2xl'>Batch complete</DialogTitle>
-                    <DialogDescription>You finished this pack. Get the next 3 entities or return Home.</DialogDescription>
+                    <DialogDescription>You finished this pack. Get the next 3 cards or return Home.</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <Button type='button' variant='outline' size='lg' onClick={onHome} disabled={isLoading}>

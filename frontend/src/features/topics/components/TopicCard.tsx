@@ -47,13 +47,13 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                     {topic.name}
                 </Link>
             }
-            meta={`${topic.entityCount} ${topic.entityCount === 1 ? 'entity' : 'entities'}`}
+            meta={`${topic.entityCount} ${topic.entityCount === 1 ? 'card' : 'cards'}`}
             hidden={topic.visibility === 'excluded'}
             details={
                 <>
                     <EntityMarkerDots
                         hidden={topic.hasExcludedEntities}
-                        hiddenLabel='Some entities are hidden from the Player'
+                        hiddenLabel='Some cards are hidden from the Player'
                         markers={topic.markers}
                     />
                     <VisibilitySwitch
@@ -67,8 +67,8 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                             })
                         }
                         ariaLabel='Topic visibility'
-                        onTooltip='Exclude all entities in this topic from the Player'
-                        offTooltip='Include all entities in this topic in the Player'
+                        onTooltip='Exclude all cards in this topic from the Player'
+                        offTooltip='Include all cards in this topic in the Player'
                     />
                 </>
             }

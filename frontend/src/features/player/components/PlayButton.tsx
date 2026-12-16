@@ -46,7 +46,7 @@ export const PlayButton = ({ scope, disabled = false, ariaLabel, className, isHi
                 </Button>
             </TooltipTrigger>
             <TooltipContent>
-                <p>{disabled ? 'Category must have at least one entity' : ariaLabel}</p>
+                <p>{disabled ? 'Category must have at least one card' : ariaLabel}</p>
             </TooltipContent>
         </Tooltip>
     );

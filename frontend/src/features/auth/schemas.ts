@@ -1,6 +1,16 @@
-import { forgotPasswordSchema, loginSchema, registerSchema, resendVerificationSchema, resetPasswordSchema } from '@remindme/contracts/auth';
+import {
+    forgotPasswordSchema,
+    loginSchema,
+    newPasswordSchema,
+    registerSchema,
+    resendVerificationSchema,
+    resetPasswordSchema,
+} from '@remindme/contracts/auth';
 import type { ForgotPasswordInput, LoginInput, ResendVerificationInput } from '@remindme/contracts/auth';
+import { MessageKey, messages } from '@remindme/contracts/messages';
 import { z } from 'zod';
+
+import { isCommonPassword } from '@/features/auth/utils/common-password';
 
 export const loginFormSchema = loginSchema;
 
@@ -20,10 +30,21 @@ const passwordsMatch = (values: { password: string; confirmPassword: string }) =
 
 const PASSWORDS_MISMATCH = { message: 'Passwords do not match', path: ['confirmPassword'] };
 
-// The password rule (6–20 characters, with its messages) comes from the contract, so the form and the API always agree.
+/**
+ * A password being set: create account, reset, and change in Account. The length and byte rules come from the contract, then
+ * the common-password list. The list is checked only once those rules pass, so it is not loaded for a password already refused.
+ * The API refuses the same passwords.
+ */
+export const newPasswordFormSchema = newPasswordSchema.refine(async (password) => !(await isCommonPassword(password)), {
+    message: messages[MessageKey.AUTH_PASSWORD_COMMON],
+    when: (payload) => payload.issues.length === 0,
+});
+
+// The password rule comes from the contract (plus the common-password check above), so the form and the API agree.
 export const registerFormSchema = registerSchema
     .omit({ displayName: true })
     .extend({
+        password: newPasswordFormSchema,
         confirmPassword: confirmPasswordSchema,
     })
     .refine(passwordsMatch, PASSWORDS_MISMATCH);
@@ -32,6 +53,7 @@ export const registerFormSchema = registerSchema
 export const resetPasswordFormSchema = resetPasswordSchema
     .omit({ token: true })
     .extend({
+        password: newPasswordFormSchema,
         confirmPassword: confirmPasswordSchema,
     })
     .refine(passwordsMatch, PASSWORDS_MISMATCH);

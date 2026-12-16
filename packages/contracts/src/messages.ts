@@ -11,6 +11,7 @@ export const MessageKey = {
   AUTH_PASSWORD_RESET: 'auth.password_reset',
   AUTH_PASSWORD_CHANGED: 'auth.password_changed',
   AUTH_PASSWORD_UNCHANGED: 'auth.password_unchanged',
+  AUTH_PASSWORD_COMMON: 'auth.password_common',
   AUTH_RESET_EMAIL_SENT: 'auth.reset_email_sent',
   AUTH_INVALID_VERIFICATION_TOKEN: 'auth.invalid_verification_token',
   AUTH_EMAIL_VERIFIED: 'auth.email_verified',
@@ -45,6 +46,7 @@ export const messages = {
   [MessageKey.AUTH_PASSWORD_RESET]: 'Password has been reset',
   [MessageKey.AUTH_PASSWORD_CHANGED]: 'Password changed. Other devices were signed out.',
   [MessageKey.AUTH_PASSWORD_UNCHANGED]: 'New password must be different from the current one',
+  [MessageKey.AUTH_PASSWORD_COMMON]: 'This password is too common. Choose a different one.',
   [MessageKey.AUTH_RESET_EMAIL_SENT]:
     'If the email exists, a reset link has been sent',
   [MessageKey.AUTH_INVALID_VERIFICATION_TOKEN]:

@@ -307,7 +307,7 @@ erDiagram
     }
 ```
 
-**Dependency order** (why auth was built first): everything except `auth` needs `req.user`. Content modules depend on the hierarchy: categories → topics → entities.
+**Dependency order** (why auth was built first): everything except `auth` needs `req.user`. Content modules depend on the hierarchy: categories → topics → cards.
 
 ---
 
@@ -552,7 +552,7 @@ flowchart LR
 | Step | Where |
 |------|--------|
 | Upload `POST /media/upload` | File bytes → storage driver (`lib/storage.ts`): `local` writes `uploads/<storageKey>`, `vercel-blob` uploads a public blob and keeps its URL as `storageKey`; metadata → `media_assets` table |
-| Reference in entity | Entity block stores `mediaAssetId`; response includes `mediaUrl` (`lib/media-url.ts`): `/api/v1/media/files/:storageKey` for local keys, the blob URL unchanged for `vercel-blob` |
+| Reference in card | Card block stores `mediaAssetId`; response includes `mediaUrl` (`lib/media-url.ts`): `/api/v1/media/files/:storageKey` for local keys, the blob URL unchanged for `vercel-blob` |
 | Serve `GET /media/files/:storageKey` | Lookup in DB → `res.sendFile` from disk (`local`) or redirect to the blob URL (`vercel-blob`) |
 
 ```mermaid
@@ -569,8 +569,8 @@ sequenceDiagram
     Med-->>FE: { id, url, mimeType, … }
 
     FE->>Ent: POST …/entities { blocks: [{ blockType: image, mediaAssetId }] }
-    Ent->>DB: INSERT entity + blocks
-    Ent-->>FE: entity with mediaUrl in block
+    Ent->>DB: INSERT card + blocks
+    Ent-->>FE: card with mediaUrl in block
 
     FE->>Med: GET /media/files/:storageKey
     Med->>DB: find asset
@@ -582,12 +582,12 @@ sequenceDiagram
 
 ## 11. Transactions and complex writes
 
-The **entities** module is the most complex: saving an entity can touch `entities`, `entity_blocks`, `list_block_rows`, and reference `media_assets`.
+The **`entities`** module is the most complex: saving a card can touch `entities`, `entity_blocks`, `list_block_rows`, and reference `media_assets`.
 
 `prisma.$transaction` ensures **all-or-nothing** writes — if one insert fails, everything rolls back.
 
 Used in:
-- `entities.service` — create/update entity with many blocks
+- `entities.service` — create/update card with many blocks
 - `auth.service` — reset password + mark token used; verify email + mark token used
 
 ---
@@ -601,7 +601,7 @@ Used in:
 | `*.routes.ts` | `middleware/` | Express middleware chain |
 | `*.routes.ts` | `@remindme/contracts` | Import Zod schemas for `validate()` |
 | `*.service.ts` | `lib/prisma` | All database access |
-| `*.service.ts` | `lib/ownership` | Verify user owns category/topic/entity |
+| `*.service.ts` | `lib/ownership` | Verify user owns category/topic/card |
 | `*.service.ts` | `lib/errors` | Throw typed errors |
 | `auth.service` | `lib/jwt` | Sign tokens at login |
 | `middleware/auth` | `lib/jwt` | Verify tokens on each request |

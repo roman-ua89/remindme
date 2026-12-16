@@ -53,15 +53,15 @@ export function PageContainer({ children }: { children: React.ReactNode }) {
 
 | Layout | Used on | Shell |
 |--------|---------|-------|
-| **Auth layout** | Reset password, Verify email (sign in, create account and forgot password are one dialog on Home) | No app nav; centered card inside viewport |
-| **App layout** | Home, Categories, Category detail, Topic detail, Entity constructor (full page) | Header + `PageContainer` + page body |
+| **Auth layout** | Reset password, Verify email (sign in, create account and forgot password are one dialog on Home) | No app nav; centered panel inside viewport |
+| **App layout** | Home, Categories, Category detail, Topic detail, Card constructor (full page) | Header + `PageContainer` + page body |
 | **Player** | Player (`/player`) | Own top bar (Player heading, timer, next-drop chip, Stop); no app header |
 
 ```mermaid
 flowchart TB
   subgraph auth [Auth layout]
     AuthViewport[Full viewport]
-    AuthCard[Auth card ~400px]
+    AuthCard[Auth panel ~400px]
     AuthViewport --> AuthCard
   end
   subgraph app [App layout]
@@ -106,10 +106,10 @@ Every app-layout page shows an **`AppBreadcrumbs`** component directly **above t
 | Categories | `Home` › `Categories` | Home → `/`; Categories is current |
 | Category detail | `Home` › `Categories` › `Category: English` | Home → `/`; Categories → `/categories`; category segment is current |
 | Topic detail | `Home` › `Categories` › `Category: English` › `Topic: Verbs` | Home → `/`; Categories → `/categories`; category → category detail; topic segment is current |
-| Entity constructor (full page) | `Home` › `Categories` › `Category: English` › `Topic: Verbs` › `Entity: {title}` | Same as topic detail; the entity segment is current and shows the title as typed |
-| Player | *(none); the entity card shows a muted Category › Topic line | Immersive revision mode; **Stop** replaces back navigation |
+| Card constructor (full page) | `Home` › `Categories` › `Category: English` › `Topic: Verbs` › `Card: {title}` | Same as topic detail; the card segment is current and shows the title as typed |
+| Player | *(none); the card shows a muted Category › Topic line | Immersive revision mode; **Stop** replaces back navigation |
 
-Label format is fixed: **`Category: <name>`**, **`Topic: <name>`** and **`Entity: <title>`** — include the prefix in the visible text. The current (last) segment uses `BreadcrumbPage` (non-link); ancestors use `BreadcrumbLink`.
+Label format is fixed: **`Category: <name>`**, **`Topic: <name>`** and **`Card: <title>`** — include the prefix in the visible text. The current (last) segment uses `BreadcrumbPage` (non-link); ancestors use `BreadcrumbLink`.
 
 Auth pages do **not** show breadcrumbs.
 
@@ -126,37 +126,37 @@ Page title block pattern (breadcrumbs above the title):
 Home › Categories                              [ + Add category ]
 Categories
 
-Home › Category: English › Topic: Verbs        [ + Add entity ]
-Entities
+Home › Category: English › Topic: Verbs        [ + Add card ]
+Cards
 ```
 
-### 2.2 First-run tip card
+### 2.2 First-run tip panel
 
-Signed-in users see a tip card that names the next step: Tip 1 (Getting started) until they create their first entity, ever, then Tip 2 (Ready to revise) while the library has an entity and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip card → content. The card is the Getting started tip (Tip 1), shown here on Categories:
+Signed-in users see a tip panel that names the next step: Tip 1 (Getting started) until they create their first card, ever, then Tip 2 (Ready to revise) while the library has a card and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip panel → content. The panel is the Getting started tip (Tip 1), shown here on Categories:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  GETTING STARTED                                                 Got it  │
-│  1 Create a category › 2 Add a topic › 3 Add an entity › 4 Build a card  │
+│  1 Create a category › 2 Add a topic › 3 Add a card › 4 Build the card   │
 │  Click Add category and give it a name. You can rename it later.         │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Page | Where the card sits |
+| Page | Where the panel sits |
 |------|---------------------|
-| Home | First thing under the header, above the tree card (Home has no breadcrumbs or title) |
-| Categories, Topics, Entities | Under the breadcrumbs and title row, above the list or the empty prompt |
+| Home | First thing under the header, above the tree panel (Home has no breadcrumbs or title) |
+| Categories, Topics, Cards | Under the breadcrumbs and title row, above the list or the empty prompt |
 | Constructor | Under the breadcrumb row with **Back** / **Save**, above the Title field and the **Add a block** panel |
 
 - **Stepper:** the page's own step is current (terracotta circle, bold label), earlier steps are done (green, ticked), later steps are upcoming (grey). The stepper is not on Ready to revise.
-- **Ready to revise** (Tip 2) uses the same card in green, with the bold line **Now you have something to revise.** and no stepper.
-- **Got it** closes the card for the rest of the browser tab's session. The Player has its own card (Tip 3, §8.1).
+- **Ready to revise** (Tip 2) uses the same panel in green, with the bold line **Now you have something to revise.** and no stepper.
+- **Got it** closes the panel for the rest of the browser tab's session. The Player has its own panel (Tip 3, §8.1).
 
 ---
 
 ## 3. Auth pages
 
-Auth screens are a centered card (**~400px**) on a full-height viewport, inside the 1024px column. Sign in, create account, forgot password and check your email are one dialog on Home (§3.1). Reset password and verify email are pages opened from links in emails (§3.2 and §3.3). They open whether or not the user is signed in.
+Auth screens are a centered panel (**~400px**) on a full-height viewport, inside the 1024px column. Sign in, create account, forgot password and check your email are one dialog on Home (§3.1). Reset password and verify email are pages opened from links in emails (§3.2 and §3.3). They open whether or not the user is signed in.
 
 There are no separate `/auth/register` or `/auth/forgot-password` pages any more. Those screens are views of the dialog.
 
@@ -326,7 +326,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree card, the library counts and two activity charts.
+Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel, the library counts and two activity charts.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -363,7 +363,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 | **How it works** | Four tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are static images rendered from the design mock-ups (`src/assets/onboarding/`). On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
 | **Log in** | Header button (§2) |
 
-**Logged in** — the header shows the user menu. The page shows the tree card, the library counts and two charts side by side.
+**Logged in** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -376,7 +376,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 │ │              1 / 3 today                                     │   │
 │ │              Every 10 minutes in the Player earns 1 drop,    │   │
 │ │              up to 3 a day.                                  │   │
-│ │              4 categories · 12 topics · 87 entities          │   │
+│ │              4 categories · 12 topics · 87 cards             │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────┐  ┌──────────────────────────────┐ │
@@ -393,14 +393,14 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 | Element | Behavior |
 |---------|----------|
-| **Tree card** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops"), today's earned drops ("{earned} / 3 today") and a line under them: "Every 10 minutes in the Player earns 1 drop, up to 3 a day." until the daily cap is reached, or "You've reached today's limit of 3 drops. Come back tomorrow for more." once it is. The "Your tree shrank by a stage" line shows when decay has lowered the tree by a stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
-| **Library counts** | Categories, topics and entities from the API, inline with thin dividers; an em dash while loading |
+| **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops"), today's earned drops ("{earned} / 3 today") and a line under them: "Every 10 minutes in the Player earns 1 drop, up to 3 a day." until the daily cap is reached, or "You've reached today's limit of 3 drops. Come back tomorrow for more." once it is. The "Your tree shrank by a stage" line shows when decay has lowered the tree by a stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
+| **Library counts** | Categories, topics and cards from the API, inline with thin dividers; an em dash while loading |
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
-| **Daily activity** | Left chart card. Headline: revised and skipped totals for the month on screen. Stacked bars per day: skipped at the bottom, revised on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
-| **Time in Player** | Right chart card. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
-| **First-run tip** | Getting started or Ready to revise card (§2.2), first under the header, above the tree card, while it applies |
+| **Daily activity** | Left chart panel. Headline: revised and skipped totals for the month on screen. Stacked bars per day: skipped at the bottom, revised on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
+| **Time in Player** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
+| **First-run tip** | Getting started or Ready to revise panel (§2.2), first under the header, above the tree panel, while it applies |
 
-The two chart cards sit side by side from 768px wide.
+The two chart panels sit side by side from 768px wide.
 
 ---
 
@@ -417,12 +417,12 @@ Lists all categories. **Add category** opens a popover (not a separate page). Th
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
 │ │  English                            75%   [ ▶ ] [ ✎ ] [ × ]  │   │
-│ │  2 topics · 12 entities                                      │   │
+│ │  2 topics · 12 cards                                         │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
 │ │  TypeScript                         40%   [ ▶ ] [ ✎ ] [ × ]  │   │
-│ │  1 topic · 3 entities                                        │   │
+│ │  1 topic · 3 cards                                           │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │                             ‹  1  2  ›                             │
@@ -430,19 +430,19 @@ Lists all categories. **Add category** opens a popover (not a separate page). Th
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-Each row is the shared `ListRow` card: title and meta line on the left; markers, the completion percentage and three round 40px buttons on the right. Row actions are icon-only buttons with the action name in `aria-label`; there are no dropdown menus. The pagination sits below the list, with the current page in the accent colour.
+Each row is the shared `ListRow` component: title and meta line on the left; markers, the completion percentage and three round 40px buttons on the right. Row actions are icon-only buttons with the action name in `aria-label`; there are no dropdown menus. The pagination sits below the list, with the current page in the accent colour.
 
 | Element | Behavior |
 |---------|----------|
 | Row title | Tap name → Category detail |
-| Meta line | `N topics · M entities`, singular for one (`1 topic`, `1 entity`) |
-| Completion | Percentage, shown when the category has entities |
-| Markers | Dots for Needs edit and To remove; a grey dot when some entities are hidden from the Player |
-| **Play** | `/player?categoryId=…`; disabled, with a tooltip, when the category has no entities |
+| Meta line | `N topics · M cards`, singular for one (`1 topic`, `1 card`) |
+| Completion | Percentage, shown when the category has cards |
+| Markers | Dots for Needs edit and To remove; a grey dot when some cards are hidden from the Player |
+| **Play** | `/player?categoryId=…`; disabled, with a tooltip, when the category has no cards |
 | **Edit** | Opens the rename popover |
 | **Delete** | Opens a confirmation; disabled, with a tooltip, unless the category has no topics |
 | **+ Add category** | Primary button; opens the popover (§4.1) |
-| **Tip card** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
+| **Tip panel** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
 
 Categories have no visibility switch, so their rows are never hidden.
 
@@ -493,26 +493,26 @@ Shown when the user has no categories yet.
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-The header is left-aligned, as on every page; only the prompt card is centred. The prompt has no description line: its title and **+ Add category** are all it shows, and the tip card (§2.2) above it explains the step.
+The header is left-aligned, as on every page; only the prompt panel is centred. The prompt has no description line: its title and **+ Add category** are all it shows, and the tip panel (§2.2) above it explains the step.
 
 ---
 
 ## 4b. Account settings — `/account`
 
-Signed-in users only. Opened from **Account settings** in the user menu, which stays highlighted while the page is open. The page has the app header, the breadcrumb `Home` › `Account settings`, the title, and two columns: a section nav on the left and the cards on the right. Inside the **Profile** card, the avatar and the name line show the display name, or the email when no name is set, and **Member since** with the account's creation date.
+Signed-in users only. Opened from **Account settings** in the user menu, which stays highlighted while the page is open. The page has the app header, the breadcrumb `Home` › `Account settings`, the title, and two columns: a section nav on the left and the panels on the right. Inside the **Profile** panel, the avatar and the name line show the display name, or the email when no name is set, and **Member since** with the account's creation date.
 
 | Element | Behavior |
 |---------|----------|
 | **Breadcrumb `Home`** | Goes to Home (`/`) |
-| **Section nav** | **Profile** is the only section with a page, shown as current. **Password & security** and **Delete account** scroll to their cards. Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
+| **Section nav** | **Profile** is the only section with a page, shown as current. **Password & security** and **Delete account** scroll to their panels. Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
 | **Display name** | Optional, trimmed, max 100 characters. An empty name saves as no name. **Save profile** (green) is enabled only when the name differs from the saved one and is valid; saving shows "Profile saved" |
-| **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email card below and focuses **New email**; it is hidden while the card is open |
-| **Change email card** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the card. While a request is pending the card stays open, and Cancel does not touch the request |
-| **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the card open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
-| **Password & security card** | Between the email cards and Delete account. Its header says changing the password signs out all other devices. **Current password** (required), **New password** and **Confirm new password**, each with the eye toggle; the confirmation shows a green **Passwords match** hint when it matches. **Update password** (green) is enabled once the form is valid: the new password is 6–20 characters, the confirmation matches it, and it differs from the current one. On success the fields clear, this browser stays signed in, every other session ends, and the toast says "Password changed. Other devices were signed out." A wrong current password, or a new one equal to it, shows under its field, with no toast |
+| **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email panel below and focuses **New email**; it is hidden while the panel is open |
+| **Change email panel** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the panel. While a request is pending the panel stays open, and Cancel does not touch the request |
+| **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the panel open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
+| **Password & security panel** | Between the email panels and Delete account. Its header says changing the password signs out all other devices. **Current password** (required), **New password** and **Confirm new password**, each with the eye toggle; the confirmation shows a green **Passwords match** hint when it matches. **Update password** (green) is enabled once the form is valid: the new password is 6–20 characters and not on the common-password list, the confirmation matches it, and it differs from the current one. On success the fields clear, this browser stays signed in, every other session ends, and the toast says "Password changed. Other devices were signed out." A wrong current password, or a new one equal to it, shows under its field, with no toast. A new password on the common-password list shows "This password is too common. Choose a different one." under **New password**, also with no toast |
 | **Forgot it? link** | Under **Current password**: "Forgot it? Reset by email". It emails a reset link to the account address straight away, with no form, and toasts "We sent a reset link to {email}". Disabled while the request is pending |
 | **Strength meter** | Under **New password**: four bars and a hint such as "Good · 6–20 characters". The label is Too short, Weak, Fair, Good or Strong, and it updates as you type. It is advisory and never blocks **Update password**. A field error replaces the hint; until something is typed, only a field error shows |
-| **Delete account card** | Last card, with a red tint. It says what is removed: the account, the library counts (categories, topics, entities from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
+| **Delete account panel** | Last panel, with a red tint. It says what is removed: the account, the library counts (categories, topics, cards from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
 | **Delete account dialog** | "Delete your account?" with **Password** and **Type your email** (must match the account email, case ignored). **Delete forever** (solid red) is enabled once both are valid. A wrong password or email shows under its field; the last admin gets an error toast. On success the session ends, the app goes to Home as a guest and shows "Your account has been deleted". **Cancel** clears the fields |
 
 ---
@@ -530,12 +530,12 @@ Lists topics in one category.
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
 │ │  Verbs                                   [ on ]   ▶   ✎   ×  │   │
-│ │  3 entities                                                  │   │
+│ │  3 cards                                                     │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
 │ │  Idioms                                  [ off ]  ▶   ✎   ×  │   │
-│ │  5 entities                                                  │   │
+│ │  5 cards                                                     │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
@@ -546,13 +546,13 @@ Lists topics in one category.
 | **Breadcrumbs** | `Home` › `Categories` › `Category: {name}`, above the title |
 | **Back to Categories** | Outline button → `/categories` |
 | **+ Add topic** | Primary button; opens the popover (§5.1) |
-| Topic row | Title links to Topic detail; meta line `N entities` (singular for one) |
-| **Visibility switch** | Topic visibility. Switching it changes every entity in the topic (in or out of the Player). Disabled while the topic has no entities. When off, the row is dashed (hidden) |
+| Topic row | Title links to Topic detail; meta line `N cards` (singular for one) |
+| **Visibility switch** | Topic visibility. Switching it changes every card in the topic (in or out of the Player). Disabled while the topic has no cards. When off, the row is dashed (hidden) |
 | Markers | As on the category rows |
-| **Play** | `/player?topicId=…`; disabled when the topic has no entities |
+| **Play** | `/player?topicId=…`; disabled when the topic has no cards |
 | **Edit** | Opens the rename popover |
-| **Delete** | Opens a confirmation; disabled unless the topic has no entities |
-| **Tip card** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
+| **Delete** | Opens a confirmation; disabled unless the topic has no cards |
+| **Tip panel** | Under the breadcrumbs and title row, above the list (§2.2), while it applies |
 
 The category itself is renamed or deleted from the Categories list (§4a).
 
@@ -601,20 +601,20 @@ Anchored to **+ Add topic**, same pattern as the category popover (§4.1).
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-The tip card (§2.2) sits above the prompt, which has no description line: its title and **+ Add topic** are all it shows.
+The tip panel (§2.2) sits above the prompt, which has no description line: its title and **+ Add topic** are all it shows.
 
 ---
 
 ## 6. Topic detail — `/categories/$categoryId/topics/$topicId`
 
-Lists entities (shown by **Title**) in one topic.
+Lists cards (shown by **Title**) in one topic.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
 │  RemindMe                                         [ User menu ▾ ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  Home › Categories › Category: English › Topic: Verbs              │
-│  Entities                  [ ‹ Back to Topics ]  [ + Add entity ]  │
+│  Cards                  [ ‹ Back to Topics ]  [ + Add card ]       │
 │  [ Search … ]                                                      │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
@@ -634,16 +634,16 @@ Lists entities (shown by **Title**) in one topic.
 |---------|----------|
 | **Breadcrumbs** | `Home` › `Categories` › `Category: {name}` › `Topic: {name}`, above the title |
 | **Back to Topics** | Outline button → Category detail |
-| **+ Add entity** | Primary button → Entity constructor page (`…/entities/new`, §7.1) |
+| **+ Add card** | Primary button → Card constructor page (`…/entities/new`, §7.1) |
 | **Search** | Field above the list (`ListSearchInput`) |
-| Entity row | Title links to the Entity constructor (`…/entities/$entityId`). Meta line: `Created {date}`, then `· Edited {date}` after a save (dates as d-MM-yyyy) |
+| Card row | Title links to the Card constructor (`…/entities/$entityId`). Meta line: `Created {date}`, then `· Edited {date}` after a save (dates as d-MM-yyyy) |
 | **N revised** | `revised_count`, muted, before the visibility switch |
 | **Visibility switch** | "Shown in the Player" when on, "Hidden from the Player" when off. When off, the row is dashed (hidden) |
 | Markers | Dots for Needs edit and To remove; a grey dot when hidden |
-| **Play** | `/player?entityId=…` (a pack of one entity) |
-| **Edit** | Pencil button → Entity constructor page |
+| **Play** | `/player?entityId=…` (a pack of one card) |
+| **Edit** | Pencil button → Card constructor page |
 | **Remove** | Trash button; opens a confirmation |
-| **Tip card** | Under the breadcrumbs and title row, above the search and the list (§2.2), while it applies |
+| **Tip panel** | Under the breadcrumbs and title row, above the search and the list (§2.2), while it applies |
 
 ---
 
@@ -658,35 +658,35 @@ Lists entities (shown by **Title**) in one topic.
 │  Verbs                                                             │
 │                                                                    │
 │                    ┌─────────────────────┐                         │
-│                    │   (entity icon)     │                         │
+│                    │   (card icon)       │                         │
 │                    │                     │                         │
-│                    │  No entities yet    │                         │
+│                    │  No cards yet       │                         │
 │                    │                     │                         │
-│                    │  [ + Add entity ]   │                         │
+│                    │  [ + Add card ]     │                         │
 │                    └─────────────────────┘                         │
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-The tip card (§2.2) sits above the prompt, which has no description line: its title and **+ Add entity** are all it shows.
+The tip panel (§2.2) sits above the prompt, which has no description line: its title and **+ Add card** are all it shows.
 
 ---
 
-## 7. Entity constructor
+## 7. Card constructor
 
-The Entity constructor is a full page with two panels: the content on the left and the block templates on the right. It opens from **+ Add entity** (`…/entities/new`) and from **Edit** on an entity row (`…/entities/$entityId`). The modal in §7.2 is not built yet.
+The Card constructor is a full page with two panels: the content on the left and the block templates on the right. It opens from **+ Add card** (`…/entities/new`) and from **Edit** on a card row (`…/entities/$entityId`). The modal in §7.2 is not built yet.
 
 ### 7.1 Full page — `/categories/…/topics/…/entities/new` or `…/$entityId`
 
 Uses the app header and `PageContainer`.
 
-**Header row:** the breadcrumb trail (`Home` › `Category: {name}` › `Topic: {name}` › `Entity: {title}`, title as typed) on the left, and **Back** (outline) and **Save** (green) on the right of the same row. **Save** is disabled until the form has changes and at least one block; on success it returns to Topic detail. **Back** returns to Topic detail and asks to discard first when there are unsaved changes.
+**Header row:** the breadcrumb trail (`Home` › `Category: {name}` › `Topic: {name}` › `Card: {title}`, title as typed) on the left, and **Back** (outline) and **Save** (green) on the right of the same row. **Save** is disabled until the form has changes and at least one block; on success it returns to Topic detail. **Back** returns to Topic detail and asks to discard first when there are unsaved changes.
 
-While a first-run tip applies (§2.2), a tip card sits under the header row, above the Title field and the **Add a block** panel.
+While a first-run tip applies (§2.2), a tip panel sits under the header row, above the Title field and the **Add a block** panel.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│ Home › … › Topic: Verbs › Entity: Present Simple [ Back ] [ Save ] │
+│ Home › … › Topic: Verbs › Card: Present Simple [ Back ] [ Save ]   │
 ├────────────────────────────────────────────────────────────────────┤
 │ ┌─ Content ──────────────────────────────┐  ┌─ Templates ────────┐ │
 │ │  Title *                               │  │ Shown in the Player│ │
@@ -708,16 +708,16 @@ While a first-run tip applies (§2.2), a tip card sits under the header row, abo
 │                                             │ [ Preview ]        │ │
 │                                             └────────────────────┘ │
 │                                                                    │
-│  [ Delete this entity ]                                            │
+│  [ Delete this card ]                                              │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 | Panel | Contents |
 |-------|----------|
-| **Left — Content** | Title field (required, up to 75 symbols); in edit mode the marker toggle (Needs edit / To remove) sits beside it. Block cards follow in order |
+| **Left — Content** | Title field (required, up to 75 symbols); in edit mode the marker toggle (Needs edit / To remove) sits beside it. Blocks follow in order |
 | **Right — Templates** | In edit mode: **Shown in the Player** switch and a divider. Then **Add a block** with the hint "Hover to preview, click to add.", the five templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
 
-The panel is a card. Each template is a card with a coloured icon tile (Text grey, Code lavender, List green, Link blue; Image is hidden in the MVP, though existing image blocks still open and save), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
+The panel is a plain surface. Each template is a button with a coloured icon tile (Text grey, Code lavender, List green, Link blue; Image is hidden in the MVP, though existing image blocks still open and save), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
 
 | Template | Block editor (left column, after insert) |
 |----------|------------------------------------------|
@@ -733,21 +733,21 @@ The panel is a card. Each template is a card with a coloured icon tile (Text gre
 | **Click template** | Adds a block of that type at the end; the placeholder becomes its editor |
 | `≡` | Drag handle, reorders blocks |
 | `×` | Removes the block |
-| **Delete this entity** | Edit mode only, below the form; asks for confirmation |
+| **Delete this card** | Edit mode only, below the form; asks for confirmation |
 
-Templates are disabled when the entity already has **20 blocks** (Title excluded); the panel then shows "Maximum 20 blocks reached".
+Templates are disabled when the card already has **20 blocks** (Title excluded); the panel then shows "Maximum 20 blocks reached".
 
 ---
 
-### 7.2 Entity constructor modal (from Topic detail)
+### 7.2 Card constructor modal (from Topic detail)
 
-**Not built yet:** entities open the full page (§7.1) instead. The layout below is the planned modal: same two-panel layout inside a large dialog. Modal width ≈ **960px** (fits inside 1024px column with margin).
+**Not built yet:** cards open the full page (§7.1) instead. The layout below is the planned modal: same two-panel layout inside a large dialog. Modal width ≈ **960px** (fits inside 1024px column with margin).
 
 ```
 ┌──────────────────────────── viewport ────────────────────────────────┐
 │ ░░░░░░░░░░░░░░░░░░░░░░░░░ backdrop ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ │
 │ ░░░  ┌────────────────────── ~960px ──────────────────────────┐ ░░ │
-│ ░░░  │  New entity                                           [×]│ ░░ │
+│ ░░░  │  New card                                           [×]  │ ░░ │
 │ ░░░  ├────────────────────────────┬─────────────────────────────┤ ░░ │
 │ ░░░  │  Content                   │  Templates                  │ ░░ │
 │ ░░░  │  (same as §7.1 left)       │  (same as §7.1 right)       │ ░░ │
@@ -849,7 +849,7 @@ One Code block in the left column, expanded:
 
 ### 7.6 Constructor block — Link type (detail)
 
-One Link block in the left column (same white card as other blocks):
+One Link block in the left column (same white panel as other blocks):
 
 ```
 ┌─ Link ─────────────────────────────────────────────── [≡] [×] ─┐
@@ -861,7 +861,7 @@ One Link block in the left column (same white card as other blocks):
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-Preview / Player rendering: a blue card with an icon tile, the title (only when set), the URL and an arrow on the right.
+Preview / Player rendering: a blue panel with an icon tile, the title (only when set), the URL and an arrow on the right.
 
 ```
 ┌────────────────────────────────────────────────────────────┐
@@ -870,13 +870,13 @@ Preview / Player rendering: a blue card with an icon tile, the title (only when 
 └────────────────────────────────────────────────────────────┘
 ```
 
-Title is optional (hidden when empty). The whole card is a link: it opens the URL in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
+Title is optional (hidden when empty). The whole panel is a link: it opens the URL in a new tab (`target="_blank"`, `rel="noopener noreferrer"`).
 
 ---
 
 ## 8. Player — `/player`
 
-Revision page. Shows one entity at a time as a read-only preview. The Player has its own top bar (Player heading, daily timer, next-drop chip and Stop) and no app header; the entity card shows a muted Category › Topic line above the title. It is an immersive revision mode.
+Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Player heading, daily timer, next-drop chip and Stop) and no app header; the card shows a muted Category › Topic line above the title. It is an immersive revision mode.
 
 ### 8.1 Active session
 
@@ -909,28 +909,28 @@ Revision page. Shows one entity at a time as a read-only preview. The Player has
 |---------|----------|
 | **Timer** | Pill with a blue progress ring: Player time today against the 30-minute daily goal. Shows `--:--` until today's total has loaded |
 | **Next-drop chip** | Pill beside the timer with a droplet icon: "Next drop in N min" (minutes to the next full 10 minutes of Player time today), or "{maxPerDay}/{maxPerDay} today" once the daily cap is reached. Hidden until today's total and the score have loaded |
-| **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current entity |
-| **Tip card** | Green "How the Player works" card (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
-| **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per entity: done (accent), current (soft coral), upcoming (grey) |
-| **Entity card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Fraunces 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
-| **Done** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next entity in the pack |
-| **Skip** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next entity in the pack |
+| **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
+| **Tip panel** | Green "How the Player works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
+| **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
+| **Card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Fraunces 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
+| **Done** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack |
+| **Skip** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack |
 | **Keyboard** | `D` = Done, `S` = Skip. The hint line under the buttons reads "Press D for Done or S for Skip", with the letters as key chips. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
-| **In-memory next** | The next entity is already in the client pack queue: no extra request while playing |
+| **In-memory next** | The next card is already in the client pack queue: no extra request while playing |
 
 Block previews on the card (same render as the constructor preview):
 
 - **Text:** 18px body text; inline code and highlights use a soft paper chip.
 - **Code:** lavender panel. The header shows the language on the left and, while blurred, "Hidden until you reveal it" on the right. When blurred by default, a white **Show code** pill sits over the code. The reveal is one-way.
 - **List:** two-column table with thin dividers and no header row.
-- **Link:** blue card (§7.6).
+- **Link:** blue panel (§7.6).
 - **Image:** unchanged (§7.4).
 
 Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
 ### 8.2 Pack complete / depleted
 
-**Pack complete** — the "Batch complete" dialog appears when the last entity in the pack is Done or Skipped. It has no close button; the user stays on `/player`.
+**Pack complete** — the "Batch complete" dialog appears when the last card in the pack is Done or Skipped. It has no close button; the user stays on `/player`.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -944,7 +944,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 │           │ Batch complete                             │           │
 │           │                                            │           │
 │           │ You finished this pack. Get the next 3     │           │
-│           │ entities or return Home.                   │           │
+│           │ cards or return Home.                      │           │
 │           │                                            │           │
 │           │ [ Go to Home ]   [ Get next 3 ]            │           │
 │           │                                            │           │
@@ -960,7 +960,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 | **Go to Home** | Outline button; leaves the Player, like **Stop** |
 | **Stop** | Still available in the top bar |
 
-**Depleted** — "Nothing to revise" card, shown when the scope has no eligible entities (on open, or after a failed round reset). Its only button is **Go to Home**.
+**Depleted** — "Nothing to revise" panel, shown when the scope has no eligible cards (on open, or after a failed round reset). Its only button is **Go to Home**.
 
 **Loading and error** — "Loading revision pack…" with a spinner; on failure, "Unable to load a revision pack." with **Try again**.
 
@@ -968,7 +968,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
 ## 9. Confirm dialogs (shared pattern)
 
-Used for destructive actions: delete category, delete topic, remove entity. The confirm button is **Remove** in all three; the dialog title names the action.
+Used for destructive actions: delete category, delete topic, remove card. The confirm button is **Remove** in all three; the dialog title names the action.
 
 ```
         ┌─────────────────────────────────────────┐
@@ -996,8 +996,8 @@ Used for destructive actions: delete category, delete topic, remove entity. The 
 | Topic detail | `/categories/$categoryId/topics/$topicId` | App |
 | Account settings (§4b) | `/account` | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId`) | Own top bar, no app header |
-| Entity constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
-| Entity constructor (modal, not built) | — (§7.2) | Dialog |
+| Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
+| Card constructor (modal, not built) | — (§7.2) | Dialog |
 | Add category popover | — (overlay on Categories) | Popover |
 | Add topic popover | — (overlay on Category detail) | Popover |
 
@@ -1010,11 +1010,11 @@ When building UI, wire layouts to these components (see [ARCHITECTURE.md §6.2](
 | Component | Role |
 |-----------|------|
 | `PageContainer` | 1024px centered wrapper (`components/layout/PageContainer.tsx`) |
-| `AuthLayout` | Full-viewport centering for auth card |
+| `AuthLayout` | Full-viewport centering for auth panel |
 | `AppHeader` | Header: logo, today's Player time (logged in) and the user menu or **Log in** |
 | `AppBreadcrumbs` | Shared shadcn breadcrumb trail — import on every app-layout page, placed above the title |
-| `PlayButton` | Icon-only play action on category, topic, and entity list rows → `/player` with scope search param |
-| `ListRow` | Card row for the Categories, Topics and Entities lists (`components/shared/ListRow.tsx`) |
+| `PlayButton` | Icon-only play action on category, topic, and card list rows → `/player` with scope search param |
+| `ListRow` | Row for the Categories, Topics and Cards lists (`components/shared/ListRow.tsx`) |
 | `components/brand/` | Logo, sun glow and tree or drop illustrations for the header and Home |
 
 Suggested Tailwind on app shell outer wrapper:
@@ -1034,7 +1034,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Document | Covers |
 |----------|--------|
-| [PRODUCT.md](PRODUCT.md) | Flows, business rules, entity block types |
+| [PRODUCT.md](PRODUCT.md) | Flows, business rules, card block types |
 | [PLAYER.md](PLAYER.md) | How the Player deals packs, Done/Skip, and round reset |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Routes, feature folders, layout components |
 | [TECH_STACK.md](TECH_STACK.md) | Tailwind, shadcn/ui, TanStack Router |
@@ -1045,16 +1045,16 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
-| 2026-12-05 | Password & security card on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
-| 2026-12-04 | Delete account card and confirmation dialog on Account settings (§4b) |
-| 2026-12-04 | Account settings (`/account`) with the Profile and Change email cards, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
+| 2026-12-05 | Password & security panel on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
+| 2026-12-04 | Delete account panel and confirmation dialog on Account settings (§4b) |
+| 2026-12-04 | Account settings (`/account`) with the Profile and Change email panels, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
 | 2026-11-23 | Redesign: Home (guest and logged in), list pages on the shared `ListRow`, Constructor and Player match the shipped design; Add topic is a popover; the Player has its own top bar |
 | 2026-08-31 | Code template: **Blured by default** checkbox below the editor (§7.1, §7.5) |
 | 2026-08-18 | Player pack progress bar; batch-complete modal (Next 10 / Home); depleted empty state |
-| 2026-07-13 | Entity list rows show gray `{revised_count} revised` label before Play button |
-| 2026-07-13 | Add Player wireframe (`/player`); Play button on category, topic, and entity list rows; completion state |
+| 2026-07-13 | Card list rows show gray `{revised_count} revised` label before Play button |
+| 2026-07-13 | Add Player wireframe (`/player`); Play button on category, topic, and card list rows; completion state |
 | 2026-07-13 | List row actions use icon-only buttons (pencil / trash) with `aria-label` text — not visible labels |
-| 2026-07-13 | Categories, Topics, and Entities list rows use inline action buttons — not dropdown menus |
+| 2026-07-13 | Categories, Topics, and Cards list rows use inline action buttons — not dropdown menus |
 | 2026-07-13 | Add `AppBreadcrumbs` (shadcn) under page titles on all app-layout pages; label format `Home` › `Category: …` › `Topic: …`; replace back links |
 | 2026-07-13 | Initial wireframes — MVP 1024px fixed layout, all v1 pages and overlays |
 | 2026-07-13 | Text template: TipTap rich text editor |

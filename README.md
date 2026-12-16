@@ -30,7 +30,7 @@ The app is [live](https://remindme-app-desktop.vercel.app), and the images are a
 
 ```mermaid
 flowchart LR
-    A["Build<br/>Category → Topic → Entity"] --> B["Revise<br/>in the Player"]
+    A["Build<br/>Category → Topic → Card"] --> B["Revise<br/>in the Player"]
     B --> C["Earn drops<br/>10 min = 1 drop"]
     C --> D["Grow your tree<br/>6 levels"]
     D -.->|"come back tomorrow"| B
@@ -53,18 +53,18 @@ flowchart LR
 <td width="50%" valign="top" align="center">
 <a href="docs/images/categories.png" target="_blank"><img src="docs/images/categories.png" width="400" alt="Categories" /></a><br />
 <b>Categories</b><br />
-<sub>Topic and entity counts, round completion, and one click to revise.</sub>
+<sub>Topic and card counts, round completion, and one click to revise.</sub>
 </td>
 <td width="50%" valign="top" align="center">
-<a href="docs/images/entities.png" target="_blank"><img src="docs/images/entities.png" width="400" alt="Entities" /></a><br />
-<b>Entities</b><br />
+<a href="docs/images/entities.png" target="_blank"><img src="docs/images/entities.png" width="400" alt="Cards" /></a><br />
+<b>Cards</b><br />
 <sub>Search, revision counts and a switch to hide a card from the Player.</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
-<a href="docs/images/constructor.png" target="_blank"><img src="docs/images/constructor.png" width="400" alt="Entity constructor" /></a><br />
-<b>Entity constructor</b><br />
+<a href="docs/images/constructor.png" target="_blank"><img src="docs/images/constructor.png" width="400" alt="Card constructor" /></a><br />
+<b>Card constructor</b><br />
 <sub>Build a card from text, code, image, list and link blocks; drag to reorder.</sub>
 </td>
 <td width="50%" valign="top" align="center">
@@ -135,12 +135,12 @@ Source: [docs/orchestrator.md](docs/orchestrator.md).
 
 ## Features
 
-- **Your own hierarchy.** Organise knowledge as **Category → Topic → Entity**, with search and pagination on every list.
-- **Entity constructor.** An entity is a title plus up to 20 ordered blocks: rich text (TipTap), code (CodeMirror), image, list or link. Reorder blocks by drag and drop and preview before saving.
-- **Player.** Revise entities in small packs, least-revised first, with a timer and pack progress. **Done** and **Skip** (keyboard: `D` / `S`) update each entity's revision counts.
-- **Fair scheduling.** New entities join the current revision tier instead of jumping the queue.
+- **Your own hierarchy.** Organise knowledge as **Category → Topic → Card**, with search and pagination on every list.
+- **Card constructor.** A card is a title plus up to 20 ordered blocks: rich text (TipTap), code (CodeMirror), image, list or link. Reorder blocks by drag and drop and preview before saving.
+- **Player.** Revise cards in small packs, least-revised first, with a timer and pack progress. **Done** and **Skip** (keyboard: `D` / `S`) update each card's revision counts.
+- **Fair scheduling.** New cards join the current revision tier instead of jumping the queue.
 - **Progress.** Monthly **Daily activity** and **Time in Player** charts, counted by your local day, plus a tree with six growth levels: time in the Player earns drops, missed days take them away.
-- **Visibility and markers.** Hide whole topics or single entities from the Player without deleting them.
+- **Visibility and markers.** Hide whole topics or single cards from the Player without deleting them.
 - **Accounts.** Cookie-based login with roles and permissions; admins can manage users.
 
 ## Tech stack
@@ -186,7 +186,7 @@ Details: [orchestrator workflow](docs/orchestrator.md), [agentic CI/CD plan](doc
 
 ## Quality and CI/CD
 
-Vitest covers auth and entity forms, the Player, score, contracts, pagination, daily activity and the storage driver (64 frontend, 17 backend tests).
+Vitest covers auth and card forms, the Player, score, contracts, pagination, daily activity and the storage driver (64 frontend, 17 backend tests).
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 20, 'rankSpacing': 30, 'padding': 6}}}%%

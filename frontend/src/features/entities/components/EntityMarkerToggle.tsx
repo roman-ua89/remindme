@@ -34,7 +34,7 @@ export const EntityMarkerToggle = ({ value, onChange, disabled, className }: Ent
             variant='outline'
             size='sm'
             spacing={2}
-            aria-label='Entity marker'
+            aria-label='Card marker'
             disabled={disabled}
             value={optimisticValue === null ? [] : [String(optimisticValue)]}
             onValueChange={handleValueChange}

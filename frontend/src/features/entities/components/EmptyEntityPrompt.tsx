@@ -17,7 +17,7 @@ export const EmptyEntityPrompt = ({ categoryId, topicId, isHighlighted = false }
                 <EmptyMedia variant='icon'>
                     <FileTextIcon />
                 </EmptyMedia>
-                <EmptyTitle>No entities yet</EmptyTitle>
+                <EmptyTitle>No cards yet</EmptyTitle>
             </EmptyHeader>
             <EmptyContent>
                 <span className={cn('inline-flex rounded-full', isHighlighted && 'onboarding-ring')}>

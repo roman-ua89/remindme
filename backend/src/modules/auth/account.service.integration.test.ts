@@ -14,7 +14,7 @@ import { changePassword, deleteAccount } from './account.service.js';
  */
 
 const PASSWORD = 'integration-password';
-const NEW_PASSWORD = 'integration-new-password';
+const NEW_PASSWORD = 'integration-next';
 const runId = crypto.randomUUID().slice(0, 8);
 const createdUserIds: string[] = [];
 
@@ -36,7 +36,7 @@ async function createUserWithLibrary(label: string) {
     const entity = await prisma.entity.create({
         data: {
             topicId: topic.id,
-            title: 'Entity',
+            title: 'Card',
             position: 0,
             blocks: {
                 create: [

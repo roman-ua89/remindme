@@ -11,7 +11,7 @@ const PERMISSIONS = [
     {
         code: 'content:manage_own',
         name: 'Manage own content',
-        description: 'Create/update/delete own categories, topics, entities',
+        description: 'Create/update/delete own categories, topics, cards',
     },
     {
         code: 'content:manage_any',

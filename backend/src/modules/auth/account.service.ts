@@ -12,6 +12,7 @@ import { MessageKey, messages, type MessageKeyValue } from '@remindme/contracts/
 
 import { env } from '../../config/env.js';
 import { runInBackground } from '../../lib/background.js';
+import { isCommonPassword } from '../../lib/common-passwords.js';
 import { badRequestKey, conflict, notFound, unauthorized, validationError } from '../../lib/errors.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
@@ -233,6 +234,10 @@ export async function changePassword(
         throw validationError([{ field: 'newPassword', message: messages[MessageKey.AUTH_PASSWORD_UNCHANGED] }]);
     }
 
+    if (isCommonPassword(input.newPassword)) {
+        throw validationError([{ field: 'newPassword', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+    }
+
     const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
     const now = new Date();
 
@@ -265,7 +270,7 @@ export async function changePassword(
  * Deletes the account and everything it owns, after checking the password and the typed email. The last active admin
  * can't delete themselves, so the app always keeps someone with `users:manage`.
  *
- * `topics.category_id` is ON DELETE RESTRICT, so the topics go first (their entities, blocks and list rows cascade), then
+ * `topics.category_id` is ON DELETE RESTRICT, so the topics go first (their cards, blocks and list rows cascade), then
  * the categories, then the user row, whose delete cascades roles, tokens, media assets and daily activity. Stored image
  * files are removed after the commit; a failed file delete is only logged.
  */

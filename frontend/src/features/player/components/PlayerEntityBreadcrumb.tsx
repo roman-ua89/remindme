@@ -5,7 +5,7 @@ type PlayerEntityBreadcrumbProps = {
     topicName: string;
 };
 
-/** Non-clickable "Category > Topic" trail showing where the current entity comes from. */
+/** Non-clickable "Category > Topic" trail showing where the current card comes from. */
 export const PlayerEntityBreadcrumb = ({ categoryName, topicName }: PlayerEntityBreadcrumbProps) => {
     return (
         <Breadcrumb>

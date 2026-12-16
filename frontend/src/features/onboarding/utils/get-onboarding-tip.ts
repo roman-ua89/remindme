@@ -9,8 +9,8 @@ export interface OnboardingTipFlags {
 
 /**
  * Which first-run tip to show, or null.
- * Tip 1 until the user has created an entity once; it never comes back after that.
- * Tip 2 once the library has an entity and the Player has never been opened (no entity means no ▶ to point at).
+ * Tip 1 until the user has created a card once; it never comes back after that.
+ * Tip 2 once the library has a card and the Player has never been opened (no card means no ▶ to point at).
  * A tip the user pressed "Got it" on stays hidden.
  */
 export function getOnboardingTip(stats: LibraryStatsResponse | undefined, flags: OnboardingTipFlags): OnboardingTip | null {

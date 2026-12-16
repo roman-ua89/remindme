@@ -19,7 +19,7 @@ function makeItem(id: string): PlayerBatchItem {
     return {
         id,
         topicId: TOPIC_ID,
-        title: `Entity ${id}`,
+        title: `Card ${id}`,
         revisedCount: 0,
         skippedCount: 0,
         visibility: 'included',
@@ -111,7 +111,7 @@ describe('applyBatch', () => {
 });
 
 describe('advanceAfterAction', () => {
-    it('removes the entity from the queue and keeps playing while items remain', () => {
+    it('removes the card from the queue and keeps playing while items remain', () => {
         const session = makeSession({ queue: [makeItem('e1'), makeItem('e2'), makeItem('e3')], batchTotal: 3 });
 
         const result = advanceAfterAction(session, 'e2');
@@ -125,7 +125,7 @@ describe('advanceAfterAction', () => {
         });
     });
 
-    it('ends the batch once the last queued entity is handled', () => {
+    it('ends the batch once the last queued card is handled', () => {
         const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 2, completedInBatch: 1 });
 
         const result = advanceAfterAction(session, 'e1');
@@ -158,7 +158,7 @@ describe('fetchNextBatch', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
-    it('starts a new round when an empty pack follows shown entities', async () => {
+    it('starts a new round when an empty pack follows shown cards', async () => {
         fetchMock.mockResolvedValueOnce({ items: [] }).mockResolvedValueOnce({ items: [makeItem('e4')] });
 
         const result = await fetchNextBatch({ scope, shownEntityIds: ['e1', 'e2'] });

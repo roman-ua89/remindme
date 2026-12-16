@@ -35,7 +35,7 @@ Formulas: `level = min(floor(drops / 3) + 1, 6)`, `treeStage = level`, `sunGrada
 | Start | Everyone starts at 0 drops on launch day. `player_seconds` rows from before the launch date count toward neither drops nor decay. | Deriving drops from older history would hand out scores on day one. |
 | Levels | Level 1 at 0 drops; levels open at 0/3/6/9/12/15. | A level 0 would have no tree picture; this way each of the six drawn stages is used. |
 | Sun | On every page, logged-in users see the gradation of their level (`ceil(level / 2)`); guests always see gradation 2. | `SunGlow` is rendered in `__root`, so the score is loaded app-wide for logged-in users. |
-| Guest Home copy | The tree cards in `GROWTH_STAGES` (`GuestHome.tsx`) say "Sprout · Level 1", "Leaves · Level 4", "Apples · Level 6" instead of "Day 1" / "Days 6–8" / "Days 12–15". | Day ranges no longer match drop-based levels. |
+| Guest Home copy | The tree tiles in `GROWTH_STAGES` (`GuestHome.tsx`) say "Sprout · Level 1", "Leaves · Level 4", "Apples · Level 6" instead of "Day 1" / "Days 6–8" / "Days 12–15". | Day ranges no longer match drop-based levels. |
 | Level-down hint | When decay has lowered the level, Home shows a one-line hint, e.g. "Your tree lost a level — 10 minutes in the Player brings it back". No notifications. | Tells the user why the tree shrank and how to fix it, without nagging. |
 | Player top bar | A small "next drop in N min", in place of the streak chip hidden in Redesign Step 9. Later task, not in the first release. | REDESIGN-PLAN says that chip returns together with score logic. |
 
@@ -103,7 +103,7 @@ Each task is its own branch (`create-branch`), PR and progress line. 1 → 2 →
 - Done when: `npm run ci` is green, and with the dev server running, signed in as the dev admin, `GET /api/v1/activity/score` returns a body that passes `scoreResponseSchema`.
 
 **Task 3. Home on real score data**
-- Goal: the Home tree card and guest copy use the real score; the placeholder is gone.
+- Goal: the Home tree panel and guest copy use the real score; the placeholder is gone.
 - Files: `frontend/src/features/score/` (`api.ts`, `queries/use-score.ts`, `types.ts`, `get-tree-stage.ts` + test; delete `placeholder.ts` + `placeholder.test.ts`), `frontend/src/lib/query-keys.ts` (`activity.score`), `features/home/components/TreeCard.tsx`, `HomePage.tsx`, `GuestHome.tsx` (`GROWTH_STAGES` → "Level 1/4/6").
 - TreeCard shows the real total, stage, level, "earned today / 3" and the level-down hint when `levelLost`.
 - Docs: `frontend/docs/PRODUCT.md`, `WIREFRAMES.md`, `METRICS.md`; remove the "Placeholder score" and "Tree stage ranges" entries from `docs/agile/known-issues.md`.

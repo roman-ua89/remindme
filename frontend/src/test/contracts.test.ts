@@ -26,7 +26,7 @@ describe('saveEntitySchema', () => {
         expect(saveEntitySchema.safeParse({ title: '   ', blocks: [] }).success).toBe(false);
     });
 
-    it('rejects more blocks than an entity can hold', () => {
+    it('rejects more blocks than a card can hold', () => {
         const blocks = Array.from({ length: MAX_ENTITY_BLOCKS + 1 }, () => ({ blockType: 'text', position: 0, contentJson: {} }));
 
         expect(saveEntitySchema.safeParse({ title: 'Too many', blocks }).success).toBe(false);
@@ -69,7 +69,7 @@ describe('playerBatchRequestSchema', () => {
         expect(result.excludeEntityIds).toStrictEqual([]);
     });
 
-    it('limits a batch to 1 to 100 entities', () => {
+    it('limits a batch to 1 to 100 cards', () => {
         const request = (limit: number) => ({ scope: { type: 'category', categoryId: CATEGORY_ID }, limit });
 
         expect(playerBatchRequestSchema.safeParse(request(0)).success).toBe(false);

@@ -26,7 +26,7 @@ export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode
     if (isEntityLoading) {
         return (
             <PageContainer className='flex flex-col gap-4 py-8'>
-                <p className='text-muted-foreground'>Loading entity preview…</p>
+                <p className='text-muted-foreground'>Loading card preview…</p>
             </PageContainer>
         );
     }
@@ -35,12 +35,12 @@ export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode
         return (
             <PageContainer className='flex flex-col gap-4 py-8'>
                 <div className='flex items-center justify-between gap-4'>
-                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Entity not found</h1>
+                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Card not found</h1>
                     <Button type='button' variant='outline' onClick={togglePreviewMode}>
                         Close Preview
                     </Button>
                 </div>
-                <p className='text-muted-foreground'>Unable to load entity preview.</p>
+                <p className='text-muted-foreground'>Unable to load card preview.</p>
             </PageContainer>
         );
     }

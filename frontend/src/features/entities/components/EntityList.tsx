@@ -5,7 +5,7 @@ type EntityListProps = {
     entities: EntityListItem[];
     onEdit: (id: string) => void;
     onRemove: (id: string) => void;
-    /** Rings the first entity that is included in the Player. */
+    /** Rings the first card that is included in the Player. */
     highlightFirstPlayable?: boolean;
 };
 

@@ -15,8 +15,9 @@ import { MessageKey, messages } from '@remindme/contracts/messages';
 
 import { env } from '../../config/env.js';
 import { runInBackground } from '../../lib/background.js';
+import { isCommonPassword } from '../../lib/common-passwords.js';
 import { prisma } from '../../lib/prisma.js';
-import { badRequestKey, conflict, unauthorized } from '../../lib/errors.js';
+import { badRequestKey, conflict, unauthorized, validationError } from '../../lib/errors.js';
 import { signToken } from '../../lib/jwt.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { resetPasswordTemplate } from './emails/reset-password.js';
@@ -133,6 +134,11 @@ async function startSession(userId: string, tokenVersion: number): Promise<{ use
 
 /** Creates the account and emails the verification link. No session: the user signs in with their password once that link is opened. */
 export async function register(input: RegisterInput): Promise<{ message: string; messageKey: string }> {
+    // Checked before any database or hashing work.
+    if (isCommonPassword(input.password)) {
+        throw validationError([{ field: 'password', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+    }
+
     const existing = await prisma.user.findUnique({
         where: { email: input.email.toLowerCase() },
     });
@@ -270,6 +276,11 @@ async function sendPasswordReset(email: string): Promise<void> {
 }
 
 export async function resetPassword(input: ResetPasswordInput): Promise<{ message: string; messageKey: string }> {
+    // Checked before the link is looked up, so a refused password leaves the link unused.
+    if (isCommonPassword(input.password)) {
+        throw validationError([{ field: 'password', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+    }
+
     const resetToken = await prisma.passwordResetToken.findUnique({
         where: { tokenHash: hashToken(input.token) },
         include: { user: { select: { isActive: true } } },
