@@ -160,3 +160,4 @@ Each line: date (YYYY-mm-dd), what had been done.
 2026-12-15 Task 82: review fixes. `docs/auth-guide.md`, `WIREFRAMES.md` and `TECH_STACK.md` now describe the 6–20 rule and the common-password block, and the frontend blocklist helper has its own tests (case, fail-open, retry after a failed load).
 2026-12-16 Task 82: replaced the word "entity" with "card" in UI text, messages, comments, tests and docs; code identifiers, routes and DB names keep "entity".
 2026-12-16 Task 83: added `docs/eu-region-move-plan.md`, the plan for moving Vercel Functions and the Neon database to Frankfurt (steps, commands, risks and rollback). The move itself has not started.
+2026-12-19 Task 85: shortened `docs/onboarding-ideas.md` from about 5,200 to about 2,500 words and rewrote it as readable feature documentation; all rules, flags, keys and decisions are kept, and the per-component detail is condensed.
