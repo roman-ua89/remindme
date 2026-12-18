@@ -119,4 +119,5 @@ The deploy job stops at the first failing step; nothing after it runs. Before "P
 |---|---|---|
 | GitHub, `production` environment | `VERCEL_TOKEN`, `VERCEL_AUTOMATION_BYPASS_SECRET`, `DIRECT_URL` | only jobs on `dev` can read them. `DIRECT_URL` is the direct (non-pooled) Neon URL; update it if the Neon password changes |
 | GitHub, repo variable | `PROD_AUTO_DEPLOY` | only exists while deploys are paused |
+| Vercel, function region | `"regions": ["fra1"]` in `vercel.json` (Frankfurt) | must stay next to the database (Neon `eu-central-1`). Check where a request ran: the second segment of the `x-vercel-id` response header (`arn1::fra1::...`) |
 | Vercel, Production env | runtime config (`DATABASE_URL`, `JWT_SECRET`, `STORAGE_DRIVER`, `MAIL_DRIVER`, `RESEND_API_KEY`, `APP_URL`, …) | applied when a deployment is created: after changing one, redeploy. *Sensitive* values can't be read back, not even by `vercel pull` |
