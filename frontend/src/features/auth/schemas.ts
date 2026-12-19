@@ -42,7 +42,7 @@ export const newPasswordFormSchema = newPasswordSchema.refine(async (password) =
 
 // The password rule comes from the contract (plus the common-password check above), so the form and the API agree.
 export const registerFormSchema = registerSchema
-    .omit({ displayName: true })
+    .omit({ displayName: true, language: true })
     .extend({
         password: newPasswordFormSchema,
         confirmPassword: confirmPasswordSchema,

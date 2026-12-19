@@ -8,6 +8,7 @@ import { SunGlow } from '@/components/brand/SunGlow';
 import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
+import { AccountLanguageSync } from '@/features/language/components/AccountLanguageSync';
 import { MobileGate } from '@/features/mobile-placeholder/components/MobileGate';
 import { useScore } from '@/features/score/queries/use-score';
 import { getAuthRedirect } from '@/lib/auth';
@@ -46,6 +47,7 @@ const SunForUser = () => {
 function RootComponent() {
     return (
         <QueryClientProvider client={queryClient}>
+            <AccountLanguageSync />
             <MobileGate>
                 <div className='relative isolate flow-root'>
                     <SunForUser />

@@ -4,6 +4,7 @@ import type {
     ConfirmEmailChangeInput,
     DeleteAccountInput,
     RequestEmailChangeInput,
+    UpdateUserSettingsInput,
     User,
 } from '@remindme/contracts/auth';
 
@@ -13,6 +14,12 @@ import { apiClient } from '@/lib/api-client';
 /** Saves the display name. An empty name is sent as an empty string and stored as null. */
 export async function updateProfile(input: ProfileFormValues): Promise<User> {
     const { data } = await apiClient.patch<User>('/auth/me', input);
+    return data;
+}
+
+/** Saves any subset of the account settings (today: `language`). Answers the user with the new settings. */
+export async function updateUserSettings(input: UpdateUserSettingsInput): Promise<User> {
+    const { data } = await apiClient.patch<User>('/auth/me/settings', input);
     return data;
 }
 

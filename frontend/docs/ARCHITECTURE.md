@@ -133,6 +133,7 @@ src/
   lib/                       # app-wide utilities and clients
   stores/                    # Zustand — cross-route client state
   hooks/                     # hooks used by 2+ features only
+  i18n/                      # i18next setup; locales/uk.json (default) and en.json
 ```
 
 Path alias: **`@/`** → `src/`.
@@ -456,6 +457,24 @@ features/onboarding/
 - `firstEntityCreated` and `playerOpened` come from `GET /stats/library`. Both are sticky: the server sets each once, and the frontend never clears them.
 - The "Got it" flags are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`.
 - Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount, writes `true` into the stats cache and sends `POST /player/opened`.
+
+---
+
+### 5.2e `features/language/`
+
+The header's language switcher ([PRODUCT.md §3.7](PRODUCT.md)), the hook behind it, and the sync that applies the account's language. The i18next setup and the locale files live in `src/i18n/` (see [TECH_STACK.md §3](TECH_STACK.md)); this feature decides when the language changes.
+
+```
+features/language/
+  hooks/
+    use-language.ts             # current language and setLanguage() for the switcher; saves a signed-in user's pick
+  components/
+    LanguageSwitcher.tsx        # radio group UA / ENG with flags, rendered by AppHeader
+    AccountLanguageSync.tsx     # renders nothing; applies the account's saved language once the user loads. Mounted once in routes/__root.tsx
+```
+
+- A guest's choice goes to `localStorage` (`remindme_language`). A signed-in user's choice is also saved with `PATCH /auth/me/settings`; the mutation `features/account/queries/use-update-user-settings.ts` replaces the cached current user.
+- `AccountLanguageSync` is mounted in `__root`, so the account's saved language applies on every page, including those without the header (the Player, `/auth/*`). It runs only when the current user's saved language changes, and does nothing for a guest. If the save fails, the page switches back to the previous language.
 
 ---
 
@@ -829,3 +848,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-08-18 | Player batched client session: `POST /player/batch`, pack progress, continue modal, round reset |
 | 2026-07-13 | Add `features/player/` and `/player` route; Play button on list rows; replace deferred-revision language |
 | 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (legacy `?login=true`, now `?auth=login`); category list moved to `/categories`; add `features/home/` |
+| 2026-12-19 | i18next: `src/i18n/` locales (`uk` default, `en`) with typed keys; add `features/language/` (header switcher); account language saved with `PATCH /auth/me/settings` |

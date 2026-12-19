@@ -87,6 +87,7 @@ Conventions used below:
 | `email_verified_at` | timestamptz | yes | Reserved for a future verify flow |
 | `first_entity_created_at` | timestamptz | yes | Set once, when the user creates their first card; never cleared, even when every card is deleted. `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
 | `player_opened_at` | timestamptz | yes | Set once, on the first Player visit (`POST /player/opened`); `NULL` until then. Onboarding flag, see [PRODUCT.md §3.6](PRODUCT.md) |
+| `language` | varchar(5) | no | Interface language, `uk` or `en`; default `uk`. Set at sign-up (the language shown then) and by `PATCH /auth/me/settings`; returned as `settings.language` on the user |
 | `created_at` | timestamptz | no | |
 | `updated_at` | timestamptz | no | |
 

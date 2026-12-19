@@ -2,14 +2,14 @@
 @plugin "@tailwindcss/typography";
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/fraunces/opsz.css';
 @import '@fontsource-variable/figtree';
 @import '@fontsource-variable/figtree/wght-italic.css';
+@import '@fontsource-variable/onest';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-    font-synthesis: none;
+    font-synthesis: style; /* Onest has no italic face: let the browser slant Cyrillic italics. */
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -191,8 +191,8 @@ body {
 }
 
 @theme inline {
-    --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-    --font-heading: 'Fraunces Variable', ui-serif, Georgia, serif;
+    --font-sans: 'Figtree Variable', 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Figtree Variable', 'Onest Variable', ui-sans-serif, system-ui, sans-serif;
 
     /* base */
     --color-background: var(--background);

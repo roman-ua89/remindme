@@ -11,6 +11,7 @@ import { AUTH_LINK_CLASS_NAME } from '@/features/auth/constants';
 import { useRegister } from '@/features/auth/queries/use-register';
 import { registerFormSchema } from '@/features/auth/schemas';
 import type { RegisterFormValues } from '@/features/auth/schemas';
+import { getCurrentLanguage } from '@/i18n';
 
 export const RegisterForm = () => {
     const { mutate: submitRegistration, isPending } = useRegister();
@@ -27,7 +28,8 @@ export const RegisterForm = () => {
     const { control, handleSubmit } = form;
 
     const onSubmit = (values: RegisterFormValues) => {
-        submitRegistration({ email: values.email, password: values.password });
+        // The account opens in the language the sign-up page is shown in.
+        submitRegistration({ email: values.email, password: values.password, language: getCurrentLanguage() });
     };
 
     return (

@@ -81,7 +81,9 @@ function isAuthRequest(error: unknown): boolean {
     if (!url.startsWith('/auth/')) return false;
 
     const isSignedInRequest =
-        (error.config?.method === 'patch' && url === '/auth/me') || url.startsWith('/auth/me/email-change') || url === '/auth/me/password';
+        (error.config?.method === 'patch' && (url === '/auth/me' || url === '/auth/me/settings')) ||
+        url.startsWith('/auth/me/email-change') ||
+        url === '/auth/me/password';
     return !isSignedInRequest;
 }
 

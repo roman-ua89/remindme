@@ -48,7 +48,6 @@ const RULE = '#EFE6DA';
 const INK = '#2E2620';
 const MUTED = '#6E6257';
 const ACCENT = '#A65D45';
-const SERIF = "Georgia,'Times New Roman',serif";
 const SANS = 'Arial,Helvetica,sans-serif';
 
 const BODY_STYLE = `margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:26px;color:${INK};`;
@@ -94,7 +93,7 @@ export function renderEmailLayout({
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;">
 <tr>
 <td style="padding-right:10px;vertical-align:middle;"><img src="${logo}" width="32" height="32" alt="RemindMe" style="display:block; width:32px; height:32px; border:0; outline:none; text-decoration:none; border-radius:8px"></td>
-<td style="vertical-align:middle;font-family:${SERIF};font-size:22px;line-height:28px;font-weight:bold;color:${INK};">RemindMe</td>
+<td style="vertical-align:middle;font-family:${SANS};font-size:22px;line-height:28px;font-weight:bold;color:${INK};">RemindMe</td>
 </tr>
 </table>
 </td>
@@ -102,7 +101,7 @@ export function renderEmailLayout({
 <tr>
 <td style="padding:36px 40px 8px 40px;font-family:${SANS};color:${INK};">
 <p style="margin:0 0 12px 0;font-family:${SANS};font-size:12px;line-height:16px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:${ACCENT};">${escapeHtml(eyebrow)}</p>
-<h1 style="margin:0 0 16px 0;font-family:${SERIF};font-size:30px;line-height:38px;font-weight:normal;color:${INK};">${escapeHtml(heading)}</h1>
+<h1 style="margin:0 0 16px 0;font-family:${SANS};font-size:30px;line-height:38px;font-weight:normal;color:${INK};">${escapeHtml(heading)}</h1>
 ${bodyHtml}
 ${noteHtml}
 ${signOffHtml}

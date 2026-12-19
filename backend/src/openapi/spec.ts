@@ -24,7 +24,7 @@ export const openApiSpec = {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); password 6–20 characters, and 422 with a password field error when it is on the common-password list (case ignored); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
+                    'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); body may include language (uk or en; default uk), saved as settings.language; password 6–20 characters, and 422 with a password field error when it is on the common-password list (case ignored); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
             },
         },
         '/auth/login': {
@@ -48,7 +48,7 @@ export const openApiSpec = {
             get: {
                 tags: ['auth'],
                 summary:
-                    'Get current user profile, with createdAt and pendingEmail (the address waiting for its confirmation link, or null)',
+                    'Get current user profile, with createdAt, pendingEmail (the address waiting for its confirmation link, or null) and settings (settings.language: uk or en)',
             },
             patch: {
                 tags: ['auth'],
@@ -59,6 +59,13 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, cards, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
+            },
+        },
+        '/auth/me/settings': {
+            patch: {
+                tags: ['auth'],
+                summary:
+                    'Update the account settings (body: any subset of { language: uk | en }, at least one key; 422 with a field error for any other value or for an empty body); a key left out keeps its value; changes no session; returns the profile with settings',
             },
         },
         '/auth/me/password': {

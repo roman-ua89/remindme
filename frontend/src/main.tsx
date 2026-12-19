@@ -1,6 +1,7 @@
 import ReactDOM from 'react-dom/client';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { routeTree } from './routeTree.gen';
+import '@/i18n';
 import { handleSessionEnded } from '@/features/auth/utils/session-ended';
 import { setSessionEndedHandler } from '@/lib/api-client';
 import { queryClient } from '@/lib/query-client';
