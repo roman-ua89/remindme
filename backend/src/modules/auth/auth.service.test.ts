@@ -10,6 +10,7 @@ import {
     register,
     resendVerification,
     resetPassword,
+    updateSettings,
     verifyEmail,
 } from './auth.service.js';
 
@@ -86,6 +87,7 @@ const KNOWN_USER = {
     tokenVersion: 3,
     emailVerifiedAt: new Date('2026-11-01T00:00:00Z'),
     createdAt: new Date('2026-10-01T00:00:00Z'),
+    language: 'uk',
     userRoles: [],
     emailChangeTokens: [],
 };
@@ -179,6 +181,18 @@ describe('register', () => {
             messageKey: 'auth.email_already_registered',
         });
         expect(mocks.backgroundTasks).toHaveLength(0);
+    });
+
+    it('saves the language chosen at sign-up, and Ukrainian when none is sent', async () => {
+        mocks.findUser.mockResolvedValue(null);
+        mocks.findRole.mockResolvedValue({ id: 'role-user' });
+        mocks.createUser.mockResolvedValue({ ...UNVERIFIED_USER, email: 'new@example.com' });
+
+        await register({ email: 'new@example.com', password: 'new-password', language: 'en' });
+        await register({ email: 'new@example.com', password: 'new-password' });
+
+        expect(mocks.createUser.mock.calls[0][0].data.language).toBe('en');
+        expect(mocks.createUser.mock.calls[1][0].data.language).toBe('uk');
     });
 
     it('rejects a common password with a 422 field error on password, before any lookup, hash or write', async () => {
@@ -516,6 +530,21 @@ describe('expired token cleanup', () => {
         await mocks.backgroundTasks[0]();
 
         expect(mocks.sendMail).toHaveBeenCalled();
+    });
+});
+
+describe('updateSettings', () => {
+    it('saves only the language and returns the profile with it, so no session is ended', async () => {
+        mocks.updateUser.mockResolvedValue({ ...KNOWN_USER, language: 'en' });
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, language: 'en' });
+
+        const result = await updateSettings(KNOWN_USER.id, { language: 'en' });
+
+        expect(mocks.updateUser).toHaveBeenCalledWith({
+            where: { id: KNOWN_USER.id },
+            data: { language: 'en' },
+        });
+        expect(result.settings).toEqual({ language: 'en' });
     });
 });
 

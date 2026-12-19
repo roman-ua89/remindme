@@ -30,6 +30,7 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 | Code block editor | `@uiw/react-codemirror` | Card constructor **Code** blocks ([PRODUCT.md §3.4](PRODUCT.md)); MVP languages: JavaScript + TypeScript |
 | Image upload | Custom component (`ImageBlockEditor`) | Card constructor **Image** blocks — centered file picker + drag-drop; upload via `features/media/` |
 | Dates | date-fns | Format and parse dates for display (card lists, timestamps, relative times) |
+| Translations | i18next + react-i18next | UI text in Ukrainian (default) and English, typed keys; see §3 "Interface language" |
 | Toasts | Sonner (`components/ui/sonner.tsx`) | Mutation feedback. Error toasts go through `toastApiError` (`lib/auth.ts`), which stays silent for a request that failed because the session ended |
 | Lint | ESLint (flat config) | Code quality, React/TS rules |
 | Format | Prettier | Consistent formatting |
@@ -147,6 +148,24 @@ Clear boundaries prevent TanStack Query and Zustand from overlapping.
 ### Auth token storage
 
 The backend issues a **JWT in an httpOnly cookie** on login. The frontend Axios client uses **`withCredentials: true`** and does not store tokens in `localStorage`. On 401, clear client auth state; the route guard sends the visitor to `/?auth=login`.
+
+### Interface language
+
+The UI language is i18next's current language: `uk` (the default) or `en`. Where it is kept:
+
+| Who | Kept in |
+|-----|---------|
+| Guest | `localStorage` key `remindme_language`, written when the guest picks a language |
+| Signed in | `users.language`, returned as `settings.language` on the current user (`GET /auth/me`) and saved with `PATCH /auth/me/settings`; TanStack Query owns that value |
+
+`applyLanguage()` in `frontend/src/i18n/index.ts` changes i18next, writes `remindme_language` and sets `<html lang>`. The account wins: once the current user loads with a saved language, the page switches to it and `localStorage` follows, so a reload paints in the account's language. Registration sends the current language (`language` on `POST /auth/register`), so a new account opens in the language shown at sign-up.
+
+To translate a component:
+
+- Locales live in `frontend/src/i18n/locales/` (`uk.json`, `en.json`): one `translation` namespace, keys grouped by feature (`header.*`, `language.*`, `home.guest.*`, `home.howItWorks.*`).
+- Add every key to both files. `index.ts` type-checks `uk.json` against `en.json` (`satisfies`), and `i18next.d.ts` types the `t()` keys from `en.json`, so a missing or misspelt key fails `tsc`.
+- In the component, `const { t } = useTranslation();` and then `t('group.key')`. Interpolation escaping is off because React escapes the output.
+- The language switch itself is `useLanguage()` (`features/language/`); a component only reads the language, it does not save it.
 
 ### Anti-patterns
 
@@ -530,9 +549,9 @@ const form = useForm<CreateCategoryInput>({
 
 ### Fonts
 
-- **Figtree Variable** is the UI font (`--font-sans`, applied to `html`). **Fraunces Variable** is the heading font (`--font-heading`, the `font-heading` class), used for headings such as the Home hero, the tree panel title and the library counts, and for the logo wordmark.
-- Both load through `@fontsource-variable` packages imported at the top of `src/index.css`.
-- Figtree and Fraunces have no Cyrillic glyphs, so Cyrillic text falls back to system fonts. Which fallback to accept is still open.
+- **Figtree Variable** is the UI font (`--font-sans`, applied to `html`). `--font-heading` is the heading font (the `font-heading` class) and uses the same sans stack, so the Home hero, the tree panel title, the library counts and the logo wordmark are Figtree too.
+- Each loads through an `@fontsource-variable` package imported at the top of `src/index.css`.
+- Figtree has no Cyrillic glyphs. Cyrillic falls back to **Onest Variable** (after Figtree in both `--font-sans` and `--font-heading`), so a Ukrainian line uses two related typefaces: Figtree for Latin, Onest for Cyrillic. The browser loads only the Cyrillic faces of Onest (`unicode-range`).
 
 ### Buttons
 

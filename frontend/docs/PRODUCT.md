@@ -248,6 +248,15 @@ New-user onboarding: signed-in users see a tip that names their next step until 
 - The first Player visit is recorded on the server as soon as the Player opens, so Tip 2 stays hidden after a reload or on another device. Player time or a revision is not needed.
 - No tip shows while the library counts are loading or if they fail to load, so a user with cards never sees Tip 1 flash.
 
+### 3.7 Language
+
+The interface comes in two languages: Ukrainian (the default) and English. The **language switcher** sits in the header of every page that has the app header, left of **Log in** for guests and left of the user menu when signed in. The Player and the `/auth/*` pages have no header, so they have no switcher. It shows **UA** and **ENG**, each with a small flag; the chosen one is a raised chip.
+
+- A guest's choice stays in this browser. A signed-in user's choice is saved to the account, so it follows them to every device.
+- After sign-in the account's saved language wins over the guest's choice on that browser. The account's language applies on every page, including the Player and the `/auth/*` pages, not only where the switcher is.
+- A new account opens in the language shown at sign-up.
+- For now only the guest Home page (the hero and **How it works**) and the header's **Log in** button are translated. Other pages stay in English until they are translated.
+
 ---
 
 ## 4. User Flows

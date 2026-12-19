@@ -35,6 +35,8 @@ model User {
   firstEntityCreatedAt DateTime? @map("first_entity_created_at") @db.Timestamptz(6)
   /// Set once, on the first Player open (POST /player/opened); null = Player never opened
   playerOpenedAt  DateTime? @map("player_opened_at") @db.Timestamptz(6)
+  /// UI language, `uk` or `en` (languageSchema in @remindme/contracts/auth); the account's saved choice, returned as settings.language
+  language        String   @default("uk") @map("language") @db.VarChar(5)
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

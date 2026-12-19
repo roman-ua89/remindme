@@ -44,7 +44,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 
 | Domain | Write operations | Read-only operations |
 |--------|------------------|----------------------|
-| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange, changePassword, deleteAccount (+ rate-limit counters on login, register, forgot-password, resend, email change, change password, delete account) | login, getCurrentUser, logout |
+| Auth | register, forgotPassword, resetPassword, verifyEmail, resendVerification, logoutEverywhere, updateProfile, updateSettings, requestEmailChange, resendEmailChange, cancelEmailChange, confirmEmailChange, changePassword, deleteAccount (+ rate-limit counters on login, register, forgot-password, resend, email change, change password, delete account) | login, getCurrentUser, logout |
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
@@ -70,11 +70,11 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `users` | INSERT | `email`, `password_hash`, `display_name` |
+| `users` | INSERT | `email`, `password_hash`, `display_name`, `language` (the body's `language`, else `uk`) |
 | `user_roles` | INSERT | `user_id`, `role_id` (default `user` role) |
 | `email_verification_tokens` | INSERT | `user_id`, `token_hash`, `expires_at` (now + 24 hours) |
 
-**Defaults:** `users.id`, `users.is_active = true`, `users.email_verified_at = NULL`, `users.created_at`, `users.updated_at`, `email_verification_tokens.id`, `email_verification_tokens.used_at = NULL`, `email_verification_tokens.created_at`
+**Defaults:** `users.id`, `users.is_active = true`, `users.email_verified_at = NULL`, `users.language = 'uk'` when the body has no `language`, `users.created_at`, `users.updated_at`, `email_verification_tokens.id`, `email_verification_tokens.used_at = NULL`, `email_verification_tokens.created_at`
 
 **Note:** The user row, its roles and its first verification token are written by one nested Prisma create, so they succeed or fail together. Two sign-ups with one email at the same moment both pass the email lookup; the unique index on `users.email` stops the slower INSERT (Prisma `P2002`), which `register` answers with the same `409` as a taken email. The verification link (`APP_URL/auth/verify-email?token=<raw>`) is emailed after the response (`runInBackground` in `lib/background.ts`) through `lib/mailer.ts`, with no DB write except the token cleanup below. A send failure is only logged; registration still succeeds. No session is started and no cookie is set: the user opens the link, then signs in with their password (see Verify email, Login).
 
@@ -88,8 +88,8 @@ DELETE FROM email_change_tokens WHERE expires_at < now();
 
 ```sql
 -- Illustrative
-INSERT INTO users (id, email, password_hash, display_name, is_active, created_at, updated_at)
-VALUES (gen_random_uuid(), 'user@example.com', '$2b$...', 'Display Name', true, now(), now());
+INSERT INTO users (id, email, password_hash, display_name, language, is_active, created_at, updated_at)
+VALUES (gen_random_uuid(), 'user@example.com', '$2b$...', 'Display Name', 'uk', true, now(), now());
 
 INSERT INTO user_roles (user_id, role_id)
 VALUES ('<user_id>', '<user_role_id>');
@@ -119,7 +119,7 @@ The JWT carries `ver` = `users.token_version` at login. Every authenticated requ
 
 - **Service:** `getCurrentUser()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
 - **Route:** `GET /api/v1/auth/me`
-- **DB impact:** READ only (same joins as login profile, plus `email_change_tokens` for `pendingEmail`). The profile also carries `createdAt`.
+- **DB impact:** READ only (same joins as login profile, plus `email_change_tokens` for `pendingEmail`). The profile also carries `createdAt` and `settings.language` (from `users.language`).
 
 ---
 
@@ -254,6 +254,26 @@ VALUES (gen_random_uuid(), '<user_id>', '<sha256_hash>', now() + interval '24 ho
 
 ```sql
 UPDATE users SET display_name = 'New Name', updated_at = now() WHERE id = '<user_id>';
+```
+
+---
+
+#### Update settings
+
+- **Service:** `updateSettings()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
+- **Route:** `PATCH /api/v1/auth/me/settings` (signed in; body: any subset of `{ language }`, at least one key, `language` is `uk` or `en`)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | UPDATE | `language` (only when the body sends it), `updated_at` |
+
+**Tables read:** `users`, `user_roles`, `roles`, `role_permissions`, `permissions`, `email_change_tokens`. The response is the profile `GET /auth/me` would return, read again after the update, so `settings.language` is the new value.
+
+**Note:** An empty body, or a language other than `uk` or `en`, answers `422` and writes nothing. Nothing else changes: `token_version`, `email` and `password_hash` stay as they are, so no session ends. A guest has no row; the guest's choice is kept only in the browser.
+
+```sql
+UPDATE users SET language = 'en', updated_at = now() WHERE id = '<user_id>';
 ```
 
 ---
@@ -972,6 +992,7 @@ Every column across all 16 tables, and how the application uses it today.
 | `email_verified_at` | ✅ 👁 🌱 | verifyEmail and resetPassword (set once, while NULL), confirmEmailChange (set to now); migration `verify_existing_users` set it for accounts older than verification; seed sets it for the dev admin; read by login (unverified → 401), for `emailVerified` in the profile and by resendVerification; NULL on register |
 | `first_entity_created_at` | ✅ 👁 | createEntity (set once, only while `NULL`); read by `GET /stats/library` as `firstEntityCreated`. Never cleared. Backfilled by the onboarding migration |
 | `player_opened_at` | ✅ 👁 | Mark Player opened (`POST /player/opened`, set once, only while `NULL`); read by `GET /stats/library` as `playerOpened`. Backfilled by the onboarding migration |
+| `language` | ✅ 👁 ⚙ | register (the body's `language`, else `uk`) and updateSettings (`PATCH /auth/me/settings`); read into `settings.language` on every profile response. Default `uk`; accounts that existed before the column got `uk` from that default |
 | `created_at` | ⚙ 👁 | Default; exposed in admin user list and as `createdAt` on `GET /auth/me` |
 | `updated_at` | ⚙ | Auto on user UPDATE |
 

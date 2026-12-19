@@ -1,0 +1,44 @@
+{
+    "header": {
+        "logIn": "Log in"
+    },
+    "language": {
+        "label": "Language"
+    },
+    "home": {
+        "guest": {
+            "eyebrow": "A few minutes a day",
+            "title": "Remember what you've learned.",
+            "subtitle": "Make your own cards, review them in short daily sessions, and watch your tree grow as your knowledge sticks.",
+            "createAccount": "Create a free account",
+            "createAccountHint": "Free. Takes about 30 seconds."
+        },
+        "howItWorks": {
+            "eyebrow": "How it works",
+            "title": "Four steps to remember more",
+            "subtitle": "From your first card to a growing tree.",
+            "steps": {
+                "organize": {
+                    "title": "Organize what you know",
+                    "text": "Make categories and topics, like English › Verbs. Each topic holds your cards.",
+                    "imageAlt": "The Verbs topic in the English category, listing four verb cards with their revision counts."
+                },
+                "build": {
+                    "title": "Build your cards",
+                    "text": "Give a card a title and stack blocks: text, code, lists and links. Shape it the way you remember best.",
+                    "imageAlt": "The card constructor with text and list blocks, and an Add a block panel offering Text, Code, List and Link."
+                },
+                "revise": {
+                    "title": "Revise a few minutes a day",
+                    "text": "Press Play. Cards come in short packs, least-revised first. Mark each Done or Skip.",
+                    "imageAlt": "The Player showing one card with Skip and Done buttons below it."
+                },
+                "tree": {
+                    "title": "Watch your tree grow",
+                    "text": "Every day you revise earns drops. Your tree grows from a sprout to an apple tree.",
+                    "imageAlt": "The tree card with 9 drops, above the growth stages from a sprout on day 1 to an apple tree on day 15."
+                }
+            }
+        }
+    }
+}

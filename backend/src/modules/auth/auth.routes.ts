@@ -11,6 +11,7 @@ import {
     resendVerificationSchema,
     resetPasswordSchema,
     updateProfileSchema,
+    updateUserSettingsSchema,
     verifyEmailSchema,
     type User,
 } from '@remindme/contracts/auth';
@@ -111,6 +112,16 @@ router.get('/me', auth, async (req, res, next) => {
 router.patch('/me', auth, validate({ body: updateProfileSchema }), async (req, res, next) => {
     try {
         const user = await accountService.updateProfile(req.user!.id, req.body);
+        res.json(user);
+    } catch (error) {
+        next(error);
+    }
+});
+
+// The settings kept on the account (language). Body: any subset of { language }; returns the profile.
+router.patch('/me/settings', auth, validate({ body: updateUserSettingsSchema }), async (req, res, next) => {
+    try {
+        const user = await authService.updateSettings(req.user!.id, req.body);
         res.json(user);
     } catch (error) {
         next(error);

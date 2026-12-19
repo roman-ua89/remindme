@@ -650,7 +650,7 @@ backend/
       validate.ts         # Zod parse body/params/query
       error-handler.ts    # last middleware — JSON errors
     modules/
-      auth/               # register, login, logout, logout-all, me, password reset, email verification
+      auth/               # register, login, logout, logout-all, me, me/settings (language), password reset, email verification
         emails/           # verifyEmailTemplate and resetPasswordTemplate return { subject, text, html }; layout.ts is the shared HTML shell
       categories/         # CRUD root of content tree
       topics/             # nested under category

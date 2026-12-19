@@ -33,8 +33,13 @@ const VIEWS: Record<AuthView, { title: string; description: string; Form: Compon
     },
 };
 
+type AuthDialogProps = {
+    /** Text of the header button that opens the dialog (translated by the header). */
+    triggerLabel: string;
+};
+
 /** Header "Log in" button plus the auth dialog. The open view lives in the home page URL (`/?auth=login`, `register`, `forgot` or `check-email`). */
-export const AuthDialog = () => {
+export const AuthDialog = ({ triggerLabel }: AuthDialogProps) => {
     const { auth } = useSearch({ strict: false });
     const navigate = useNavigate();
 
@@ -50,7 +55,7 @@ export const AuthDialog = () => {
 
     return (
         <Dialog open={auth !== undefined} onOpenChange={handleOpenChange}>
-            <DialogTrigger render={<Button variant='outline' size='default' className='text-[15px]' />}>Log in</DialogTrigger>
+            <DialogTrigger render={<Button variant='outline' size='default' className='text-[15px]' />}>{triggerLabel}</DialogTrigger>
             <DialogContent className='gap-5 sm:max-w-sm'>
                 <DialogHeader className='pr-8'>
                     <DialogTitle className='text-lg font-semibold'>{title}</DialogTitle>

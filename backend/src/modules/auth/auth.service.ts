@@ -4,13 +4,16 @@ import crypto from 'node:crypto';
 
 import type {
     ForgotPasswordInput,
+    Language,
     LoginInput,
     RegisterInput,
     ResendVerificationInput,
     ResetPasswordInput,
+    UpdateUserSettingsInput,
     User,
     VerifyEmailInput,
 } from '@remindme/contracts/auth';
+import { DEFAULT_LANGUAGE } from '@remindme/contracts/auth';
 import { MessageKey, messages } from '@remindme/contracts/messages';
 
 import { env } from '../../config/env.js';
@@ -114,6 +117,7 @@ async function getUserAuthProfile(userId: string): Promise<User> {
         emailVerified: user.emailVerifiedAt !== null,
         createdAt: user.createdAt.toISOString(),
         pendingEmail: user.emailChangeTokens[0]?.newEmail ?? null,
+        settings: { language: user.language as Language },
         roles,
         permissions,
     };
@@ -166,6 +170,7 @@ export async function register(input: RegisterInput): Promise<{ message: string;
                 email: input.email.toLowerCase(),
                 passwordHash,
                 displayName: input.displayName ?? null,
+                language: input.language ?? DEFAULT_LANGUAGE,
                 userRoles: {
                     create: { roleId: userRole.id },
                 },
@@ -236,6 +241,19 @@ export async function logoutEverywhere(userId: string): Promise<{ message: strin
 }
 
 export async function getCurrentUser(userId: string): Promise<User> {
+    return getUserAuthProfile(userId);
+}
+
+/**
+ * Saves the settings sent; a key left out keeps its value. Changes no session: a language is not a credential, so
+ * tokenVersion stays. Returns the refreshed profile.
+ */
+export async function updateSettings(userId: string, input: UpdateUserSettingsInput): Promise<User> {
+    await prisma.user.update({
+        where: { id: userId },
+        data: { language: input.language },
+    });
+
     return getUserAuthProfile(userId);
 }
 

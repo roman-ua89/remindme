@@ -79,7 +79,7 @@ All authenticated pages share the same header inside `PageContainer`.
 
 ```
 ┌────────────────────────────── 1024px ──────────────────────────────┐
-│  RemindMe                                    [User menu ▾]         │  ← App header (sticky optional)
+│  RemindMe                      [ UA | ENG ]  [User menu ▾]         │  ← App header (sticky optional)
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │                         Page content                               │
@@ -91,6 +91,7 @@ All authenticated pages share the same header inside `PageContainer`.
 |---------|----------|
 | **Logo / app name** | Links to Home (`/`) |
 | **Today's Player time** | Logged in only: a timer ring with today's time in the Player against the 30-minute goal, next to the logo |
+| **Language switcher** | On every page with this header, left of **Log in** (guests) or of the user menu (signed in). A pill with **UA** and **ENG**, each with a small flag; the chosen one is a raised chip that slides between the two. Keyboard: arrow keys move between the two. See [PRODUCT.md §3.7](PRODUCT.md) |
 | **Log in** (guests only) | Opens the sign-in dialog on Home (`/?auth=login`); shown instead of the user menu |
 | **User menu** | A button with the initial and the email. The menu opens with a header (initial, display name when set, email), then **My categories** (`/categories`), **Account settings** (`/account`, highlighted while there), **Log out**, and **Log out everywhere** (last item, in the stop colour, confirm dialog) |
 
@@ -332,7 +333,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  RemindMe                                              [ Log in ]  │
+│  RemindMe                                [ UA | ENG ]  [ Log in ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │                        A FEW MINUTES A DAY                         │
@@ -358,7 +359,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 | Element | Behavior |
 |---------|----------|
-| **Hero** | Centred: accent eyebrow, H1 in Fraunces, muted subtitle |
+| **Hero** | Centred: accent eyebrow, H1 in Figtree, muted subtitle |
 | **Create a free account** | Extra-large accent button. Opens the auth dialog on the create-account view (`/?auth=register`, §3.1); the muted line "Free. Takes about 30 seconds." sits under it |
 | **How it works** | Four tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are static images rendered from the design mock-ups (`src/assets/onboarding/`). On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
 | **Log in** | Header button (§2) |
@@ -410,7 +411,7 @@ Lists all categories. **Add category** opens a popover (not a separate page). Th
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  RemindMe                                         [ User menu ▾ ]  │
+│  RemindMe                           [ UA | ENG ]  [ User menu ▾ ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  Home › Categories                                                 │
 │  Categories                                    [ + Add category ]  │
@@ -476,7 +477,7 @@ Shown when the user has no categories yet.
 
 ```
 ┌────────────────────────────── 1024px ──────────────────────────────┐
-│  RemindMe                                    [User menu ▾]         │
+│  RemindMe                      [ UA | ENG ]  [User menu ▾]         │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │  Home › Categories                                                 │
@@ -523,7 +524,7 @@ Lists topics in one category.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  RemindMe                                         [ User menu ▾ ]  │
+│  RemindMe                           [ UA | ENG ]  [ User menu ▾ ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  Home › Categories › Category: English                             │
 │  Topics                 [ ‹ Back to Categories ]  [ + Add topic ]  │
@@ -584,7 +585,7 @@ Anchored to **+ Add topic**, same pattern as the category popover (§4.1).
 
 ```
 ┌────────────────────────────── 1024px ──────────────────────────────┐
-│  RemindMe                                    [User menu ▾]         │
+│  RemindMe                      [ UA | ENG ]  [User menu ▾]         │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │  Home › Categories › Category: English                             │
@@ -611,7 +612,7 @@ Lists cards (shown by **Title**) in one topic.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  RemindMe                                         [ User menu ▾ ]  │
+│  RemindMe                           [ UA | ENG ]  [ User menu ▾ ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  Home › Categories › Category: English › Topic: Verbs              │
 │  Cards                  [ ‹ Back to Topics ]  [ + Add card ]       │
@@ -651,7 +652,7 @@ Lists cards (shown by **Title**) in one topic.
 
 ```
 ┌────────────────────────────── 1024px ──────────────────────────────┐
-│  RemindMe                                    [User menu ▾]         │
+│  RemindMe                      [ UA | ENG ]  [User menu ▾]         │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │  Home › Categories › Category: English › Topic: Verbs              │
@@ -912,7 +913,7 @@ Revision page. Shows one card at a time as a read-only preview. The Player has i
 | **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
 | **Tip panel** | Green "How the Player works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
-| **Card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Fraunces 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
+| **Card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Figtree 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
 | **Done** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack |
 | **Skip** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack |
 | **Keyboard** | `D` = Done, `S` = Skip. The hint line under the buttons reads "Press D for Done or S for Skip", with the letters as key chips. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
@@ -1011,7 +1012,7 @@ When building UI, wire layouts to these components (see [ARCHITECTURE.md §6.2](
 |-----------|------|
 | `PageContainer` | 1024px centered wrapper (`components/layout/PageContainer.tsx`) |
 | `AuthLayout` | Full-viewport centering for auth panel |
-| `AppHeader` | Header: logo, today's Player time (logged in) and the user menu or **Log in** |
+| `AppHeader` | Header: logo, today's Player time (logged in), the language switcher, and the user menu or **Log in** |
 | `AppBreadcrumbs` | Shared shadcn breadcrumb trail — import on every app-layout page, placed above the title |
 | `PlayButton` | Icon-only play action on category, topic, and card list rows → `/player` with scope search param |
 | `ListRow` | Row for the Categories, Topics and Cards lists (`components/shared/ListRow.tsx`) |

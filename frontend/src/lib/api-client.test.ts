@@ -45,6 +45,7 @@ describe('apiClient 401 handling', () => {
 
     it.each([
         ['PATCH', '/auth/me'],
+        ['PATCH', '/auth/me/settings'],
         ['POST', '/auth/me/email-change'],
         ['POST', '/auth/me/email-change/resend'],
         ['DELETE', '/auth/me/email-change'],

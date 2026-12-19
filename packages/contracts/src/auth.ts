@@ -28,10 +28,17 @@ export const newPasswordSchema = passwordLengthSchema.refine(
   'Password is too long: emoji count as more than one character',
 )
 
+/** The interface languages the app has. Stored on the account as `users.language`. */
+export const languageSchema = z.enum(['uk', 'en'], 'Choose Ukrainian or English')
+export type Language = z.infer<typeof languageSchema>
+export const DEFAULT_LANGUAGE: Language = 'uk'
+
 export const registerSchema = z.object({
   email: emailSchema,
   password: newPasswordSchema,
   displayName: z.string().min(1).max(100).optional(),
+  /** The language shown at sign-up. Missing means DEFAULT_LANGUAGE. */
+  language: languageSchema.optional(),
 })
 
 /**
@@ -71,6 +78,16 @@ export const updateProfileSchema = z.object({
     .transform((value) => value || null),
 })
 
+/** The settings kept on the account. Each one is a key here; PATCH /auth/me/settings takes any subset of them. */
+export const userSettingsSchema = z.object({
+  language: languageSchema,
+})
+
+/** A partial update: at least one setting has to be sent. */
+export const updateUserSettingsSchema = userSettingsSchema
+  .partial()
+  .refine((settings) => Object.values(settings).some((value) => value !== undefined), 'Send at least one setting')
+
 export const requestEmailChangeSchema = z.object({
   newEmail: emailSchema,
   currentPassword: currentPasswordSchema,
@@ -101,6 +118,7 @@ export const userSchema = z.object({
   createdAt: z.string(),
   /** The address that a pending email change will switch to, or null when no change is waiting for its link. */
   pendingEmail: z.string().nullable(),
+  settings: userSettingsSchema,
   roles: z.array(z.string()),
   permissions: z.array(z.string()),
 })
@@ -116,6 +134,8 @@ export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>
+export type UserSettings = z.infer<typeof userSettingsSchema>
+export type UpdateUserSettingsInput = z.infer<typeof updateUserSettingsSchema>
 export type RequestEmailChangeInput = z.infer<typeof requestEmailChangeSchema>
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>
