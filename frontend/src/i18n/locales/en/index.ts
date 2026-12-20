@@ -5,6 +5,7 @@ import auth from './auth.json';
 import categories from './categories.json';
 import common from './common.json';
 import entities from './entities.json';
+import feedback from './feedback.json';
 import header from './header.json';
 import home from './home.json';
 import language from './language.json';
@@ -23,6 +24,7 @@ const en = {
     categories,
     common,
     entities,
+    feedback,
     header,
     home,
     language,

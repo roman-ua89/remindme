@@ -8,5 +8,14 @@
     "requestFailed": "Не вдалося виконати запит",
     "close": "Закрити",
     "more": "Більше",
-    "morePages": "Інші сторінки"
+    "morePages": "Інші сторінки",
+    "footer": {
+        "version": "версія {{version}}",
+        "separator": "·",
+        "sendFeedback": "Надіслати відгук",
+        "foundBug": "Знайшли помилку?"
+    },
+    "breadcrumb": {
+        "home": "Головна"
+    }
 }

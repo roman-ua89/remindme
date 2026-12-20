@@ -12,7 +12,7 @@ export const HomePage = () => {
     const isLoggedIn = Boolean(user);
 
     return (
-        <div className='min-h-screen'>
+        <div className='flex-1'>
             <AppHeader />
 
             {isLoggedIn ? (

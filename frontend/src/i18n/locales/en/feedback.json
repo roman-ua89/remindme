@@ -1,0 +1,31 @@
+{
+    "title": "Send feedback",
+    "lead": "Found a bug or have an idea? Every message is read.",
+    "typeLegend": "What is it about?",
+    "types": {
+        "idea": "Idea",
+        "bug": "Bug",
+        "other": "Other"
+    },
+    "fields": {
+        "subject": "Subject",
+        "message": "Message",
+        "email": "Email"
+    },
+    "placeholders": {
+        "subject": "Short summary",
+        "message": "What happened, or what would you like to see?",
+        "email": "you@example.com"
+    },
+    "counter": "{{length}} / {{max}}",
+    "send": "Send",
+    "sent": "Thanks! Your message was sent.",
+    "validation": {
+        "subjectRequired": "Subject is required",
+        "subjectTooShort": "Subject must be at least 3 characters",
+        "subjectTooLong": "Subject must be 80 characters or less",
+        "messageRequired": "Message is required",
+        "messageTooShort": "Message must be at least 5 characters",
+        "messageTooLong": "Message must be 2000 characters or less"
+    }
+}

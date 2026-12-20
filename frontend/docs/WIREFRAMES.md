@@ -153,6 +153,18 @@ Signed-in users see a tip panel that names the next step: Tip 1 (Getting started
 - **Ready to revise** (Tip 2) uses the same panel in green, with the bold line **Now you have something to revise.** and no stepper.
 - **Got it** closes the panel for the rest of the browser tab's session. The Player has its own panel (Tip 3, §8.1).
 
+### 2.3 Footer
+
+One footer on every page, the Player and the auth pages included. It sits under the page content, scrolls with the page and is not fixed.
+
+| Element | Behavior |
+|---------|----------|
+| **Version** | "version 1.0.0", plain text, centered. The number comes from `frontend/package.json` |
+| **Send feedback** | Text link after the version, centered. Opens the Send feedback page with **Idea** selected. On the Send feedback page itself it is plain current-page text, not a link |
+| **Found a bug?** | Pill button aligned right to the content width, with a bug icon. Opens the Send feedback page with **Bug** selected. Last in tab order |
+
+Both links pass the current path and search as `from`, so a successful send returns to the page the user came from ([PRODUCT.md §3.3](PRODUCT.md)).
+
 ---
 
 ## 3. Auth pages
@@ -515,6 +527,36 @@ Signed-in users only. Opened from **Account settings** in the user menu, which s
 | **Strength meter** | Under **New password**: four bars and a hint such as "Good · 6–20 characters". The label is Too short, Weak, Fair, Good or Strong, and it updates as you type. It is advisory and never blocks **Update password**. A field error replaces the hint; until something is typed, only a field error shows |
 | **Delete account panel** | Last panel, with a red tint. It says what is removed: the account, the library counts (categories, topics, cards from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
 | **Delete account dialog** | "Delete your account?" with **Password** and **Type your email** (must match the account email, case ignored). **Delete forever** (solid red) is enabled once both are valid. A wrong password or email shows under its field; the last admin gets an error toast. On success the session ends, the app goes to Home as a guest and shows "Your account has been deleted". **Cancel** clears the fields |
+
+---
+
+## 4c. Send feedback — `/feedback`
+
+Guests and signed-in users. Opened from the footer's **Send feedback** link (Idea selected) or **Found a bug?** pill (Bug selected), or by a link to `/feedback?type=bug&from=…`. The page has the app header, the breadcrumb `Home` › `Send feedback` above the title, and one form.
+
+| Element | Behavior |
+|---------|----------|
+| **Type** | Pill group **Idea** / **Bug** / **Other**, Idea by default. Arrow keys move between them |
+| **Subject** | Required, 3–80 characters after trimming, live counter |
+| **Message** | Required, 5–2000 characters after trimming, live counter |
+| **Email** | Guests only, required and checked as an email address. Signed-in users see no field: the account email is used |
+| **Send** | Green button, disabled (pale green `#C3DBB6`, white text) until the subject and the message each reach their minimum. On success a toast, then back to `from`. Field errors show under their fields; other errors, such as too many messages, show as a toast |
+
+---
+
+## 4d. Administration › Feedback — `/account/admin/feedback`
+
+Admins only (`users:manage`), under **Administration** in the account settings nav. The breadcrumb is `Home` › `Account settings` › `Administration` › `Feedback`. Admin pages stay in English. The nav item shows the unread count. Spec for the admin area: [ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md).
+
+| Element | Behavior |
+|---------|----------|
+| **Filter** | Segmented pill: **All · N**, **Unread · N**, **Bug**, **Idea**, **Other**. The choice is kept in the URL |
+| **Row** | Newest first, 5 per page. Type chip, subject, sender and time; a **New** chip while unread; **Open** |
+| **Paging** | **Newer** (the previous page) and **Older**, with page numbers between them |
+| **Open** | Shows the whole message, and for Bug messages the attached context. Marks it read. **All feedback** returns to the same filter and page |
+| **Mark as read** / **Mark as unread** | One toggle on the open message: **Mark as unread** returns it to the unread state, and the button then reads **Mark as read**, which marks it read again |
+| **Reply form** | Under the message until it is answered: **Title** (prefilled "Re: " and the subject, 3–80 characters) and **Message** (5–2000 characters), both counted after trimming, with live counters and **Send reply**, which is disabled (pale green `#C3DBB6`, white text) until both are valid. The reply is emailed to the sender |
+| **Replied** | After a reply, the Reply box shows `Sent: <date> to <email>` with the title and text that were sent. No form |
 
 ---
 
@@ -996,6 +1038,8 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Category detail | `/categories/$categoryId` | App |
 | Topic detail | `/categories/$categoryId/topics/$topicId` | App |
 | Account settings (§4b) | `/account` | App |
+| Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
+| Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId`) | Own top bar, no app header |
 | Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
 | Card constructor (modal, not built) | — (§7.2) | Dialog |
@@ -1013,6 +1057,7 @@ When building UI, wire layouts to these components (see [ARCHITECTURE.md §6.2](
 | `PageContainer` | 1024px centered wrapper (`components/layout/PageContainer.tsx`) |
 | `AuthLayout` | Full-viewport centering for auth panel |
 | `AppHeader` | Header: logo, today's Player time (logged in), the language switcher, and the user menu or **Log in** |
+| `AppFooter` | Footer on every page: version, **Send feedback** link and **Found a bug?** pill (`components/layout/AppFooter.tsx`, rendered once in `routes/__root.tsx`) |
 | `AppBreadcrumbs` | Shared shadcn breadcrumb trail — import on every app-layout page, placed above the title |
 | `PlayButton` | Icon-only play action on category, topic, and card list rows → `/player` with scope search param |
 | `ListRow` | Row for the Categories, Topics and Cards lists (`components/shared/ListRow.tsx`) |
@@ -1046,6 +1091,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-20 | Send feedback page (§4c), shared footer with the version and the **Found a bug?** pill (§2.3), and Administration › Feedback with filters, paging, read / unread and reply by email (§4d) |
 | 2026-12-05 | Password & security panel on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
 | 2026-12-04 | Delete account panel and confirmation dialog on Account settings (§4b) |
 | 2026-12-04 | Account settings (`/account`) with the Profile and Change email panels, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |

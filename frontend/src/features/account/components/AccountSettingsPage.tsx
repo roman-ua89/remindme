@@ -23,7 +23,7 @@ export const AccountSettingsPage = () => {
     const isEmailFormVisible = isEmailFormOpen || user.pendingEmail !== null;
 
     return (
-        <div className='min-h-screen'>
+        <div className='flex-1'>
             <AppHeader />
             <PageContainer className='flex flex-col gap-6 pt-6 pb-20'>
                 <div className='flex flex-col gap-2.5'>

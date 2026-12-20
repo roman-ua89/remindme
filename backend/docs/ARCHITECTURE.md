@@ -210,6 +210,8 @@ On a protected route, the typical chain is:
 
 Public routes (e.g. `POST /auth/login`) skip `auth` and `requirePermission`.
 
+`app.ts` mounts `/admin/feedback` ahead of the `/admin` router, so the feedback admin router's `auth` runs once for those paths. The public `POST /feedback` runs its rate limiter before `optionalAuth`, so a blocked request costs no session lookup.
+
 ---
 
 ## 5. Modules: domains and how they relate
@@ -259,6 +261,8 @@ flowchart LR
 | `features/stats/` (Home "Your library") | `modules/stats/` (live COUNTs, plus the two onboarding flags read from the user row) | `stats.ts` | `/api/v1/stats/library` |
 | Admin users | `modules/users/` | `users.ts` | `/api/v1/users` |
 | `features/admin/` (Administration › Overview) | `modules/admin/` (COUNTs + 30-day series) | `admin.ts` | `/api/v1/admin/overview` |
+| `features/feedback/` (Send feedback page) | `modules/feedback/` | `feedback.ts` | `/api/v1/feedback` |
+| `features/admin/` (Administration › Feedback) | `modules/feedback/` (admin routes) | `feedback.ts` | `/api/v1/admin/feedback` |
 
 ### Content hierarchy (database + URLs)
 
@@ -659,6 +663,8 @@ backend/
       media/              # upload + serve files
       users/              # admin user management
       admin/              # GET /admin/overview — admin Overview numbers
+      feedback/           # POST /feedback (guest or signed in; 5 an hour per IP); admin list, open / mark read, reply by email under /admin/feedback
+        emails/           # reply-feedback.ts: the reply email in uk and en; the admin's title and text go out as written
     openapi/spec.ts       # Swagger UI at /api/docs (dev only)
 ```
 

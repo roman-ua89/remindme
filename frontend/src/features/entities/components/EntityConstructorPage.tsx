@@ -106,7 +106,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
 
     if (isLoading) {
         return (
-            <div className='min-h-screen'>
+            <div className='flex-1'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
                     <p className='text-muted-foreground'>{t('entities.constructor.loading')}</p>
@@ -117,7 +117,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
 
     if (isCategoryError || isTopicError || !category || !topic || (isEditMode && (isEntityError || !entity))) {
         return (
-            <div className='min-h-screen'>
+            <div className='flex-1'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
                     <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('entities.cards.notFound')}</h1>
@@ -188,7 +188,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
     };
 
     return (
-        <div className='min-h-screen'>
+        <div className='flex-1'>
             <AppHeader />
 
             {isPreviewMode ? (

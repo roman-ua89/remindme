@@ -163,6 +163,8 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | Card constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
 | Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId`) |
+| Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
+| Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
 
 Category creation uses a **popover on the Categories page** (`/categories`) — no dedicated route.
 
@@ -175,6 +177,7 @@ src/routes/
     login.tsx                  # legacy /auth/login — redirects to /?auth=login
     reset-password.tsx         # /auth/reset-password?token= — opened from the reset email
     verify-email.tsx           # /auth/verify-email?token= — opened from the verification email
+  feedback.tsx                  # /feedback — Send feedback page (public; search: type, from)
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
     player.tsx                 # /player — revision (search: categoryId | topicId | entityId)
@@ -478,6 +481,59 @@ features/language/
 
 ---
 
+### 5.2f `features/feedback/`
+
+The Send feedback page (`/feedback`) and its form. The API is `POST /feedback` (contracts `@remindme/contracts/feedback`); the admin side lives in `features/admin/`.
+
+```
+features/feedback/
+  api.ts                        # sendFeedback(input): POST /feedback, for guests and signed-in users
+  types.ts                      # re-exports the contract types
+  schemas.ts                    # form schema: type, subject, message; email for guests only
+  queries/
+    use-send-feedback.ts        # useMutation; success toast; field errors stay under their fields
+  utils/
+    build-feedback-payload.ts   # form values to the POST body; page, app version, browser and screen size only for Bug
+  components/
+    FeedbackPage.tsx            # the page: header, breadcrumb, title, form; type preselected from the route
+    FeedbackTypeSwitch.tsx      # Idea / Bug / Other pill radio group
+```
+
+- `routes/feedback.tsx` validates the `type` search param (default `idea`) and `from` (`getSafeRedirect`). `/feedback` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
+- The footer (`components/layout/AppFooter.tsx`) links here with the current path as `from`.
+- Strings go through `locales/{en,uk}/feedback.json`.
+
+### 5.2g `features/admin/`
+
+Administration pages (`users:manage`). `routes/_app/account/admin.tsx` is the guard and an `Outlet` for both pages below it: Overview is `admin/index.tsx`, Feedback is `admin/feedback/` (list and one message). Admin strings stay English.
+
+```
+features/admin/
+  api.ts                                # overview; feedback list, unread count, open, mark read / unread, reply
+  types.ts                              # re-exports the admin and feedback contract types
+  schemas.ts                            # list search (filter, page); the reply form uses the contract schema
+  queries/
+    use-admin-feedback-list.ts          # one page for a filter
+    use-admin-feedback-unread-count.ts  # the nav badge
+    use-admin-feedback.ts               # one message; opening it marks it read on the server
+    use-set-admin-feedback-read.ts      # mark read / unread
+    use-reply-to-admin-feedback.ts      # send the reply
+  utils/
+    feedback-list.ts                    # page size 5, filter to list query, pager window
+    feedback-message.ts                 # reply title prefill, attached-context line
+    relative-time.ts
+  components/
+    AdminPageFrame.tsx                  # shell of every admin page: breadcrumb, heading, settings nav
+    AdminFeedbackListPage.tsx           # list page; AdminFeedbackListCard.tsx holds the filter, rows and pager
+    AdminFeedbackRow.tsx, AdminFeedbackFilterPill.tsx, AdminFeedbackPagination.tsx, AdminFeedbackTypeChip.tsx
+    AdminFeedbackDetailPage.tsx         # one message; AdminFeedbackDetailCard.tsx holds the message and the reply
+    AdminFeedbackReplyForm.tsx
+    AdminOverviewPage.tsx, AdminOverviewCard.tsx (and the tile and chart parts)  # Overview
+```
+
+- The Feedback nav item is a link in `AccountSettingsNav` (`features/account/`) with the unread count from `use-admin-feedback-unread-count`.
+- The keys are in `lib/query-keys.ts` (`queryKeys.admin.feedback`). Mark read / unread refetches the lists and the unread count.
+
 ### 5.3 `features/topics/`
 
 Category detail (topics list), topic detail (card list), add topic.
@@ -620,7 +676,7 @@ features/player/
 
 **Statistics page** — removed from the product spec; do **not** scaffold `features/statistics/` for v1.
 
-**Admin panel** — only **Overview** exists: `features/admin/` and the route `/account/admin` (`users:manage`), spec in [ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md). Users, Feedback, Audit log and Maintenance are "Later" in the settings nav.
+**Admin panel** — **Overview** and **Feedback** exist (§5.2g): `features/admin/` and the routes under `/account/admin` (`users:manage`). Users, Audit log and Maintenance are "Later" in the settings nav; the admin spec is in [ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md).
 
 ---
 
@@ -654,6 +710,7 @@ components/layout/
   PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
   AppShell.tsx        # nav + header + outlet slot
   AuthLayout.tsx      # centered panel layout for auth routes
+  AppFooter.tsx       # shared footer: version, Send feedback, Found a bug? pill; rendered once in routes/__root.tsx
   MainNav.tsx         # tabs / drawer links (Home)
   PageHeader.tsx      # optional reusable page title + actions bar
 ```
@@ -685,6 +742,7 @@ src/lib/
   api-client.ts       # Axios instance, interceptors, ApiError type
   query-client.ts     # QueryClient defaults (retry, staleTime)
   query-keys.ts       # centralized query key factory
+  app-version.ts      # APP_VERSION: the frontend/package.json version, set at build time (Vite define __APP_VERSION__)
   utils.ts            # cn() — clsx + tailwind-merge
   auth.ts             # auth helpers: getAuthRedirect (route guard), getSafeRedirect, getApiErrorMessage, toastApiError (error toast for mutations), isUnauthorizedError
 ```
@@ -745,7 +803,7 @@ frontend/
     vite-env.d.ts
   index.html
   components.json       # shadcn paths: @/components, @/lib/utils
-  vite.config.ts        # @tanstack/router-plugin, @ alias, Tailwind
+  vite.config.ts        # @tanstack/router-plugin, @ alias, Tailwind, __APP_VERSION__ (from package.json version)
   tsconfig.json         # strict, paths: @/* → src/*
   eslint.config.js
   package.json
@@ -849,3 +907,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-07-13 | Add `features/player/` and `/player` route; Play button on list rows; replace deferred-revision language |
 | 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (legacy `?login=true`, now `?auth=login`); category list moved to `/categories`; add `features/home/` |
 | 2026-12-19 | i18next: `src/i18n/` locales (`uk` default, `en`) with typed keys; add `features/language/` (header switcher); account language saved with `PATCH /auth/me/settings` |
+| 2026-12-20 | Add `features/feedback/` (Send feedback page, `/feedback`) and the admin Feedback section (`features/admin/`, `/account/admin/feedback`); shared `AppFooter` in `__root`; app version from `package.json` via Vite `define` |

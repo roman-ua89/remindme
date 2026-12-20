@@ -5,6 +5,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { SunGlow } from '@/components/brand/SunGlow';
+import { AppFooter } from '@/components/layout/AppFooter';
 import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
@@ -49,9 +50,13 @@ function RootComponent() {
         <QueryClientProvider client={queryClient}>
             <AccountLanguageSync />
             <MobileGate>
-                <div className='relative isolate flow-root'>
+                {/* A column at least one screen tall: the footer sits at the bottom of a short page and scrolls down with a long one. */}
+                <div className='relative isolate flex min-h-svh flex-col'>
                     <SunForUser />
-                    <Outlet />
+                    <div className='flex flex-1 flex-col'>
+                        <Outlet />
+                    </div>
+                    <AppFooter />
                 </div>
                 <Toaster />
             </MobileGate>

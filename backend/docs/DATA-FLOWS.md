@@ -52,6 +52,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 | Player | markPlayerOpened | getPlayerBatch |
 | Activity | recordPlayerTime (+ written by reviseEntity / skipEntity) | getDailyActivity, getTodayActivity, getScore |
 | Media | uploadMedia | getMediaFile |
+| Feedback | createFeedback, setFeedbackRead, replyToFeedback, getFeedback (marks read when unread) | listFeedback |
 | Seed | permissions, roles, role_permissions, admin user | — |
 
 **Not implemented:** delete user by an admin (users delete their own account: deleteAccount), create user (admin), reorder (`position` update), delete media asset (no standalone endpoint; assets are deleted only with their card), RBAC admin CRUD.
@@ -418,7 +419,7 @@ COMMIT;
 | `media_assets` | READ | `storage_key` of every asset of the user |
 | `topics` | DELETE | every topic in the user's categories; `entities`, `entity_blocks`, `list_block_rows` cascade |
 | `categories` | DELETE | every category of the user |
-| `users` | DELETE | the user row; `user_roles`, `password_reset_tokens`, `email_verification_tokens`, `email_change_tokens`, `media_assets`, `user_daily_activity` cascade |
+| `users` | DELETE | the user row; `user_roles`, `password_reset_tokens`, `email_verification_tokens`, `email_change_tokens`, `media_assets`, `user_daily_activity` cascade; `feedback.user_id` and `feedback.replied_by_id` set to NULL (the messages stay) |
 
 **Note:** The checks run in this order, and nothing is written until they all pass. A wrong password answers `422` with a field error on `currentPassword`; a `confirmEmail` that does not match `users.email` (case ignored) answers `422` with a field error on `confirmEmail`. An admin is refused with `409` `auth.last_admin` when no other active user has the `admin` role. `topics.category_id` is `ON DELETE RESTRICT`, so the topics are deleted before the categories; a delete of the user row alone would fail on it. After the commit the stored image files are deleted through the storage driver (`runInBackground`; a failed delete is only logged and leaves an orphan file). Rate-limit buckets keyed by this user stay until they expire.
 
@@ -439,7 +440,7 @@ COMMIT;
 #### Rate-limit counters
 
 - **Code:** `PrismaRateLimitStore` in [lib/rate-limit.ts](../src/lib/rate-limit.ts); limits in [auth.rate-limits.ts](../src/modules/auth/auth.rate-limits.ts)
-- **Routes:** `POST /api/v1/auth/login`, `/register`, `/forgot-password`, `/resend-verification`, before validation; `POST /api/v1/auth/me/email-change` and `/me/email-change/resend`, and `POST /api/v1/auth/me/password`, after `auth` (keyed by user id)
+- **Routes:** `POST /api/v1/auth/login`, `/register`, `/forgot-password`, `/resend-verification` and `POST /api/v1/feedback`, before validation; `POST /api/v1/auth/me/email-change` and `/me/email-change/resend`, and `POST /api/v1/auth/me/password`, after `auth` (keyed by user id)
 - **Transaction:** no (each statement is atomic)
 
 | Table | Operation | Columns set |
@@ -910,6 +911,103 @@ VALUES (gen_random_uuid(), '<user_id>', '<uuid>.png', 'image/png', 12345, 'photo
 
 ---
 
+### 3.6.1 Feedback
+
+#### Send feedback
+
+- **Service:** `createFeedback()` — [feedback.service.ts](../src/modules/feedback/feedback.service.ts)
+- **Route:** `POST /api/v1/feedback` (guest or signed in; 5 per hour per IP, checked before the body is read)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `feedback` | INSERT | `type`, `title`, `message`, `email`, `language` (the body's `language`, else `uk`), `user_id` (the signed-in user, else NULL); `page`, `app_version`, `user_agent`, `screen_size` for type `bug` only, else NULL |
+| `users` | READ | `email` of the signed-in user |
+
+**Defaults:** `feedback.id`, `feedback.read_at`, `feedback.reply_title`, `feedback.reply_message`, `feedback.replied_at`, `feedback.replied_by_id` = NULL, `feedback.created_at` = now.
+
+**Note:** `title` must be 3–80 characters and `message` 5–2000, both after trimming (422 on the field otherwise). A guest must give `email` (422 on the field otherwise), stored in lower case. A signed-in user's account email is used and an `email` in the body is ignored. The rate-limit counter in `rate_limit_buckets` is written first (see Rate-limit counters).
+
+```sql
+-- Illustrative
+INSERT INTO feedback (id, type, title, message, email, language, user_id, page, app_version, user_agent, screen_size, created_at)
+VALUES (gen_random_uuid(), 'bug', 'Player hangs', 'Stuck on card 3', 'guest@example.com', 'en', NULL, '/player', '1.0.0', 'Mozilla/5.0', '1440x900', now());
+```
+
+---
+
+#### List feedback (admin)
+
+- **Service:** `listFeedback()` — [feedback.service.ts](../src/modules/feedback/feedback.service.ts)
+- **Route:** `GET /api/v1/admin/feedback` (`users:manage`; filters `type`, `unread=true`; 5 per page by default)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `feedback` | READ | one page of rows, filtered by `type` and by `read_at IS NULL` when `unread=true`, newest first by `created_at` (`id` breaks ties) |
+| `feedback` | READ (count) | the filtered total; `counts.all` over every row and `counts.unread` over rows with `read_at IS NULL`, whatever the filters |
+
+```sql
+SELECT id, type, title, created_at FROM feedback
+WHERE type = 'bug' AND read_at IS NULL
+ORDER BY created_at DESC, id DESC
+LIMIT 5 OFFSET 0;
+```
+
+---
+
+#### Open feedback (admin)
+
+- **Service:** `getFeedback()` — [feedback.service.ts](../src/modules/feedback/feedback.service.ts)
+- **Route:** `GET /api/v1/admin/feedback/:id` (`users:manage`)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `feedback` | READ | the row (404 when missing) |
+| `feedback` | UPDATE | `read_at` = now, only while `read_at` is NULL; an already read message is not written |
+
+---
+
+#### Mark feedback read or unread (admin)
+
+- **Service:** `setFeedbackRead()` — [feedback.service.ts](../src/modules/feedback/feedback.service.ts)
+- **Route:** `PATCH /api/v1/admin/feedback/:id/read` (`users:manage`; body `{ read }`)
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `feedback` | READ | the row (404 when missing) |
+| `feedback` | UPDATE | `read_at` = now when `read` is true and the message was unread (a read message keeps its first read time); `read_at` = NULL when `read` is false |
+
+```sql
+UPDATE feedback SET read_at = NULL WHERE id = '<feedback_id>';   -- Mark as unread
+```
+
+---
+
+#### Reply to feedback (admin)
+
+- **Service:** `replyToFeedback()` — [feedback.service.ts](../src/modules/feedback/feedback.service.ts)
+- **Route:** `POST /api/v1/admin/feedback/:id/reply` (`users:manage`; body `{ title, message }`: `title` 3–80 and `message` 5–2000 characters after trimming, 422 on the field otherwise)
+- **Transaction:** no; each write is one statement
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `feedback` | READ | the row (404 when missing; 409 when `replied_at` is already set) |
+| `feedback` | UPDATE (claim) | `reply_title`, `reply_message`, `replied_at` = now, `replied_by_id` = the admin; only while `replied_at` is NULL, so a second reply at the same moment gets 409 |
+| `feedback` | UPDATE (release) | `reply_title`, `reply_message`, `replied_at`, `replied_by_id` back to NULL; only when the mail fails, and only for this claim |
+
+**Side effect (not DB):** the reply is mailed through `lib/mailer.ts` to `feedback.email`, after the claim and before the response, in the language stored in `feedback.language` (`uk` or `en`). The admin's title and message go out as written. If the release write itself fails, the message stays marked as replied with no mail sent.
+
+```sql
+UPDATE feedback
+SET reply_title = 'Re: Player hangs', reply_message = 'Fixed in the next release.', replied_at = now(), replied_by_id = '<admin_user_id>'
+WHERE id = '<feedback_id>' AND replied_at IS NULL;
+```
+
+---
+
 ### 3.7 Seed (dev/bootstrap only)
 
 - **Scripts:** [prisma/seed-base.ts](../prisma/seed-base.ts) (roles, permissions) and [prisma/seed-dev.ts](../prisma/seed-dev.ts) (dev admin)
@@ -945,6 +1043,7 @@ flowchart TD
     verifyTokens["DELETE email_verification_tokens CASCADE"]
     changeTokens["DELETE email_change_tokens CASCADE"]
     dailyActivity["DELETE user_daily_activity CASCADE"]
+    feedbackNull["UPDATE feedback SET NULL user_id, replied_by_id"]
 
     deleteCategory -->|"topics.category_id ON DELETE RESTRICT"| stopCategory
     deleteTopic --> deleteEntity
@@ -957,11 +1056,13 @@ flowchart TD
     deleteUser --> verifyTokens
     deleteUser --> dailyActivity
     deleteUser --> changeTokens
+    deleteUser --> feedbackNull
 ```
 
 | Parent DELETE | Child effect | FK rule |
 |---------------|--------------|---------|
 | `users` | `user_roles`, `password_reset_tokens`, `email_verification_tokens`, `email_change_tokens`, `categories`, `media_assets`, `user_daily_activity` | CASCADE |
+| `users` | `feedback.user_id`, `feedback.replied_by_id` (the messages stay) | SET NULL |
 | `categories` | `topics` | **RESTRICT** (app also blocks if topics exist) |
 | `topics` | `entities` → `entity_blocks` → `list_block_rows` | CASCADE chain |
 | `entities` | `entity_blocks` → `list_block_rows` | CASCADE chain |
@@ -975,7 +1076,7 @@ flowchart TD
 
 ## 5. Column usage matrix
 
-Every column across all 16 tables, and how the application uses it today.
+Every column across all 17 tables, and how the application uses it today.
 
 **Legend:** ✅ Written by app · 👁 Read only · ⚙ Auto/default · 🌱 Seed only · ➕ Create-only · ⬆ Increment-only · ❌ Unused
 
@@ -1163,6 +1264,30 @@ Future per-day metrics: add counter columns (default `0`) and increment them in 
 
 **Gap:** insert-only — no delete API; orphaned assets possible.
 
+### `feedback`
+
+| Column | Usage | Notes |
+|--------|-------|-------|
+| `id` | ⚙ 👁 | PK; the admin list and the opened message |
+| `type` | ✅ 👁 | createFeedback (`idea`, `bug`, `other`); filter in listFeedback |
+| `title` | ✅ 👁 | createFeedback |
+| `message` | ✅ 👁 | createFeedback |
+| `email` | ✅ 👁 | createFeedback (the guest's email, or the account's); reply recipient |
+| `language` | ✅ 👁 | createFeedback (the body's `language`, else `uk`); language of the reply email |
+| `user_id` | ✅ 👁 ⚙ | createFeedback (the signed-in user, else NULL); SET NULL when the account is deleted |
+| `page` | ✅ 👁 | createFeedback, for type `bug` only |
+| `app_version` | ✅ 👁 | createFeedback, for type `bug` only |
+| `user_agent` | ✅ 👁 | createFeedback, for type `bug` only |
+| `screen_size` | ✅ 👁 | createFeedback, for type `bug` only |
+| `read_at` | ✅ 👁 | getFeedback (set once while NULL), setFeedbackRead (set or NULL); unread count and filter |
+| `reply_title` | ✅ 👁 | replyToFeedback (claim; cleared again if the mail fails) |
+| `reply_message` | ✅ 👁 | replyToFeedback (claim; cleared again if the mail fails) |
+| `replied_at` | ✅ 👁 | replyToFeedback (claim); a message is answered once while this is set |
+| `replied_by_id` | ✅ 👁 | replyToFeedback (claim); SET NULL when the admin's account is deleted |
+| `created_at` | ⚙ 👁 | Default; newest-first order in listFeedback |
+
+**Gap:** no delete API, and no way to edit a sent reply.
+
 ---
 
 ## 6. Missing operations (schema supports, app does not expose)
@@ -1195,6 +1320,7 @@ backend/src/modules/categories/categories.service.ts
 backend/src/modules/topics/topics.service.ts
 backend/src/modules/entities/entities.service.ts
 backend/src/modules/media/media.service.ts
+backend/src/modules/feedback/feedback.service.ts
 backend/prisma/seed-base.ts
 backend/prisma/seed-dev.ts
 ```

@@ -55,7 +55,7 @@ export const CategoriesPage = () => {
     const hasCategories = totalItems > 0;
 
     return (
-        <div className='min-h-screen'>
+        <div className='flex-1'>
             <AppHeader />
 
             <PageContainer className='py-8'>

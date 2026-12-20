@@ -21,6 +21,7 @@ Product behavior lives in [PRODUCT.md](PRODUCT.md). This document describes how 
 | Password reset | Dedicated token table (hashed tokens, expiry, single-use) |
 | Revision counters | Lifetime totals on `entities` (`revised_count`, `skipped_count`) plus a per-user, per-local-day rollup in `user_daily_activity` — both updated only by **Player** Done/Skip; no session tables |
 | Revision eligibility | `entities.visibility` gates whether a card can enter a Player pack |
+| Feedback | One `feedback` row per message from the Send feedback page, with the admin's reply stored on the same row; no audit log ([§3.6](#36-feedback)) |
 | Scope | v1 includes **Player** at `/player`; session queue is a client-held pack (see [PLAYER.md](PLAYER.md)); no statistics page or session summary tables |
 
 ### Explicit non-tables
@@ -41,6 +42,8 @@ erDiagram
     users ||--o{ password_reset_tokens : resets
     users ||--o{ categories : owns
     users ||--o{ media_assets : uploads
+    users ||--o{ feedback : sends
+    users ||--o{ feedback : answers
     categories ||--o{ topics : contains
     topics ||--o{ entities : contains
     entities ||--o{ entity_blocks : composedOf
@@ -326,6 +329,38 @@ Per-user, per-day revision counters for the Home **Daily activity** chart. Writt
 
 ---
 
+### 3.6 Feedback
+
+#### `feedback`
+
+A message from the Send feedback page (`POST /feedback`), read and answered by admins. A row is inserted when the message is sent; afterwards it changes only when it is opened (`read_at`), marked unread, or answered.
+
+| Field | Type | Null | Notes |
+|-------|------|------|-------|
+| `id` | UUID | no | PK |
+| `type` | enum | no | `idea`, `bug` or `other` |
+| `title` | text | no | Subject, 3–80 characters after trimming |
+| `message` | text | no | 5–2000 characters after trimming |
+| `email` | text | no | Reply address: the account email for a signed-in user, the typed email for a guest |
+| `language` | varchar(5) | no | `uk` or `en`: the page language when sent; the reply email is written in it |
+| `user_id` | UUID | yes | FK → `users.id` (SET NULL on delete); null for a guest |
+| `page` | text | yes | Bug only: the page the user came from |
+| `app_version` | text | yes | Bug only |
+| `user_agent` | text | yes | Bug only |
+| `screen_size` | text | yes | Bug only, `WIDTHxHEIGHT` |
+| `read_at` | timestamptz | yes | Null while unread; set when opened, cleared by Mark as unread |
+| `reply_title` | text | yes | Title of the reply, 3–80 characters after trimming |
+| `reply_message` | text | yes | Text of the reply, 5–2000 characters after trimming |
+| `replied_at` | timestamptz | yes | Set once, when the reply is sent; non-null means answered |
+| `replied_by_id` | UUID | yes | FK → `users.id` (SET NULL on delete): the admin who replied |
+| `created_at` | timestamptz | no | Default now |
+
+**Keys:** PK `id`; index on `created_at` for the newest-first list. The unread and total counts shown with the list cover the whole table, whatever the filter.
+
+**Extending:** `email` is required today. It could become nullable only if an anonymous mode is added.
+
+---
+
 ## 4. `content_json` payload shapes
 
 Editor-specific document schemas may evolve; the DB stores opaque JSON validated by the API.
@@ -447,6 +482,10 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 | Registration assigns regular role | Insert into `user_roles` with `user` |
 | Reset tokens are single-use and expiring | `used_at` + `expires_at` checks on consume |
 | Onboarding flags are set once | `users.first_entity_created_at` and `users.player_opened_at` are written only while `NULL`; never cleared |
+| Feedback email is required | `feedback.email` NOT NULL; the API requires it from a guest and copies it from the account for a signed-in user |
+| Feedback context is kept for bugs only | `page`, `app_version`, `user_agent` and `screen_size` are written only when `type = 'bug'` |
+| One reply per feedback message | `replied_at` is claimed before the reply mail is sent; a second reply gets 409 |
+| Feedback outlives its sender | `user_id` and `replied_by_id` are SET NULL when the account is deleted |
 
 ### Ownership queries
 

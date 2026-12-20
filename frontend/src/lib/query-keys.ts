@@ -1,4 +1,5 @@
 import type { ListSearchQuery, PaginationQuery } from '@remindme/contracts/common/pagination';
+import type { AdminFeedbackListQuery } from '@remindme/contracts/feedback';
 
 export const queryKeys = {
     auth: {
@@ -33,6 +34,13 @@ export const queryKeys = {
     },
     admin: {
         overview: ['admin', 'overview'] as const,
+        feedback: {
+            /** Every list page shares this prefix, so invalidating it refetches all of them. */
+            lists: ['admin', 'feedback', 'list'] as const,
+            list: (query: AdminFeedbackListQuery) => ['admin', 'feedback', 'list', query] as const,
+            detail: (id: string) => ['admin', 'feedback', 'detail', id] as const,
+            unreadCount: ['admin', 'feedback', 'unread-count'] as const,
+        },
     },
     player: {
         all: ['player'] as const,
