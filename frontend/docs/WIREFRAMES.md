@@ -512,20 +512,20 @@ The header is left-aligned, as on every page; only the prompt panel is centred. 
 
 ## 4b. Account settings — `/account`
 
-Signed-in users only. Opened from **Account settings** in the user menu, which stays highlighted while the page is open. The page has the app header, the breadcrumb `Home` › `Account settings`, the title, and two columns: a section nav on the left and the panels on the right. Inside the **Profile** panel, the avatar and the name line show the display name, or the email when no name is set, and **Member since** with the account's creation date.
+Signed-in users only. Opened from **Account settings** in the user menu, which stays highlighted while the page is open. Every Account settings page has the app header, the breadcrumb `Home` › `Account settings`, the title, and two columns: a section nav on the left and one section on the right, the one the open page is for. Inside the **Profile** section, the avatar and the name line show the display name, or the email when no name is set, and **Member since** with the account's creation date.
 
 | Element | Behavior |
 |---------|----------|
 | **Breadcrumb `Home`** | Goes to Home (`/`) |
-| **Section nav** | **Profile** is the only section with a page, shown as current. **Password & security** and **Delete account** scroll to their panels. Sessions, Revision, Notifications, Appearance and Your data are disabled, each with a "Later" hint |
+| **Section nav** | Three links, each to its own page: **Profile** (`/account`), **Password & security** (`/account/security`) and **Delete account** (`/account/delete`). The open page is shown as current, without a link. Sections that are not built yet are not listed |
 | **Display name** | Optional, trimmed, max 100 characters. An empty name saves as no name. **Save profile** (green) is enabled only when the name differs from the saved one and is valid; saving shows "Profile saved" |
 | **Email row** | Read-only: the current address and **Change**. **Change** opens the Change email panel below and focuses **New email**; it is hidden while the panel is open |
 | **Change email panel** | **New email** (valid, different from the current address) and **Current password** (required). **Send confirmation link** (green) is enabled once both are valid. The email does not change until the link is opened. **Cancel** clears the fields and collapses the panel. While a request is pending the panel stays open, and Cancel does not touch the request |
 | **Pending banner** | "Pending: confirmation sent to …", shown whenever a request is pending, including after a reload (`pendingEmail` on `/me`). It keeps the panel open. **Resend** sends a new link to the same address; **Cancel** withdraws the request |
-| **Password & security panel** | Between the email panels and Delete account. Its header says changing the password signs out all other devices. **Current password** (required), **New password** and **Confirm new password**, each with the eye toggle; the confirmation shows a green **Passwords match** hint when it matches. **Update password** (green) is enabled once the form is valid: the new password is 6–20 characters and not on the common-password list, the confirmation matches it, and it differs from the current one. On success the fields clear, this browser stays signed in, every other session ends, and the toast says "Password changed. Other devices were signed out." A wrong current password, or a new one equal to it, shows under its field, with no toast. A new password on the common-password list shows "This password is too common. Choose a different one." under **New password**, also with no toast |
+| **Password & security section** | Its own page (`/account/security`). Its header says changing the password signs out all other devices. **Current password** (required), **New password** and **Confirm new password**, each with the eye toggle; the confirmation shows a green **Passwords match** hint when it matches. **Update password** (green) is enabled once the form is valid: the new password is 6–20 characters and not on the common-password list, the confirmation matches it, and it differs from the current one. On success the fields clear, this browser stays signed in, every other session ends, and the toast says "Password changed. Other devices were signed out." A wrong current password, or a new one equal to it, shows under its field, with no toast. A new password on the common-password list shows "This password is too common. Choose a different one." under **New password**, also with no toast |
 | **Forgot it? link** | Under **Current password**: "Forgot it? Reset by email". It emails a reset link to the account address straight away, with no form, and toasts "We sent a reset link to {email}". Disabled while the request is pending |
 | **Strength meter** | Under **New password**: four bars and a hint such as "Good · 6–20 characters". The label is Too short, Weak, Fair, Good or Strong, and it updates as you type. It is advisory and never blocks **Update password**. A field error replaces the hint; until something is typed, only a field error shows |
-| **Delete account panel** | Last panel, with a red tint. It says what is removed: the account, the library counts (categories, topics, cards from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
+| **Delete account section** | Its own page (`/account/delete`), with a red tint. It says what is removed: the account, the library counts (categories, topics, cards from the library stats), uploaded images and activity history. **Delete my account…** opens a confirmation dialog |
 | **Delete account dialog** | "Delete your account?" with **Password** and **Type your email** (must match the account email, case ignored). **Delete forever** (solid red) is enabled once both are valid. A wrong password or email shows under its field; the last admin gets an error toast. On success the session ends, the app goes to Home as a guest and shows "Your account has been deleted". **Cancel** clears the fields |
 
 ---
@@ -1037,7 +1037,9 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Home | `/` | App |
 | Category detail | `/categories/$categoryId` | App |
 | Topic detail | `/categories/$categoryId/topics/$topicId` | App |
-| Account settings (§4b) | `/account` | App |
+| Account settings: Profile (§4b) | `/account` | App |
+| Account settings: Password & security (§4b) | `/account/security` | App |
+| Account settings: Delete account (§4b) | `/account/delete` | App |
 | Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
 | Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId`) | Own top bar, no app header |
@@ -1091,6 +1093,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-21 | Account settings splits into one page per nav item: Profile (`/account`), Password & security (`/account/security`) and Delete account (`/account/delete`), sharing one frame. The nav drops the unbuilt Sessions, Revision, Notifications, Appearance and Your data items (§4b, §10) |
 | 2026-12-20 | Send feedback page (§4c), shared footer with the version and the **Found a bug?** pill (§2.3), and Administration › Feedback with filters, paging, read / unread and reply by email (§4d) |
 | 2026-12-05 | Password & security panel on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
 | 2026-12-04 | Delete account panel and confirmation dialog on Account settings (§4b) |

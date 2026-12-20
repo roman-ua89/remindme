@@ -21,6 +21,8 @@ import { Route as AuthConfirmEmailChangeRouteImport } from './routes/auth/confir
 import { Route as AppPlayerRouteImport } from './routes/_app/player'
 import { Route as AppCategoriesIndexRouteImport } from './routes/_app/categories/index'
 import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index'
+import { Route as AppAccountSecurityRouteImport } from './routes/_app/account/security'
+import { Route as AppAccountDeleteRouteImport } from './routes/_app/account/delete'
 import { Route as AppAccountAdminRouteImport } from './routes/_app/account/admin'
 import { Route as AppCategoriesCategoryIdIndexRouteImport } from './routes/_app/categories/$categoryId/index'
 import { Route as AppAccountAdminIndexRouteImport } from './routes/_app/account/admin/index'
@@ -89,6 +91,16 @@ const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
   path: '/account/',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppAccountSecurityRoute = AppAccountSecurityRouteImport.update({
+  id: '/account/security',
+  path: '/account/security',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppAccountDeleteRoute = AppAccountDeleteRouteImport.update({
+  id: '/account/delete',
+  path: '/account/delete',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppAccountAdminRoute = AppAccountAdminRouteImport.update({
   id: '/account/admin',
   path: '/account/admin',
@@ -147,6 +159,8 @@ export interface FileRoutesByFullPath {
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/account/admin': typeof AppAccountAdminRouteWithChildren
+  '/account/delete': typeof AppAccountDeleteRoute
+  '/account/security': typeof AppAccountSecurityRoute
   '/account/': typeof AppAccountIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
   '/account/admin/': typeof AppAccountAdminIndexRoute
@@ -166,6 +180,8 @@ export interface FileRoutesByTo {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth': typeof AuthIndexRoute
+  '/account/delete': typeof AppAccountDeleteRoute
+  '/account/security': typeof AppAccountSecurityRoute
   '/account': typeof AppAccountIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
   '/account/admin': typeof AppAccountAdminIndexRoute
@@ -189,6 +205,8 @@ export interface FileRoutesById {
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
   '/_app/account/admin': typeof AppAccountAdminRouteWithChildren
+  '/_app/account/delete': typeof AppAccountDeleteRoute
+  '/_app/account/security': typeof AppAccountSecurityRoute
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
   '/_app/account/admin/': typeof AppAccountAdminIndexRoute
@@ -212,6 +230,8 @@ export interface FileRouteTypes {
     | '/auth/verify-email'
     | '/auth/'
     | '/account/admin'
+    | '/account/delete'
+    | '/account/security'
     | '/account/'
     | '/categories/'
     | '/account/admin/'
@@ -231,6 +251,8 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/verify-email'
     | '/auth'
+    | '/account/delete'
+    | '/account/security'
     | '/account'
     | '/categories'
     | '/account/admin'
@@ -253,6 +275,8 @@ export interface FileRouteTypes {
     | '/auth/verify-email'
     | '/auth/'
     | '/_app/account/admin'
+    | '/_app/account/delete'
+    | '/_app/account/security'
     | '/_app/account/'
     | '/_app/categories/'
     | '/_app/account/admin/'
@@ -357,6 +381,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/account/security': {
+      id: '/_app/account/security'
+      path: '/account/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AppAccountSecurityRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/account/delete': {
+      id: '/_app/account/delete'
+      path: '/account/delete'
+      fullPath: '/account/delete'
+      preLoaderRoute: typeof AppAccountDeleteRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/account/admin': {
       id: '/_app/account/admin'
       path: '/account/admin'
@@ -436,6 +474,8 @@ const AppAccountAdminRouteWithChildren = AppAccountAdminRoute._addFileChildren(
 interface AppRouteRouteChildren {
   AppPlayerRoute: typeof AppPlayerRoute
   AppAccountAdminRoute: typeof AppAccountAdminRouteWithChildren
+  AppAccountDeleteRoute: typeof AppAccountDeleteRoute
+  AppAccountSecurityRoute: typeof AppAccountSecurityRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppCategoriesCategoryIdIndexRoute: typeof AppCategoriesCategoryIdIndexRoute
@@ -447,6 +487,8 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppPlayerRoute: AppPlayerRoute,
   AppAccountAdminRoute: AppAccountAdminRouteWithChildren,
+  AppAccountDeleteRoute: AppAccountDeleteRoute,
+  AppAccountSecurityRoute: AppAccountSecurityRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppCategoriesCategoryIdIndexRoute: AppCategoriesCategoryIdIndexRoute,

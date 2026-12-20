@@ -23,9 +23,6 @@ type PasswordSecurityCardProps = {
     user: User;
 };
 
-/** The id the settings nav links to. */
-export const PASSWORD_SECURITY_SECTION_ID = 'password-security';
-
 const EMPTY_VALUES: ChangePasswordFormValues = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
@@ -96,11 +93,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
     };
 
     return (
-        <Card
-            id={PASSWORD_SECURITY_SECTION_ID}
-            aria-labelledby='password-security-title'
-            className='scroll-mt-6 gap-4.5 rounded-2xl p-6 px-6.5 hover:ring-foreground/10'
-        >
+        <Card aria-labelledby='password-security-title' className='gap-4.5 rounded-2xl p-6 px-6.5 hover:ring-foreground/10'>
             <div className='flex flex-col gap-1'>
                 <h2 id='password-security-title' className='font-heading text-2xl font-medium tracking-tight'>
                     {t('account.password.title')}
