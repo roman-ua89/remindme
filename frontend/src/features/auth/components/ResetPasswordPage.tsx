@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useSearch } from '@tanstack/react-router';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -12,6 +13,7 @@ import { resetPasswordFormSchema } from '@/features/auth/schemas';
 import type { ResetPasswordFormValues } from '@/features/auth/schemas';
 
 export const ResetPasswordPage = () => {
+    const { t } = useTranslation();
     const { token } = useSearch({ from: '/auth/reset-password' });
     const { mutate: submitReset, isPending } = useResetPassword();
 
@@ -33,12 +35,12 @@ export const ResetPasswordPage = () => {
         return (
             <div className='grid gap-6'>
                 <div className='grid gap-2'>
-                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Reset password</h1>
-                    <p className='text-sm text-destructive'>This reset link is missing its token.</p>
+                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('auth.reset.title')}</h1>
+                    <p className='text-sm text-destructive'>{t('auth.reset.missingToken')}</p>
                 </div>
 
                 <Link to='/' search={{ auth: 'forgot' }} replace preload={false} className={AUTH_LINK_CLASS_NAME}>
-                    Request a new reset link
+                    {t('auth.reset.requestNewLink')}
                 </Link>
             </div>
         );
@@ -47,8 +49,8 @@ export const ResetPasswordPage = () => {
     return (
         <div className='grid gap-6'>
             <div className='grid gap-2'>
-                <h1 className='font-heading text-2xl font-semibold tracking-tight'>Reset password</h1>
-                <p className='text-sm text-muted-foreground'>Choose a new password for your account.</p>
+                <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('auth.reset.title')}</h1>
+                <p className='text-sm text-muted-foreground'>{t('auth.reset.intro')}</p>
             </div>
 
             <form className='grid gap-4' noValidate onSubmit={handleSubmit(onSubmit)}>
@@ -57,7 +59,7 @@ export const ResetPasswordPage = () => {
                     name='password'
                     render={({ field, fieldState }) => (
                         <div className='grid gap-2'>
-                            <Label htmlFor='password'>New password</Label>
+                            <Label htmlFor='password'>{t('auth.fields.newPassword')}</Label>
                             <Input id='password' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                             <FieldError message={fieldState.error?.message} />
                         </div>
@@ -69,7 +71,7 @@ export const ResetPasswordPage = () => {
                     name='confirmPassword'
                     render={({ field, fieldState }) => (
                         <div className='grid gap-2'>
-                            <Label htmlFor='confirmPassword'>Confirm new password</Label>
+                            <Label htmlFor='confirmPassword'>{t('auth.fields.confirmNewPassword')}</Label>
                             <Input id='confirmPassword' type='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                             <FieldError message={fieldState.error?.message} />
                         </div>
@@ -77,7 +79,7 @@ export const ResetPasswordPage = () => {
                 />
 
                 <Button type='submit' variant='positive' size='lg' className='mt-1 w-full' disabled={isPending}>
-                    {isPending ? 'Saving…' : 'Reset password'}
+                    {isPending ? t('auth.reset.submitting') : t('auth.reset.submit')}
                 </Button>
             </form>
         </div>

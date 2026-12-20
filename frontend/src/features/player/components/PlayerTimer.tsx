@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { NextDropChip } from '@/features/player/components/NextDropChip';
 import { usePlayerTimer } from '@/features/player/hooks/use-player-timer';
@@ -44,6 +45,7 @@ const TimerRing = ({ progress }: TimerRingProps) => {
  * The next-drop chip renders here too, so it ticks with the timer; it stays hidden until the score has loaded.
  */
 export const PlayerTimer = memo(({ goalMinutes }: PlayerTimerProps) => {
+    const { t } = useTranslation();
     const seconds = usePlayerTimer();
     const maxPerDay = useScore().data?.maxPerDay;
     const progress = seconds === null ? 0 : Math.min(seconds / (goalMinutes * 60), 1);
@@ -52,11 +54,11 @@ export const PlayerTimer = memo(({ goalMinutes }: PlayerTimerProps) => {
         <>
             <div
                 className='flex h-11 items-center gap-2.5 rounded-full border border-border bg-card pr-4 pl-1.5 text-sm'
-                title={`Time in Player today · goal ${goalMinutes} min`}
+                title={t('player.time.today', { minutes: goalMinutes })}
             >
                 <TimerRing progress={progress} />
                 <span className='font-semibold tabular-nums'>{seconds === null ? '--:--' : formatDuration(seconds)}</span>
-                <span className='text-muted-foreground tabular-nums'>of {goalMinutes} min</span>
+                <span className='text-muted-foreground tabular-nums'>{t('player.time.ofGoal', { minutes: goalMinutes })}</span>
             </div>
             {seconds === null || maxPerDay === undefined ? null : <NextDropChip seconds={seconds} maxPerDay={maxPerDay} />}
         </>

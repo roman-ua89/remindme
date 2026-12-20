@@ -1,6 +1,7 @@
 import { PlusIcon, XIcon } from 'lucide-react';
 import type { Control, FieldPath } from 'react-hook-form';
 import { Controller, useFieldArray } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +16,7 @@ type ListBlockEditorProps = {
 };
 
 export function ListBlockEditor({ control, name }: ListBlockEditorProps) {
+    const { t } = useTranslation();
     const rowsPath = `${name}.rows` as 'blocks.0.rows';
 
     const { fields, append, remove } = useFieldArray({
@@ -29,20 +31,30 @@ export function ListBlockEditor({ control, name }: ListBlockEditorProps) {
                     <Controller
                         control={control}
                         name={`${rowsPath}.${rowIndex}.leftValue` as 'blocks.0.rows.0.leftValue'}
-                        render={({ field: leftField }) => <Input {...leftField} placeholder='left' aria-label={`Row ${rowIndex + 1} left value`} />}
+                        render={({ field: leftField }) => (
+                            <Input
+                                {...leftField}
+                                placeholder={t('entities.listBlock.leftPlaceholder')}
+                                aria-label={t('entities.listBlock.leftValueLabel', { row: rowIndex + 1 })}
+                            />
+                        )}
                     />
                     <Controller
                         control={control}
                         name={`${rowsPath}.${rowIndex}.rightValue` as 'blocks.0.rows.0.rightValue'}
                         render={({ field: rightField }) => (
-                            <Input {...rightField} placeholder='right' aria-label={`Row ${rowIndex + 1} right value`} />
+                            <Input
+                                {...rightField}
+                                placeholder={t('entities.listBlock.rightPlaceholder')}
+                                aria-label={t('entities.listBlock.rightValueLabel', { row: rowIndex + 1 })}
+                            />
                         )}
                     />
                     <Button
                         type='button'
                         variant='ghost'
                         size='icon-sm'
-                        aria-label='Remove row'
+                        aria-label={t('entities.listBlock.removeRow')}
                         disabled={fields.length === 1}
                         onClick={() => remove(rowIndex)}
                     >
@@ -53,7 +65,7 @@ export function ListBlockEditor({ control, name }: ListBlockEditorProps) {
 
             <Button type='button' variant='outline' size='sm' className='w-fit' onClick={() => append(createEmptyListRow())}>
                 <PlusIcon />
-                Add row
+                {t('entities.listBlock.addRow')}
             </Button>
 
             <Controller
@@ -66,7 +78,7 @@ export function ListBlockEditor({ control, name }: ListBlockEditorProps) {
                             checked={field.value as boolean}
                             onCheckedChange={(checked) => field.onChange(checked === true)}
                         />
-                        <Label htmlFor={`${name}-blur-right`}>Blur right side by default</Label>
+                        <Label htmlFor={`${name}-blur-right`}>{t('entities.listBlock.blurRightByDefault')}</Label>
                     </div>
                 )}
             />

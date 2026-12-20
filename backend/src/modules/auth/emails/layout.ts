@@ -1,3 +1,5 @@
+import type { Language } from '@remindme/contracts/auth';
+
 /** The subject, plain-text body and HTML body of one email. */
 export type EmailContent = {
     subject: string;
@@ -26,6 +28,8 @@ export type EmailButton = {
  * `preheader`, `eyebrow`, `heading`, `logoUrl` and the button fields are plain text, and the layout escapes them.
  */
 export type EmailLayoutInput = {
+    /** The language of the email: sets the html lang attribute and the layout's own lines. */
+    language: Language;
     /** Hidden preview text that mail clients show beside the subject. */
     preheader: string;
     eyebrow: string;
@@ -53,12 +57,27 @@ const SANS = 'Arial,Helvetica,sans-serif';
 const BODY_STYLE = `margin:0 0 16px 0;font-family:${SANS};font-size:16px;line-height:26px;color:${INK};`;
 const NOTE_STYLE = `margin:0 0 16px 0;font-family:${SANS};font-size:14px;line-height:22px;color:${MUTED};`;
 
+/** The lines the layout itself adds around every email, in each interface language. */
+const LAYOUT_COPY: Record<Language, { helpLine: string; support: string; footer: string }> = {
+    en: {
+        helpLine: 'Button not working? Paste this link into your browser:',
+        support: 'Questions? Just reply to this email.',
+        footer: 'You received this email because of an action on your RemindMe account.',
+    },
+    uk: {
+        helpLine: 'Кнопка не працює? Скопіюйте це посилання у браузер:',
+        support: 'Є питання? Просто відповідайте на цей лист.',
+        footer: 'Ви отримали цей лист через дію з вашим обліковим записом RemindMe.',
+    },
+};
+
 /**
  * Wraps one email in the RemindMe design: a hidden preheader, a 600px card with the logo and wordmark, eyebrow, heading,
  * body, pill button, a fallback link, a help line, and a footer under the card.
  * Pure: no I/O, so the templates can be tested without the mailer.
  */
 export function renderEmailLayout({
+    language,
     preheader,
     eyebrow,
     heading,
@@ -74,9 +93,10 @@ export function renderEmailLayout({
     const noteHtml = note ? `<p style="${NOTE_STYLE}">${note}</p>` : '';
     const signOffHtml = signOff ? `<p style="${BODY_STYLE}">${signOff}</p>` : '';
     const year = new Date().getFullYear();
+    const copy = LAYOUT_COPY[language];
 
     return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -116,15 +136,15 @@ ${signOffHtml}
 </td>
 </tr>
 </table>
-<p style="margin:20px 0 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED};">Button not working? Paste this link into your browser:<br>
+<p style="margin:20px 0 0 0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED};">${copy.helpLine}<br>
 <a href="${href}" style="color:${ACCENT};text-decoration:underline;word-break:break-all;">${href}</a></p>
 </td>
 </tr>
 <tr>
-<td style="padding:20px 40px;border-top:1px solid ${RULE};font-family:${SANS};font-size:14px;line-height:22px;color:${MUTED};">Questions? Just reply to this email.</td>
+<td style="padding:20px 40px;border-top:1px solid ${RULE};font-family:${SANS};font-size:14px;line-height:22px;color:${MUTED};">${copy.support}</td>
 </tr>
 </table>
-<p style="margin:0;padding:24px 24px 0 24px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED};text-align:center;">You received this email because of an action on your RemindMe account. · © ${year} RemindMe</p>
+<p style="margin:0;padding:24px 24px 0 24px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED};text-align:center;">${copy.footer} · © ${year} RemindMe</p>
 </td>
 </tr>
 </table>

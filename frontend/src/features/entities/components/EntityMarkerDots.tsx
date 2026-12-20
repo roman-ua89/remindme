@@ -1,8 +1,8 @@
+import { useTranslation } from 'react-i18next';
+
 import { ENTITY_MARKER_OPTIONS } from '@/features/entities/markers';
 import type { EntityMarker } from '@/features/entities/types';
 import { cn } from '@/lib/utils';
-
-const DEFAULT_HIDDEN_LABEL = 'Hidden from the Player';
 
 type EntityMarkerDotsProps = {
     markers: EntityMarker[];
@@ -12,8 +12,10 @@ type EntityMarkerDotsProps = {
     hiddenLabel?: string;
 };
 
-export const EntityMarkerDots = ({ markers, hidden = false, hiddenLabel = DEFAULT_HIDDEN_LABEL }: EntityMarkerDotsProps) => {
+export const EntityMarkerDots = ({ markers, hidden = false, hiddenLabel }: EntityMarkerDotsProps) => {
+    const { t } = useTranslation();
     const options = ENTITY_MARKER_OPTIONS.filter((option) => markers.includes(option.value));
+    const hiddenText = hiddenLabel ?? t('entities.visibility.hidden');
 
     if (!hidden && options.length === 0) {
         return null;
@@ -21,16 +23,14 @@ export const EntityMarkerDots = ({ markers, hidden = false, hiddenLabel = DEFAUL
 
     return (
         <span className='flex shrink-0 items-center gap-2'>
-            {hidden ? (
-                <span role='img' className='size-2 shrink-0 rounded-full bg-marker-hidden' title={hiddenLabel} aria-label={hiddenLabel} />
-            ) : null}
+            {hidden ? <span role='img' className='size-2 shrink-0 rounded-full bg-marker-hidden' title={hiddenText} aria-label={hiddenText} /> : null}
             {options.map((option) => (
                 <span
                     key={option.value}
                     role='img'
                     className={cn('size-2 shrink-0 rounded-full', option.dotClassName)}
-                    title={option.label}
-                    aria-label={option.label}
+                    title={t(option.label)}
+                    aria-label={t(option.label)}
                 />
             ))}
         </span>

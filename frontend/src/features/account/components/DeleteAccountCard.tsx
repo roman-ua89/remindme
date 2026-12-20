@@ -3,6 +3,7 @@ import type { User } from '@remindme/contracts/auth';
 import { TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import {
@@ -24,6 +25,7 @@ import { useDeleteAccount } from '@/features/account/queries/use-delete-account'
 import { createDeleteAccountFormSchema } from '@/features/account/schemas';
 import type { DeleteAccountFormValues } from '@/features/account/schemas';
 import { useLibraryStats } from '@/features/stats/queries/use-library-stats';
+import { translateApiMessage } from '@/i18n/translate';
 import { ApiClientError } from '@/lib/api-client';
 
 type DeleteAccountCardProps = {
@@ -35,9 +37,8 @@ export const DELETE_ACCOUNT_SECTION_ID = 'delete-account';
 
 const EMPTY_VALUES: DeleteAccountFormValues = { currentPassword: '', confirmEmail: '' };
 
-const countLabel = (count: number, singular: string, plural: string) => `${count} ${count === 1 ? singular : plural}`;
-
 export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
+    const { t } = useTranslation();
     const { data: stats } = useLibraryStats();
     const { mutate: deleteAccount, isPending } = useDeleteAccount();
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -57,8 +58,12 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
     });
 
     const library = stats
-        ? `${countLabel(stats.categoriesCount, 'category', 'categories')}, ${countLabel(stats.topicsCount, 'topic', 'topics')}, ${countLabel(stats.entitiesCount, 'card', 'cards')}`
-        : 'all your categories, topics, cards';
+        ? t('account.delete.library', {
+              categories: t('account.delete.categories', { count: stats.categoriesCount }),
+              topics: t('account.delete.topics', { count: stats.topicsCount }),
+              cards: t('account.delete.cards', { count: stats.entitiesCount }),
+          })
+        : t('account.delete.libraryAll');
 
     const handleOpenChange = (open: boolean) => {
         // The dialog stays open while the request runs, so its outcome is visible.
@@ -71,8 +76,9 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
     const showFieldErrors = (error: unknown) => {
         if (!(error instanceof ApiClientError) || !error.fieldErrors) return;
 
-        for (const { field, message } of error.fieldErrors) {
-            if (field === 'currentPassword' || field === 'confirmEmail') setError(field, { message });
+        for (const fieldError of error.fieldErrors) {
+            const { field } = fieldError;
+            if (field === 'currentPassword' || field === 'confirmEmail') setError(field, { message: translateApiMessage(fieldError) });
         }
     };
 
@@ -95,26 +101,27 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
                 </span>
                 <div className='flex flex-col gap-1'>
                     <h2 id='delete-account-title' className='font-heading text-2xl font-medium tracking-tight'>
-                        Delete account
+                        {t('account.delete.title')}
                     </h2>
-                    <p className='text-sm text-muted-foreground'>
-                        Permanently removes your account, {library}, uploaded images and activity history. This can&apos;t be undone.
-                    </p>
+                    <p className='text-sm text-muted-foreground'>{t('account.delete.description', { library })}</p>
                 </div>
             </div>
 
             <div className='flex flex-col gap-4 rounded-[14px] bg-card px-4 py-3.5 ring-1 ring-destructive/20 sm:flex-row sm:items-center sm:justify-between'>
-                <span className='text-[13px] text-muted-foreground'>You&apos;ll be asked for your password and to type your email to confirm.</span>
+                <span className='text-[13px] text-muted-foreground'>{t('account.delete.note')}</span>
 
                 <AlertDialog open={isDialogOpen} onOpenChange={handleOpenChange}>
-                    <AlertDialogTrigger render={<Button variant='destructive'>Delete my account…</Button>} />
+                    <AlertDialogTrigger render={<Button variant='destructive'>{t('account.delete.open')}</Button>} />
                     <AlertDialogContent>
                         <form className='flex flex-col gap-4' noValidate onSubmit={handleSubmit(onSubmit)}>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                                <AlertDialogTitle>{t('account.delete.dialogTitle')}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    Everything in your library will be deleted for good. To confirm, enter your password and type{' '}
-                                    <strong className='font-semibold text-foreground'>{user.email}</strong>.
+                                    <Trans
+                                        i18nKey='account.delete.dialogText'
+                                        values={{ email: user.email }}
+                                        components={{ strong: <strong className='font-semibold text-foreground' /> }}
+                                    />
                                 </AlertDialogDescription>
                             </AlertDialogHeader>
 
@@ -123,7 +130,7 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
                                 name='currentPassword'
                                 render={({ field, fieldState }) => (
                                     <div className='grid content-start gap-2'>
-                                        <Label htmlFor='deleteAccountPassword'>Password</Label>
+                                        <Label htmlFor='deleteAccountPassword'>{t('auth.fields.password')}</Label>
                                         <Input
                                             id='deleteAccountPassword'
                                             type='password'
@@ -141,7 +148,7 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
                                 name='confirmEmail'
                                 render={({ field, fieldState }) => (
                                     <div className='grid content-start gap-2'>
-                                        <Label htmlFor='deleteAccountEmail'>Type your email</Label>
+                                        <Label htmlFor='deleteAccountEmail'>{t('account.delete.typeEmail')}</Label>
                                         <Input
                                             id='deleteAccountEmail'
                                             type='email'
@@ -156,14 +163,14 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
                             />
 
                             <AlertDialogFooter className='pt-1'>
-                                <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+                                <AlertDialogCancel disabled={isPending}>{t('common.cancel')}</AlertDialogCancel>
                                 <AlertDialogAction
                                     type='submit'
                                     variant='destructive'
                                     className='bg-destructive text-white hover:bg-destructive/90'
                                     disabled={isPending || !isValid}
                                 >
-                                    Delete forever
+                                    {t('account.delete.confirm')}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </form>

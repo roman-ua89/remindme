@@ -1,0 +1,30 @@
+{
+    "title": "Категорії",
+    "loading": "Завантаження категорій…",
+    "empty": "Категорій ще немає",
+    "addCategory": "Додати категорію",
+    "nameLabel": "Назва категорії",
+    "namePlaceholder": "наприклад, Англійська",
+    "saving": "Збереження…",
+    "topicCount_one": "{{count}} тема",
+    "topicCount_few": "{{count}} теми",
+    "topicCount_many": "{{count}} тем",
+    "topicCount_other": "{{count}} теми",
+    "cardCount_one": "{{count}} картка",
+    "cardCount_few": "{{count}} картки",
+    "cardCount_many": "{{count}} карток",
+    "cardCount_other": "{{count}} картки",
+    "someCardsHidden": "Деякі картки приховано від Плеєра",
+    "playLabel": "Відтворити категорію",
+    "onlyEmptyRemovable": "Видалити можна лише порожню категорію",
+    "deleteLabel": "Видалити категорію",
+    "deleteTitle": "Видалити категорію?",
+    "deleteDescription": "Категорію «{{name}}» буде видалено назавжди. Цю дію не можна скасувати.",
+    "remove": "Видалити",
+    "editLabel": "Редагувати категорію",
+    "editTooltip": "Редагувати назву категорії",
+    "validation": {
+        "nameRequired": "Введіть назву категорії",
+        "nameTooLong": "Назва має містити не більше 100 символів"
+    }
+}

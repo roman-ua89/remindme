@@ -1,4 +1,5 @@
 import { InboxIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
@@ -8,18 +9,20 @@ type PlayerDepletedProps = {
 };
 
 export const PlayerDepleted = ({ onHome }: PlayerDepletedProps) => {
+    const { t } = useTranslation();
+
     return (
         <Empty className='rounded-2xl border bg-card py-16'>
             <EmptyHeader>
                 <EmptyMedia variant='icon' className='size-12 rounded-[10px] bg-primary-soft text-primary'>
                     <InboxIcon />
                 </EmptyMedia>
-                <EmptyTitle className='text-2xl'>Nothing to revise</EmptyTitle>
-                <EmptyDescription>This scope has no eligible cards. Add content or include cards in the Player, then try again.</EmptyDescription>
+                <EmptyTitle className='text-2xl'>{t('player.depleted.title')}</EmptyTitle>
+                <EmptyDescription>{t('player.depleted.description')}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
                 <Button type='button' size='lg' onClick={onHome}>
-                    Go to Home
+                    {t('player.goHome')}
                 </Button>
             </EmptyContent>
         </Empty>

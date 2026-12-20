@@ -1,0 +1,36 @@
+import account from './account.json';
+import activity from './activity.json';
+import apiMessages from './apiMessages.json';
+import auth from './auth.json';
+import categories from './categories.json';
+import common from './common.json';
+import entities from './entities.json';
+import header from './header.json';
+import home from './home.json';
+import language from './language.json';
+import mobilePlaceholder from './mobilePlaceholder.json';
+import onboarding from './onboarding.json';
+import player from './player.json';
+import shared from './shared.json';
+import topics from './topics.json';
+
+/** The English `translation` namespace: one top-level key per area, each area in its own JSON file. */
+const en = {
+    account,
+    activity,
+    apiMessages,
+    auth,
+    categories,
+    common,
+    entities,
+    header,
+    home,
+    language,
+    mobilePlaceholder,
+    onboarding,
+    player,
+    shared,
+    topics,
+};
+
+export default en;

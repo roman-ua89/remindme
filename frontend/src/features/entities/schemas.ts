@@ -21,14 +21,14 @@ const listBlockContentJsonSchema = z.object({
 });
 
 const linkContentJsonSchema = z.object({
-    title: z.string().trim().max(constants.maxTitleSymbols, `Title must be at most ${constants.maxTitleSymbols} symbols`),
+    title: z.string().trim().max(constants.maxTitleSymbols, 'entities.validation.titleTooLong'),
     url: z
         .string()
         .trim()
-        .min(1, 'URL is required')
-        .max(2000, 'URL must be at most 2000 symbols')
-        .url('Enter a valid URL')
-        .refine((value) => /^https?:\/\//i.test(value), 'URL must start with http:// or https://'),
+        .min(1, 'entities.validation.urlRequired')
+        .max(2000, 'entities.validation.urlTooLong')
+        .url('entities.validation.urlInvalid')
+        .refine((value) => /^https?:\/\//i.test(value), 'entities.validation.urlScheme'),
 });
 
 const textBlockFormSchema = z.object({
@@ -46,7 +46,7 @@ const codeBlockFormSchema = z.object({
 const imageBlockFormSchema = z.object({
     clientId: z.string(),
     blockType: z.literal('image'),
-    mediaAssetId: z.string().min(1, 'Image is required'),
+    mediaAssetId: z.string().min(1, 'entities.validation.imageRequired'),
     previewUrl: z.string().optional(),
 });
 
@@ -54,7 +54,7 @@ const listBlockFormSchema = z.object({
     clientId: z.string(),
     blockType: z.literal('list'),
     contentJson: listBlockContentJsonSchema,
-    rows: z.array(listBlockRowSchema).min(1, 'List must have at least one row'),
+    rows: z.array(listBlockRowSchema).min(1, 'entities.validation.listNeedsRow'),
 });
 
 const linkBlockFormSchema = z.object({
@@ -72,8 +72,8 @@ const entityBlockFormSchema = z.discriminatedUnion('blockType', [
 ]);
 
 export const entityConstructorFormSchema = z.object({
-    title: z.string().trim().min(1, 'Title is required'),
-    blocks: z.array(entityBlockFormSchema).max(MAX_ENTITY_BLOCKS, `Maximum ${MAX_ENTITY_BLOCKS} blocks allowed`),
+    title: z.string().trim().min(1, 'entities.validation.titleRequired'),
+    blocks: z.array(entityBlockFormSchema).max(MAX_ENTITY_BLOCKS, 'entities.validation.blocksMax'),
 });
 
 export const saveEntitySchema = z.object({

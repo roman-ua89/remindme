@@ -1,0 +1,66 @@
+{
+    "guest": {
+        "eyebrow": "A few minutes a day",
+        "title": "Remember what you've learned.",
+        "subtitle": "Make your own cards, review them in short daily sessions, and watch your tree grow as your knowledge sticks.",
+        "createAccount": "Create a free account",
+        "createAccountHint": "Free. Takes about 30 seconds."
+    },
+    "howItWorks": {
+        "eyebrow": "How it works",
+        "title": "Four steps to remember more",
+        "subtitle": "From your first card to a growing tree.",
+        "steps": {
+            "organize": {
+                "title": "Organize what you know",
+                "text": "Make categories and topics, like English › Verbs. Each topic holds your cards.",
+                "imageAlt": "The Verbs topic in the English category, listing four verb cards with their revision counts."
+            },
+            "build": {
+                "title": "Build your cards",
+                "text": "Give a card a title and stack blocks: text, code, lists and links. Shape it the way you remember best.",
+                "imageAlt": "The card constructor with text and list blocks, and an Add a block panel offering Text, Code, List and Link."
+            },
+            "revise": {
+                "title": "Revise a few minutes a day",
+                "text": "Press Play. Cards come in short packs, least-revised first. Mark each Done or Skip.",
+                "imageAlt": "The Player showing one card with Skip and Done buttons below it."
+            },
+            "tree": {
+                "title": "Watch your tree grow",
+                "text": "Every day you revise earns drops. Your tree grows from a sprout to an apple tree.",
+                "imageAlt": "The tree card with 9 drops, above the growth stages from a sprout on day 1 to an apple tree on day 15."
+            }
+        }
+    },
+    "tree": {
+        "title": "Your tree",
+        "titleWithStage": "Your tree · {{stage}}",
+        "stages": {
+            "sprout": "Sprout",
+            "seedling": "Seedling",
+            "sapling": "Sapling",
+            "leaves": "Leaves",
+            "blossom": "Blossom",
+            "apples": "Apples"
+        },
+        "drops_one": "{{count}} drop",
+        "drops_other": "{{count}} drops",
+        "todayProgress": "{{earned}} / {{max}} today",
+        "earnHint_one": "Every {{minutes}} minutes in the Player earns 1 drop, up to {{count}} drop a day.",
+        "earnHint_other": "Every {{minutes}} minutes in the Player earns 1 drop, up to {{count}} drops a day.",
+        "limitReached_one": "You've reached today's limit of {{count}} drop. Come back tomorrow for more.",
+        "limitReached_other": "You've reached today's limit of {{count}} drops. Come back tomorrow for more.",
+        "levelLost": "Your tree shrank by a stage — {{minutes}} minutes in the Player grows it back.",
+        "openCategories": "Open my categories"
+    },
+    "library": {
+        "label": "Your library",
+        "categories_one": "category",
+        "categories_other": "categories",
+        "topics_one": "topic",
+        "topics_other": "topics",
+        "cards_one": "card",
+        "cards_other": "cards"
+    }
+}

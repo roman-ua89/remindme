@@ -20,7 +20,7 @@ import { env } from '../../config/env.js';
 import { runInBackground } from '../../lib/background.js';
 import { isCommonPassword } from '../../lib/common-passwords.js';
 import { prisma } from '../../lib/prisma.js';
-import { badRequestKey, conflict, unauthorized, validationError } from '../../lib/errors.js';
+import { badRequestKey, conflict, keyedFieldError, unauthorized, validationError } from '../../lib/errors.js';
 import { signToken } from '../../lib/jwt.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { resetPasswordTemplate } from './emails/reset-password.js';
@@ -63,12 +63,15 @@ export async function maybePruneExpiredTokens(): Promise<void> {
     }
 }
 
-/** Emails the verification link. Throws when the mail driver fails; the caller decides whether that matters. */
-async function sendVerificationEmail(email: string, rawToken: string): Promise<void> {
+/**
+ * Emails the verification link, in the account's language. Throws when the mail driver fails; the caller decides whether
+ * that matters.
+ */
+async function sendVerificationEmail(account: { email: string; language: string }, rawToken: string): Promise<void> {
     const link = buildAppLink(env.APP_URL, '/auth/verify-email', rawToken);
     await sendMail({
-        to: email,
-        ...verifyEmailTemplate({ link, logoUrl: EMAIL_LOGO_URL }),
+        to: account.email,
+        ...verifyEmailTemplate({ link, logoUrl: EMAIL_LOGO_URL, language: account.language as Language }),
     });
 }
 
@@ -140,7 +143,7 @@ async function startSession(userId: string, tokenVersion: number): Promise<{ use
 export async function register(input: RegisterInput): Promise<{ message: string; messageKey: string }> {
     // Checked before any database or hashing work.
     if (isCommonPassword(input.password)) {
-        throw validationError([{ field: 'password', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+        throw validationError([keyedFieldError('password', MessageKey.AUTH_PASSWORD_COMMON)]);
     }
 
     const existing = await prisma.user.findUnique({
@@ -192,10 +195,10 @@ export async function register(input: RegisterInput): Promise<{ message: string;
 
     // Sent after the response, like forgot-password and resend, so a slow mail provider doesn't hold up sign-up.
     // A failed send is only logged: registration still succeeds, and the check-email view has a Resend link button.
-    const email = user.email;
+    const account = { email: user.email, language: user.language };
     runInBackground('Verification email', async () => {
         await maybePruneExpiredTokens();
-        await sendVerificationEmail(email, verification.rawToken);
+        await sendVerificationEmail(account, verification.rawToken);
     });
 
     return {
@@ -289,14 +292,14 @@ async function sendPasswordReset(email: string): Promise<void> {
     const link = buildAppLink(env.APP_URL, '/auth/reset-password', rawToken);
     await sendMail({
         to: user.email,
-        ...resetPasswordTemplate({ link, logoUrl: EMAIL_LOGO_URL }),
+        ...resetPasswordTemplate({ link, logoUrl: EMAIL_LOGO_URL, language: user.language as Language }),
     });
 }
 
 export async function resetPassword(input: ResetPasswordInput): Promise<{ message: string; messageKey: string }> {
     // Checked before the link is looked up, so a refused password leaves the link unused.
     if (isCommonPassword(input.password)) {
-        throw validationError([{ field: 'password', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+        throw validationError([keyedFieldError('password', MessageKey.AUTH_PASSWORD_COMMON)]);
     }
 
     const resetToken = await prisma.passwordResetToken.findUnique({
@@ -447,7 +450,7 @@ async function sendNewVerificationLink(email: string): Promise<void> {
         },
     });
 
-    await sendVerificationEmail(user.email, verification.rawToken);
+    await sendVerificationEmail(user, verification.rawToken);
 }
 
 export { getUserAuthProfile };

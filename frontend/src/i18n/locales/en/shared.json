@@ -1,0 +1,33 @@
+{
+    "search": {
+        "placeholder": "Search",
+        "clear": "Clear search"
+    },
+    "password": {
+        "show": "Show password"
+    },
+    "breadcrumb": {
+        "label": "Breadcrumb",
+        "home": "Home",
+        "categories": "Categories",
+        "category": "Category: {{name}}",
+        "topic": "Topic: {{name}}",
+        "card": "Card: {{name}}"
+    },
+    "pagination": {
+        "label": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "previousPage": "Go to previous page",
+        "nextPage": "Go to next page"
+    },
+    "brand": {
+        "wateringCan": "Grey watering can with one drop falling from its spout",
+        "treeStage1": "A tiny sprout with two leaves",
+        "treeStage2": "A taller seedling with five leaves",
+        "treeStage3": "A thin sapling with its first two branches",
+        "treeStage4": "A young tree with branches and green leaves",
+        "treeStage5": "A full green crown covered in white-pink blossoms",
+        "treeStage6": "A full apple tree with red apples"
+    }
+}

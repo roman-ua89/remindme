@@ -1,14 +1,16 @@
 import * as React from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react';
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
+    const { t } = useTranslation();
     return (
         <nav
             role='navigation'
-            aria-label='pagination'
+            aria-label={t('shared.pagination.label')}
             data-slot='pagination'
             className={cn('mx-auto flex w-full justify-center', className)}
             {...props}
@@ -41,25 +43,28 @@ function PaginationLink({ className, isActive, size = 'icon', ...props }: Pagina
     );
 }
 
-function PaginationPrevious({ className, text = 'Previous', ...props }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+function PaginationPrevious({ className, text, ...props }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+    const { t } = useTranslation();
     return (
-        <PaginationLink aria-label='Go to previous page' size='default' className={cn('h-10 pl-2!', className)} {...props}>
+        <PaginationLink aria-label={t('shared.pagination.previousPage')} size='default' className={cn('h-10 pl-2!', className)} {...props}>
             <ChevronLeftIcon data-icon='inline-start' />
-            <span className='hidden sm:block'>{text}</span>
+            <span className='hidden sm:block'>{text ?? t('shared.pagination.previous')}</span>
         </PaginationLink>
     );
 }
 
-function PaginationNext({ className, text = 'Next', ...props }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+function PaginationNext({ className, text, ...props }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
+    const { t } = useTranslation();
     return (
-        <PaginationLink aria-label='Go to next page' size='default' className={cn('h-10 pr-2!', className)} {...props}>
-            <span className='hidden sm:block'>{text}</span>
+        <PaginationLink aria-label={t('shared.pagination.nextPage')} size='default' className={cn('h-10 pr-2!', className)} {...props}>
+            <span className='hidden sm:block'>{text ?? t('shared.pagination.next')}</span>
             <ChevronRightIcon data-icon='inline-end' />
         </PaginationLink>
     );
 }
 
 function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'>) {
+    const { t } = useTranslation();
     return (
         <span
             aria-hidden
@@ -68,7 +73,7 @@ function PaginationEllipsis({ className, ...props }: React.ComponentProps<'span'
             {...props}
         >
             <MoreHorizontalIcon />
-            <span className='sr-only'>More pages</span>
+            <span className='sr-only'>{t('common.morePages')}</span>
         </span>
     );
 }

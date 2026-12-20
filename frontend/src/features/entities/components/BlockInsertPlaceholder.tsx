@@ -1,3 +1,6 @@
+import type { ParseKeys } from 'i18next';
+import { useTranslation } from 'react-i18next';
+
 import { BLOCK_TYPE_VISUALS } from '@/features/entities/block-type-visuals';
 import type { BlockType } from '@/features/entities/types';
 import { cn } from '@/lib/utils';
@@ -11,6 +14,13 @@ type BlockInsertPlaceholderProps = {
 
 const TEXT_LINE_WIDTHS = ['w-full', 'w-11/12', 'w-2/3'];
 const LIST_CELLS = [0, 1, 2, 3, 4, 5];
+
+const INSERT_HINT_KEYS: Record<BlockInsertPlaceholderType, ParseKeys> = {
+    text: 'entities.blockTypes.text.insertHint',
+    code: 'entities.blockTypes.code.insertHint',
+    list: 'entities.blockTypes.list.insertHint',
+    link: 'entities.blockTypes.link.insertHint',
+};
 
 const TextSkeleton = () => (
     <div className='flex flex-col gap-2.5'>
@@ -61,7 +71,8 @@ const renderSkeleton = (blockType: BlockInsertPlaceholderType) => {
 };
 
 export const BlockInsertPlaceholder = ({ blockType }: BlockInsertPlaceholderProps) => {
-    const { label, icon: Icon, tileClassName } = BLOCK_TYPE_VISUALS[blockType];
+    const { t } = useTranslation();
+    const { icon: Icon, tileClassName } = BLOCK_TYPE_VISUALS[blockType];
 
     return (
         <div className='flex flex-col gap-3 rounded-lg border-[1.5px] border-dashed border-insert-placeholder-border bg-insert-placeholder-surface p-4'>
@@ -69,7 +80,7 @@ export const BlockInsertPlaceholder = ({ blockType }: BlockInsertPlaceholderProp
                 <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm', tileClassName)}>
                     <Icon className='size-4' />
                 </span>
-                <p className='text-sm text-muted-foreground'>A {label.toLowerCase()} block will be added here</p>
+                <p className='text-sm text-muted-foreground'>{t(INSERT_HINT_KEYS[blockType])}</p>
             </div>
             <div aria-hidden>{renderSkeleton(blockType)}</div>
         </div>

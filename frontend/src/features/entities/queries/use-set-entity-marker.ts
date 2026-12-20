@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 
 import { setEntityMarker } from '@/features/entities/api';
 import { ENTITY_MARKER_OPTIONS } from '@/features/entities/markers';
@@ -14,14 +15,15 @@ type SetEntityMarkerVariables = {
     marker: EntityMarker | null;
 };
 
-function getMarkerToastMessage(marker: EntityMarker | null): string {
-    if (marker === null) return 'Marker cleared';
-    const option = ENTITY_MARKER_OPTIONS.find((item) => item.value === marker);
-    return option ? `Marked as ${option.label}` : 'Marker updated';
-}
-
 export function useSetEntityMarker() {
     const queryClient = useQueryClient();
+    const { t } = useTranslation();
+
+    function getMarkerToastMessage(marker: EntityMarker | null): string {
+        if (marker === null) return t('entities.marker.cleared');
+        const option = ENTITY_MARKER_OPTIONS.find((item) => item.value === marker);
+        return option ? t('entities.marker.markedAs', { label: t(option.label) }) : t('entities.marker.updated');
+    }
 
     return useMutation({
         mutationFn: ({ categoryId, topicId, entityId, marker }: SetEntityMarkerVariables) => setEntityMarker(categoryId, topicId, entityId, marker),

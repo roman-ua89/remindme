@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -14,6 +15,7 @@ import { GettingStarted } from '@/features/onboarding/components/GettingStarted'
 import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 
 export const CategoriesPage = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate({ from: '/categories/' });
     const { page: pageParam } = useSearch({ from: '/_app/categories/' });
     const page = pageParam ?? 1;
@@ -58,13 +60,13 @@ export const CategoriesPage = () => {
 
             <PageContainer className='py-8'>
                 {isLoading ? (
-                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>Loading categories…</div>
+                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>{t('categories.loading')}</div>
                 ) : hasCategories ? (
                     <div className='flex flex-col gap-6'>
                         <div className='flex items-center justify-between gap-4'>
                             <div className='flex flex-col gap-2'>
                                 <AppBreadcrumbs />
-                                <h1 className='font-heading text-2xl font-medium tracking-tight'>Categories</h1>
+                                <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('categories.title')}</h1>
                             </div>
                             <AddCategoryPopover />
                         </div>
@@ -79,7 +81,7 @@ export const CategoriesPage = () => {
                     <div className='flex flex-col gap-6'>
                         <div className='flex flex-col gap-2'>
                             <AppBreadcrumbs />
-                            <h1 className='font-heading text-2xl font-medium tracking-tight'>Categories</h1>
+                            <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('categories.title')}</h1>
                         </div>
                         <GettingStarted page='categories' />
                         <EmptyCategoryPrompt isHighlighted={tip === 1} />

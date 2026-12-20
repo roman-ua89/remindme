@@ -1,9 +1,13 @@
 import type { User } from '@remindme/contracts/auth';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18next from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { PasswordSecurityCard } from '@/features/account/components/PasswordSecurityCard';
+import en from '@/i18n/locales/en';
+import uk from '@/i18n/locales/uk';
 import { ApiClientError } from '@/lib/api-client';
 
 const mocks = vi.hoisted(() => ({
@@ -55,6 +59,16 @@ function fillValidForm() {
 afterEach(() => {
     cleanup();
     vi.resetAllMocks();
+});
+
+beforeAll(async () => {
+    // The assertions below are the English text. Initialised here, not via `@/i18n`, which reads localStorage at import.
+    await i18next.use(initReactI18next).init({
+        resources: { en: { translation: en }, uk: { translation: uk } },
+        lng: 'en',
+        fallbackLng: 'en',
+        interpolation: { escapeValue: false },
+    });
 });
 
 describe('PasswordSecurityCard', () => {

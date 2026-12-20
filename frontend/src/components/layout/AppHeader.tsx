@@ -83,19 +83,19 @@ export const AppHeader = () => {
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={() => void navigate({ to: '/categories' })}>
                                         <Folder />
-                                        My categories
+                                        {t('header.myCategories')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         className={isOnAccountPage ? 'bg-accent' : undefined}
                                         onClick={() => void navigate({ to: '/account' })}
                                     >
                                         <Settings />
-                                        Account settings
+                                        {t('header.accountSettings')}
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem disabled={isPending} onClick={() => logout()}>
                                         <LogOut />
-                                        Log out
+                                        {t('header.logOut')}
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         disabled={isPending}
@@ -103,23 +103,20 @@ export const AppHeader = () => {
                                         onClick={() => setLogoutEverywhereOpen(true)}
                                     >
                                         <LogOut />
-                                        Log out everywhere
+                                        {t('header.logOutEverywhere')}
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                             <AlertDialog open={logoutEverywhereOpen} onOpenChange={setLogoutEverywhereOpen}>
                                 <AlertDialogContent>
                                     <AlertDialogHeader>
-                                        <AlertDialogTitle>Log out on all devices?</AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            This ends your sessions in every browser and on every device, this one included. You will need to sign in
-                                            again on each of them.
-                                        </AlertDialogDescription>
+                                        <AlertDialogTitle>{t('header.logOutEverywhereTitle')}</AlertDialogTitle>
+                                        <AlertDialogDescription>{t('header.logOutEverywhereDescription')}</AlertDialogDescription>
                                     </AlertDialogHeader>
                                     <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                                         <AlertDialogAction disabled={isPending} onClick={() => logoutEverywhere()}>
-                                            Log out everywhere
+                                            {t('header.logOutEverywhere')}
                                         </AlertDialogAction>
                                     </AlertDialogFooter>
                                 </AlertDialogContent>

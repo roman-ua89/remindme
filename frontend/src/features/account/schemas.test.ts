@@ -37,7 +37,7 @@ describe('profileFormSchema', () => {
     });
 
     it('rejects a name longer than 100 characters', async () => {
-        expect(await messagesFor({ displayName: 'a'.repeat(101) }, profileFormSchema)).toContain('Display name must be 100 characters or less');
+        expect(await messagesFor({ displayName: 'a'.repeat(101) }, profileFormSchema)).toContain('account.validation.displayNameTooLong');
     });
 });
 
@@ -50,19 +50,19 @@ describe('createEmailChangeFormSchema', () => {
     });
 
     it('rejects the current address', async () => {
-        expect(await messagesFor({ ...VALID, newEmail: CURRENT_EMAIL }, schema)).toContain('That is already your email address');
+        expect(await messagesFor({ ...VALID, newEmail: CURRENT_EMAIL }, schema)).toContain('apiMessages.auth.email_unchanged');
     });
 
     it('rejects the current address in a different letter case', async () => {
-        expect(await messagesFor({ ...VALID, newEmail: 'Anna@Example.com' }, schema)).toContain('That is already your email address');
+        expect(await messagesFor({ ...VALID, newEmail: 'Anna@Example.com' }, schema)).toContain('apiMessages.auth.email_unchanged');
     });
 
     it('rejects a malformed address', async () => {
-        expect(await messagesFor({ ...VALID, newEmail: 'not-an-email' }, schema)).toContain('Enter a valid email');
+        expect(await messagesFor({ ...VALID, newEmail: 'not-an-email' }, schema)).toContain('auth.validation.emailInvalid');
     });
 
     it('requires the current password to be at least 6 characters', async () => {
-        expect(await messagesFor({ ...VALID, currentPassword: '' }, schema)).toContain('Password must be at least 6 characters');
+        expect(await messagesFor({ ...VALID, currentPassword: '' }, schema)).toContain('auth.validation.passwordTooShort');
     });
 });
 
@@ -75,13 +75,13 @@ describe('createDeleteAccountFormSchema', () => {
 
     it('rejects an email that is not the account email', async () => {
         expect(await messagesFor({ currentPassword: 'secret', confirmEmail: 'anna@example.org' }, schema)).toEqual([
-            'Type your email exactly as shown',
+            'apiMessages.auth.confirm_email_mismatch',
         ]);
     });
 
     it('requires the password (at least 6 characters) and the email', async () => {
         expect(await messagesFor({ currentPassword: '', confirmEmail: '' }, schema)).toEqual(
-            expect.arrayContaining(['Password must be at least 6 characters', 'Type your email to confirm']),
+            expect.arrayContaining(['auth.validation.passwordTooShort', 'account.validation.confirmEmailRequired']),
         );
     });
 });
@@ -102,39 +102,39 @@ describe('change password', () => {
 
     it('rejects a confirmation that does not match, under the confirmation field', async () => {
         expect(await issuesFor({ ...VALID, confirmPassword: 'new-pass2' })).toEqual([
-            { message: 'Passwords do not match', path: ['confirmPassword'] },
+            { message: 'auth.validation.passwordsMismatch', path: ['confirmPassword'] },
         ]);
     });
 
     it('rejects a new password equal to the current one, under the new password field', async () => {
         expect(await issuesFor({ currentPassword: 'same-pass', newPassword: 'same-pass', confirmPassword: 'same-pass' })).toEqual([
-            { message: 'New password must be different from the current one', path: ['newPassword'] },
+            { message: 'apiMessages.auth.password_unchanged', path: ['newPassword'] },
         ]);
     });
 
     it('reports a new password equal to the current one before the confirmation is filled', async () => {
         expect(await issuesFor({ currentPassword: 'same-pass', newPassword: 'same-pass', confirmPassword: '' })).toEqual([
-            { message: 'Confirm your password', path: ['confirmPassword'] },
-            { message: 'New password must be different from the current one', path: ['newPassword'] },
+            { message: 'auth.validation.confirmPasswordRequired', path: ['confirmPassword'] },
+            { message: 'apiMessages.auth.password_unchanged', path: ['newPassword'] },
         ]);
     });
 
     it('reports a mismatched confirmation while the current password is still empty', async () => {
         expect(await issuesFor({ currentPassword: '', newPassword: 'new-pass1', confirmPassword: 'new-pass2' })).toEqual([
-            { message: 'Password must be at least 6 characters', path: ['currentPassword'] },
-            { message: 'Passwords do not match', path: ['confirmPassword'] },
+            { message: 'auth.validation.passwordTooShort', path: ['currentPassword'] },
+            { message: 'auth.validation.passwordsMismatch', path: ['confirmPassword'] },
         ]);
     });
 
     it('rejects a new password shorter than 6 characters', async () => {
         expect(await issuesFor({ currentPassword: 'old-pass', newPassword: 'abc', confirmPassword: 'abc' })).toEqual([
-            { message: 'Password must be at least 6 characters', path: ['newPassword'] },
+            { message: 'auth.validation.passwordTooShort', path: ['newPassword'] },
         ]);
     });
 
     it('refuses a common new password, under the new password field', async () => {
         expect(await issuesFor({ currentPassword: 'old-pass', newPassword: 'password', confirmPassword: 'password' })).toEqual([
-            { message: 'This password is too common. Choose a different one.', path: ['newPassword'] },
+            { message: 'apiMessages.auth.password_common', path: ['newPassword'] },
         ]);
     });
 

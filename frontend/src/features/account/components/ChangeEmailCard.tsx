@@ -3,6 +3,7 @@ import type { User } from '@remindme/contracts/auth';
 import { Mail } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { PendingEmailChangeBanner } from '@/features/account/components/PendingE
 import { createEmailChangeFormSchema } from '@/features/account/schemas';
 import type { EmailChangeFormValues } from '@/features/account/schemas';
 import { useRequestEmailChange } from '@/features/account/queries/use-request-email-change';
+import { translateApiMessage } from '@/i18n/translate';
 import { ApiClientError } from '@/lib/api-client';
 
 type ChangeEmailCardProps = {
@@ -25,6 +27,7 @@ type ChangeEmailCardProps = {
 const EMPTY_VALUES: EmailChangeFormValues = { newEmail: '', currentPassword: '' };
 
 export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCardProps) => {
+    const { t } = useTranslation();
     const { mutate: requestChange, isPending } = useRequestEmailChange();
 
     const resolver = useMemo(() => zodResolver(createEmailChangeFormSchema(user.email)), [user.email]);
@@ -53,8 +56,9 @@ export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCar
     const showFieldErrors = (error: unknown) => {
         if (!(error instanceof ApiClientError) || !error.fieldErrors) return;
 
-        for (const { field, message } of error.fieldErrors) {
-            if (field === 'currentPassword' || field === 'newEmail') setError(field, { message });
+        for (const fieldError of error.fieldErrors) {
+            const { field } = fieldError;
+            if (field === 'currentPassword' || field === 'newEmail') setError(field, { message: translateApiMessage(fieldError) });
         }
     };
 
@@ -77,11 +81,8 @@ export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCar
         <Card className='gap-4.5 rounded-2xl p-6 px-6.5 ring-info-border hover:ring-info-border'>
             <div className='flex items-start justify-between gap-4'>
                 <div className='flex flex-col gap-1'>
-                    <h2 className='font-heading text-xl font-medium tracking-tight'>Change email</h2>
-                    <p className='text-sm text-muted-foreground'>
-                        We&apos;ll send a link to the new address. Your email changes only after you open it. Until then you keep signing in with the
-                        current one.
-                    </p>
+                    <h2 className='font-heading text-xl font-medium tracking-tight'>{t('account.email.title')}</h2>
+                    <p className='text-sm text-muted-foreground'>{t('account.email.description')}</p>
                 </div>
                 <span
                     aria-hidden='true'
@@ -98,7 +99,7 @@ export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCar
                         name='newEmail'
                         render={({ field, fieldState }) => (
                             <div className='grid content-start gap-2'>
-                                <Label htmlFor='newEmail'>New email</Label>
+                                <Label htmlFor='newEmail'>{t('account.email.newEmail')}</Label>
                                 <Input id='newEmail' type='email' autoComplete='email' aria-invalid={fieldState.invalid} {...field} />
                                 <FieldError message={fieldState.error?.message} />
                             </div>
@@ -110,7 +111,7 @@ export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCar
                         name='currentPassword'
                         render={({ field, fieldState }) => (
                             <div className='grid content-start gap-2'>
-                                <Label htmlFor='currentPassword'>Current password</Label>
+                                <Label htmlFor='currentPassword'>{t('auth.fields.currentPassword')}</Label>
                                 <Input
                                     id='currentPassword'
                                     type='password'
@@ -128,10 +129,10 @@ export const ChangeEmailCard = ({ user, focusNewEmail, onClose }: ChangeEmailCar
 
                 <div className='flex justify-end gap-2.5'>
                     <Button type='button' variant='outline' onClick={handleCancel}>
-                        Cancel
+                        {t('common.cancel')}
                     </Button>
                     <Button type='submit' variant='positive' disabled={isPending || !isValid}>
-                        Send confirmation link
+                        {t('account.email.send')}
                     </Button>
                 </div>
             </form>

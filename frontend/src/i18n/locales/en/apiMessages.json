@@ -1,0 +1,32 @@
+{
+    "auth": {
+        "unauthorized": "Unauthorized",
+        "invalid_credentials": "Invalid email or password",
+        "invalid_session": "Invalid or expired session",
+        "email_already_registered": "Email is already registered",
+        "registered": "Account created. Open the link we emailed you to verify your email, then sign in.",
+        "default_role_not_configured": "Default user role is not configured",
+        "invalid_reset_token": "Invalid or expired reset token",
+        "logged_out": "Logged out",
+        "logged_out_everywhere": "Logged out on all devices",
+        "password_reset": "Password has been reset",
+        "password_changed": "Password changed. Other devices were signed out.",
+        "password_unchanged": "New password must be different from the current one",
+        "password_common": "This password is too common. Choose a different one.",
+        "reset_email_sent": "If the email exists, a reset link has been sent",
+        "invalid_verification_token": "Invalid or expired verification token",
+        "email_verified": "Email verified. Sign in to continue.",
+        "email_already_verified": "Email already verified. Sign in to continue.",
+        "verification_email_sent": "If the email is waiting for verification, a new link has been sent",
+        "too_many_attempts": "Too many attempts. Please try again later.",
+        "invalid_current_password": "Current password is incorrect",
+        "email_unchanged": "That is already your email address",
+        "email_change_sent": "Confirmation link sent to the new email address",
+        "email_change_cancelled": "Email change cancelled",
+        "email_changed": "Email address changed",
+        "invalid_email_change_token": "Invalid or expired email change link",
+        "confirm_email_mismatch": "Type your email exactly as shown",
+        "last_admin": "You are the only admin. Make another user an admin before deleting your account.",
+        "account_deleted": "Your account has been deleted"
+    }
+}

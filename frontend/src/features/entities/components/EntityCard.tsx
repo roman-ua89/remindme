@@ -19,8 +19,10 @@ import { EntityMarkerDots } from '@/features/entities/components/EntityMarkerDot
 import { useSetEntityVisibility } from '@/features/entities/queries/use-set-entity-visibility';
 import { PlayButton } from '@/features/player/components/PlayButton';
 import type { EntityListItem } from '@/features/entities/types';
+import { getDateLocale } from '@/i18n/date-locale';
 import { Link, useParams } from '@tanstack/react-router';
 import { format, parseISO } from 'date-fns';
+import { useTranslation } from 'react-i18next';
 
 type EntityCardProps = {
     entity: EntityListItem;
@@ -35,6 +37,7 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
     });
     const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
     const { mutateAsync: setEntityVisibility } = useSetEntityVisibility();
+    const { t } = useTranslation();
 
     function handleRemove() {
         onRemove(entity.id);
@@ -42,8 +45,11 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
     }
 
     const dateFormat = 'd-MM-yyyy';
-    const createdLabel = `Created ${format(parseISO(entity.createdAt), dateFormat)}`;
-    const meta = entity.editedAt ? `${createdLabel} · Edited ${format(parseISO(entity.editedAt), dateFormat)}` : createdLabel;
+    const dateOptions = { locale: getDateLocale() };
+    const createdLabel = t('entities.cardRow.created', { date: format(parseISO(entity.createdAt), dateFormat, dateOptions) });
+    const meta = entity.editedAt
+        ? `${createdLabel} · ${t('entities.cardRow.edited', { date: format(parseISO(entity.editedAt), dateFormat, dateOptions) })}`
+        : createdLabel;
     const isExcluded = entity.visibility === 'excluded';
 
     return (
@@ -58,7 +64,9 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
             details={
                 <>
                     <EntityMarkerDots hidden={isExcluded} markers={entity.marker ? [entity.marker] : []} />
-                    <span className='text-sm tabular-nums text-muted-foreground'>{entity.revisedCount} revised</span>
+                    <span className='text-sm tabular-nums text-muted-foreground'>
+                        {t('entities.cardRow.revised', { count: entity.revisedCount })}
+                    </span>
                     <VisibilitySwitch
                         included={entity.visibility === 'included'}
                         onChange={(included) =>
@@ -69,9 +77,9 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                                 visibility: included ? 'included' : 'excluded',
                             })
                         }
-                        ariaLabel='Card visibility'
-                        onTooltip='Shown in the Player'
-                        offTooltip='Hidden from the Player'
+                        ariaLabel={t('entities.visibility.label')}
+                        onTooltip={t('entities.visibility.shown')}
+                        offTooltip={t('entities.visibility.hidden')}
                     />
                 </>
             }
@@ -79,14 +87,14 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                 <>
                     <PlayButton
                         scope={{ type: 'entity', entityId: entity.id }}
-                        ariaLabel='Play card'
+                        ariaLabel={t('entities.cardRow.play')}
                         className={listRowActionClassName.play}
                         isHighlighted={isHighlighted}
                     />
                     <Button
                         variant='ghost'
                         size='icon'
-                        aria-label='Edit card'
+                        aria-label={t('entities.cardRow.edit')}
                         className={listRowActionClassName.edit}
                         onClick={() => onEdit(entity.id)}
                     >
@@ -95,22 +103,25 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
                     <AlertDialog open={removeDialogOpen} onOpenChange={setRemoveDialogOpen}>
                         <AlertDialogTrigger
                             render={
-                                <Button variant='destructive' size='icon' className={listRowActionClassName.remove} aria-label='Remove card'>
+                                <Button
+                                    variant='destructive'
+                                    size='icon'
+                                    className={listRowActionClassName.remove}
+                                    aria-label={t('entities.cardRow.remove')}
+                                >
                                     <Trash2Icon />
                                 </Button>
                             }
                         />
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Remove card?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This will permanently remove &ldquo;{entity.title}&rdquo;. This action cannot be undone.
-                                </AlertDialogDescription>
+                                <AlertDialogTitle>{t('entities.cardRow.removeTitle')}</AlertDialogTitle>
+                                <AlertDialogDescription>{t('entities.cardRow.removeDescription', { title: entity.title })}</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel variant='secondary'>Cancel</AlertDialogCancel>
+                                <AlertDialogCancel variant='secondary'>{t('common.cancel')}</AlertDialogCancel>
                                 <AlertDialogAction variant='destructive' onClick={handleRemove}>
-                                    Remove
+                                    {t('entities.cardRow.removeConfirm')}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

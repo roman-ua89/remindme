@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { PageContainer } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
@@ -46,6 +47,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [session, setSession] = useState(createEmptySession);
     const fetchBatch = usePlayerBatch();
@@ -202,11 +204,11 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     return (
         <PageContainer className='py-8'>
             <div className='mb-6 flex items-center justify-between gap-4'>
-                <h1 className='font-heading text-2xl font-medium tracking-tight'>Player</h1>
+                <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('player.title')}</h1>
                 <div className='flex items-center gap-3'>
                     <PlayerTimer goalMinutes={PLAYER_DAILY_GOAL_MINUTES} />
                     <Button type='button' variant='stop' onClick={goHome}>
-                        Stop
+                        {t('player.stop')}
                     </Button>
                 </div>
             </div>
@@ -226,15 +228,15 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             {session.status === 'loading' ? (
                 <div className='flex items-center justify-center gap-2 py-16 text-muted-foreground'>
                     <Spinner className='size-5' />
-                    <p>Loading revision pack…</p>
+                    <p>{t('player.loading')}</p>
                 </div>
             ) : null}
 
             {session.status === 'error' ? (
                 <div className='flex flex-col items-start gap-4 py-8'>
-                    <p className='text-muted-foreground'>Unable to load a revision pack.</p>
+                    <p className='text-muted-foreground'>{t('player.loadError')}</p>
                     <Button type='button' onClick={() => loadBatch(session.shownEntityIds)}>
-                        Try again
+                        {t('player.tryAgain')}
                     </Button>
                 </div>
             ) : null}

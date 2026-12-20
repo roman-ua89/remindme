@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import type { PlayerBatchProgress } from '@/features/player/types';
 import { cn } from '@/lib/utils';
 
@@ -22,19 +24,20 @@ function getSegmentState(index: number, completedInBatch: number): SegmentState 
 
 /** One segment per card in the pack: done, the one on screen now, then upcoming. */
 export const PlayerProgress = ({ progress }: PlayerProgressProps) => {
+    const { t } = useTranslation();
     const { completedInBatch, batchTotal, remainingInBatch } = progress;
 
     return (
         <div className='flex w-full flex-col gap-3'>
             <div className='flex items-baseline justify-between gap-3'>
                 <p className='text-sm font-semibold tabular-nums text-foreground'>
-                    {completedInBatch} of {batchTotal}
+                    {t('player.progress.completed', { completed: completedInBatch, total: batchTotal })}
                 </p>
-                <p className='text-sm text-muted-foreground tabular-nums'>{remainingInBatch} left in this pack</p>
+                <p className='text-sm text-muted-foreground tabular-nums'>{t('player.progress.remaining', { count: remainingInBatch })}</p>
             </div>
             <div
                 role='progressbar'
-                aria-label='Pack progress'
+                aria-label={t('player.progress.label')}
                 aria-valuemin={0}
                 aria-valuemax={batchTotal}
                 aria-valuenow={completedInBatch}

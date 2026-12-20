@@ -651,7 +651,7 @@ backend/
       error-handler.ts    # last middleware — JSON errors
     modules/
       auth/               # register, login, logout, logout-all, me, me/settings (language), password reset, email verification
-        emails/           # verifyEmailTemplate and resetPasswordTemplate return { subject, text, html }; layout.ts is the shared HTML shell
+        emails/           # one template per email, each taking { language: uk | en } (the account's users.language) and returning { subject, text, html } in that language; layout.ts is the shared HTML shell
       categories/         # CRUD root of content tree
       topics/             # nested under category
       entities/           # nested under topic; blocks; revise/skip

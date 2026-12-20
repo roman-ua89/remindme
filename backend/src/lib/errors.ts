@@ -1,3 +1,4 @@
+import type { FieldError } from '@remindme/contracts/common/errors';
 import { MessageKey, messages, type MessageKeyValue } from '@remindme/contracts/messages';
 
 export class AppError extends Error {
@@ -5,7 +6,7 @@ export class AppError extends Error {
         message: string,
         public readonly statusCode: number,
         public readonly code?: string,
-        public readonly errors?: Array<{ field: string; message: string }>,
+        public readonly errors?: FieldError[],
         public readonly messageKey?: MessageKeyValue,
     ) {
         super(message);
@@ -13,20 +14,15 @@ export class AppError extends Error {
     }
 }
 
-export function keyedError(
-    messageKey: MessageKeyValue,
-    statusCode: number,
-    code?: string,
-    errors?: Array<{ field: string; message: string }>,
-) {
+export function keyedError(messageKey: MessageKeyValue, statusCode: number, code?: string, errors?: FieldError[]) {
     return new AppError(messages[messageKey], statusCode, code, errors, messageKey);
 }
 
-export function badRequest(message: string, errors?: Array<{ field: string; message: string }>) {
+export function badRequest(message: string, errors?: FieldError[]) {
     return new AppError(message, 400, 'BAD_REQUEST', errors);
 }
 
-export function badRequestKey(messageKey: MessageKeyValue, errors?: Array<{ field: string; message: string }>) {
+export function badRequestKey(messageKey: MessageKeyValue, errors?: FieldError[]) {
     return keyedError(messageKey, 400, 'BAD_REQUEST', errors);
 }
 
@@ -53,6 +49,11 @@ export function tooManyRequests(messageKey: MessageKeyValue = MessageKey.AUTH_TO
     return keyedError(messageKey, 429, 'TOO_MANY_REQUESTS');
 }
 
-export function validationError(errors: Array<{ field: string; message: string }>) {
+export function validationError(errors: FieldError[]) {
     return new AppError('Validation failed', 422, 'VALIDATION_ERROR', errors);
+}
+
+/** A field error whose English `message` is the text of `messageKey`: the frontend shows its own translation of the key. */
+export function keyedFieldError(field: string, messageKey: MessageKeyValue): FieldError {
+    return { field, message: messages[messageKey], messageKey };
 }

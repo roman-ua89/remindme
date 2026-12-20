@@ -1,0 +1,32 @@
+{
+    "title": "Topics",
+    "loading": "Loading topics…",
+    "empty": "No topics yet",
+    "addTopic": "Add topic",
+    "nameLabel": "Topic name",
+    "namePlaceholder": "e.g. Verbs",
+    "saving": "Saving…",
+    "backToCategories": "Back to Categories",
+    "notFound": {
+        "title": "Category not found",
+        "body": "Category not found."
+    },
+    "cardCount_one": "{{count}} card",
+    "cardCount_other": "{{count}} cards",
+    "someCardsHidden": "Some cards are hidden from the Player",
+    "visibilityLabel": "Topic visibility",
+    "excludeTooltip": "Exclude all cards in this topic from the Player",
+    "includeTooltip": "Include all cards in this topic in the Player",
+    "playLabel": "Play topic",
+    "editLabel": "Edit topic",
+    "editTooltip": "Edit topic name",
+    "deleteLabel": "Delete topic",
+    "onlyEmptyRemovable": "Only empty topic can be removed",
+    "deleteTitle": "Delete topic?",
+    "deleteDescription": "This will permanently delete “{{name}}”. This action cannot be undone.",
+    "remove": "Remove",
+    "validation": {
+        "nameRequired": "Topic name is required",
+        "nameTooLong": "Name must be 100 characters or less"
+    }
+}

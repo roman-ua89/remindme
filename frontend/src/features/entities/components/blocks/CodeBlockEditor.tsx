@@ -1,6 +1,7 @@
 import CodeMirror from '@uiw/react-codemirror';
 import type { Control, FieldPath } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,7 @@ type CodeBlockEditorInnerProps = {
 };
 
 function CodeBlockEditorInner({ idPrefix, value, onChange }: CodeBlockEditorInnerProps) {
+    const { t } = useTranslation();
     const blurCheckboxId = `${idPrefix}-blurred-by-default`;
 
     return (
@@ -76,7 +78,7 @@ function CodeBlockEditorInner({ idPrefix, value, onChange }: CodeBlockEditorInne
                     checked={value.blurredByDefault}
                     onCheckedChange={(checked) => onChange({ ...value, blurredByDefault: checked })}
                 />
-                <Label htmlFor={blurCheckboxId}>Blured by default</Label>
+                <Label htmlFor={blurCheckboxId}>{t('entities.codeBlock.blurredByDefault')}</Label>
             </div>
         </div>
     );

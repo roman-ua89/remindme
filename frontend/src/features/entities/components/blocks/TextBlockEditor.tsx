@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import type { Editor } from '@tiptap/react';
 import type { Control, FieldPath } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import Highlight from '@tiptap/extension-highlight';
 import TextAlign from '@tiptap/extension-text-align';
 import { AlignCenter, AlignLeft, Bold, Heading1, Heading2, Heading3, Highlighter, Italic, Pilcrow, Strikethrough } from 'lucide-react';
@@ -28,6 +29,7 @@ type TextBlockEditorInnerProps = {
 };
 
 const MenuBar = ({ editor }: { editor: Editor | null }) => {
+    const { t } = useTranslation();
     const editorState = useEditorState({
         editor,
         selector: (context) => {
@@ -56,8 +58,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 type='button'
                 variant={editorState?.isBold ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 size='icon-sm'
-                aria-label='Bold'
-                title='Bold'
+                aria-label={t('entities.textEditor.bold')}
+                title={t('entities.textEditor.bold')}
                 aria-pressed={editorState?.isBold}
                 onClick={() => editor.chain().focus().toggleBold().run()}
             >
@@ -67,8 +69,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 type='button'
                 variant={editorState?.isItalic ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 size='icon-sm'
-                aria-label='Italic'
-                title='Italic'
+                aria-label={t('entities.textEditor.italic')}
+                title={t('entities.textEditor.italic')}
                 aria-pressed={editorState?.isItalic}
                 onClick={() => editor.chain().focus().toggleItalic().run()}
             >
@@ -78,8 +80,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 type='button'
                 variant={editorState?.isStrike ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 size='icon-sm'
-                aria-label='Strikethrough'
-                title='Strikethrough'
+                aria-label={t('entities.textEditor.strikethrough')}
+                title={t('entities.textEditor.strikethrough')}
                 aria-pressed={editorState?.isStrike}
                 onClick={() => editor.chain().focus().toggleStrike().run()}
             >
@@ -89,8 +91,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isHighlight ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Highlight'
-                title='Highlight'
+                aria-label={t('entities.textEditor.highlight')}
+                title={t('entities.textEditor.highlight')}
                 aria-pressed={editorState?.isHighlight}
                 onClick={() => editor.chain().focus().toggleHighlight().run()}
             >
@@ -100,8 +102,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isAlignLeft ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Align left'
-                title='Align left'
+                aria-label={t('entities.textEditor.alignLeft')}
+                title={t('entities.textEditor.alignLeft')}
                 aria-pressed={editorState?.isAlignLeft}
                 onClick={() => editor.chain().focus().setTextAlign('left').run()}
             >
@@ -111,8 +113,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isAlignCenter ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Align center'
-                title='Align center'
+                aria-label={t('entities.textEditor.alignCenter')}
+                title={t('entities.textEditor.alignCenter')}
                 aria-pressed={editorState?.isAlignCenter}
                 onClick={() => editor.chain().focus().setTextAlign('center').run()}
             >
@@ -122,8 +124,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isHeading1 ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Heading 1'
-                title='Heading 1'
+                aria-label={t('entities.textEditor.heading1')}
+                title={t('entities.textEditor.heading1')}
                 aria-pressed={editorState?.isHeading1}
                 onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
             >
@@ -133,8 +135,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isHeading2 ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Heading 2'
-                title='Heading 2'
+                aria-label={t('entities.textEditor.heading2')}
+                title={t('entities.textEditor.heading2')}
                 aria-pressed={editorState?.isHeading2}
                 onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
             >
@@ -144,8 +146,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isHeading3 ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Heading 3'
-                title='Heading 3'
+                aria-label={t('entities.textEditor.heading3')}
+                title={t('entities.textEditor.heading3')}
                 aria-pressed={editorState?.isHeading3}
                 onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
             >
@@ -155,8 +157,8 @@ const MenuBar = ({ editor }: { editor: Editor | null }) => {
                 variant={editorState?.isParagraph ? 'selectedEditorBtn' : 'defaultEditorBtn'}
                 type='button'
                 size='icon-sm'
-                aria-label='Paragraph'
-                title='Paragraph'
+                aria-label={t('entities.textEditor.paragraph')}
+                title={t('entities.textEditor.paragraph')}
                 aria-pressed={editorState?.isParagraph}
                 onClick={() => editor.chain().focus().setParagraph().run()}
             >

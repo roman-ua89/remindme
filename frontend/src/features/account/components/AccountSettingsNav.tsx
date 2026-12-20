@@ -1,3 +1,4 @@
+import type { ParseKeys } from 'i18next';
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
     Bell,
@@ -14,6 +15,7 @@ import {
     Users,
     Wrench,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { DELETE_ACCOUNT_SECTION_ID } from '@/features/account/components/DeleteAccountCard';
 import { PASSWORD_SECURITY_SECTION_ID } from '@/features/account/components/PasswordSecurityCard';
@@ -23,8 +25,10 @@ import { cn } from '@/lib/utils';
 /** Pages that the nav links to. */
 type SettingsRoute = '/account' | '/account/admin';
 
-type SettingsSection = {
-    label: string;
+/** The label is a translation key, or for the admin sections (admin pages stay English) plain English text. */
+type SettingsLabel = { labelKey: ParseKeys } | { label: string };
+
+type SettingsSection = SettingsLabel & {
     icon: typeof User;
     /** Icon tile colours. Disabled items keep them; only the label is muted. */
     tileClassName: string;
@@ -36,20 +40,20 @@ type SettingsSection = {
 
 /** Profile has a page; Password & security and Delete account are cards on it; the others are "Later". */
 const SECTIONS: SettingsSection[] = [
-    { label: 'Profile', icon: User, tileClassName: 'bg-block-text-soft text-block-text', to: '/account' },
+    { labelKey: 'account.nav.profile', icon: User, tileClassName: 'bg-block-text-soft text-block-text', to: '/account' },
     {
-        label: 'Password & security',
+        labelKey: 'account.nav.passwordSecurity',
         icon: Lock,
         tileClassName: 'bg-block-link-soft text-block-link',
         href: `/account#${PASSWORD_SECURITY_SECTION_ID}`,
     },
-    { label: 'Sessions', icon: Monitor, tileClassName: 'bg-block-code-soft text-block-code' },
-    { label: 'Revision', icon: Play, tileClassName: 'bg-block-list-soft text-block-list' },
-    { label: 'Notifications', icon: Bell, tileClassName: 'bg-block-image-soft text-block-image' },
-    { label: 'Appearance', icon: Sun, tileClassName: 'bg-block-image-soft text-block-image' },
-    { label: 'Your data', icon: Database, tileClassName: 'bg-block-link-soft text-block-link' },
+    { labelKey: 'account.nav.sessions', icon: Monitor, tileClassName: 'bg-block-code-soft text-block-code' },
+    { labelKey: 'account.nav.revision', icon: Play, tileClassName: 'bg-block-list-soft text-block-list' },
+    { labelKey: 'account.nav.notifications', icon: Bell, tileClassName: 'bg-block-image-soft text-block-image' },
+    { labelKey: 'account.nav.appearance', icon: Sun, tileClassName: 'bg-block-image-soft text-block-image' },
+    { labelKey: 'account.nav.yourData', icon: Database, tileClassName: 'bg-block-link-soft text-block-link' },
     {
-        label: 'Delete account',
+        labelKey: 'account.nav.deleteAccount',
         icon: TriangleAlert,
         tileClassName: 'bg-destructive-soft text-destructive',
         href: `/account#${DELETE_ACCOUNT_SECTION_ID}`,
@@ -71,8 +75,12 @@ const CURRENT_CLASS = 'flex h-10 items-center gap-2.5 rounded-xl border border-b
 const LATER_CLASS =
     'flex h-10 items-center gap-2.5 rounded-xl px-3 text-left text-[15px] font-medium text-muted-foreground disabled:cursor-not-allowed';
 
+const sectionId = (section: SettingsSection) => ('labelKey' in section ? section.labelKey : section.label);
+
 const SettingsItem = ({ section, pathname }: { section: SettingsSection; pathname: string }) => {
-    const { label, icon: Icon, tileClassName, to, href } = section;
+    const { t } = useTranslation();
+    const { icon: Icon, tileClassName, to, href } = section;
+    const label = 'labelKey' in section ? t(section.labelKey) : section.label;
     const tile = (
         <span className={cn(TILE_CLASS, tileClassName)}>
             <Icon aria-hidden='true' className='size-[15px]' />
@@ -110,20 +118,21 @@ const SettingsItem = ({ section, pathname }: { section: SettingsSection; pathnam
         <button type='button' disabled className={LATER_CLASS}>
             {tile}
             <span className='min-w-0 flex-1 truncate'>{label}</span>
-            <span className='text-xs'>Later</span>
+            <span className='text-xs'>{t('account.later')}</span>
         </button>
     );
 };
 
 export const AccountSettingsNav = () => {
+    const { t } = useTranslation();
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     const { data: user } = useCurrentUser();
     const isAdmin = user?.permissions.includes('users:manage') ?? false;
 
     return (
-        <nav aria-label='Settings sections' className='flex flex-col gap-1 md:sticky md:top-6'>
+        <nav aria-label={t('account.navLabel')} className='flex flex-col gap-1 md:sticky md:top-6'>
             {SECTIONS.map((section) => (
-                <SettingsItem key={section.label} section={section} pathname={pathname} />
+                <SettingsItem key={sectionId(section)} section={section} pathname={pathname} />
             ))}
 
             {isAdmin ? (
@@ -132,7 +141,7 @@ export const AccountSettingsNav = () => {
                         Administration
                     </span>
                     {ADMIN_SECTIONS.map((section) => (
-                        <SettingsItem key={section.label} section={section} pathname={pathname} />
+                        <SettingsItem key={sectionId(section)} section={section} pathname={pathname} />
                     ))}
                 </div>
             ) : null}

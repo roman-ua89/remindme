@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { logoutEverywhere } from '@/features/auth/api';
 import { clearSessionQueries } from '@/features/auth/queries/clear-session-queries';
+import { translateApiMessage } from '@/i18n/translate';
 import { toastApiError } from '@/lib/auth';
 
 export function useLogoutEverywhere() {
@@ -14,7 +15,7 @@ export function useLogoutEverywhere() {
         mutationFn: logoutEverywhere,
         onSuccess: async (result) => {
             clearSessionQueries(queryClient);
-            toast.success(result.message);
+            toast.success(translateApiMessage(result));
             await navigate({ to: '/' });
         },
         onError: (error) => {

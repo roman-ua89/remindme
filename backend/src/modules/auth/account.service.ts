@@ -4,6 +4,7 @@ import type {
     ChangePasswordInput,
     ConfirmEmailChangeInput,
     DeleteAccountInput,
+    Language,
     RequestEmailChangeInput,
     UpdateProfileInput,
     User,
@@ -13,7 +14,7 @@ import { MessageKey, messages, type MessageKeyValue } from '@remindme/contracts/
 import { env } from '../../config/env.js';
 import { runInBackground } from '../../lib/background.js';
 import { isCommonPassword } from '../../lib/common-passwords.js';
-import { badRequestKey, conflict, notFound, unauthorized, validationError } from '../../lib/errors.js';
+import { badRequestKey, conflict, keyedFieldError, notFound, unauthorized, validationError } from '../../lib/errors.js';
 import { buildAppAssetUrl, buildAppLink, sendMail } from '../../lib/mailer.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../lib/storage.js';
@@ -35,12 +36,15 @@ function answer(messageKey: MessageKeyValue): KeyedAnswer {
     return { message: messages[messageKey], messageKey };
 }
 
-/** The latest unused, unexpired change request of the user: the one whose link still waits to be opened. */
+/**
+ * The latest unused, unexpired change request of the user, with the account's language: the one whose link still waits
+ * to be opened.
+ */
 function findPendingChange(userId: string) {
     return prisma.emailChangeToken.findFirst({
         where: { userId, usedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: 'desc' },
-        select: { newEmail: true },
+        select: { newEmail: true, user: { select: { language: true } } },
     });
 }
 
@@ -61,14 +65,17 @@ async function issueChangeLink(userId: string, newEmail: string): Promise<string
     return issued.rawToken;
 }
 
-/** Emails the confirmation link to the new address. Runs after the response; a failed send is only logged. */
-function sendChangeLink(newEmail: string, rawToken: string): void {
+/**
+ * Emails the confirmation link to the new address, in the account's language. Runs after the response; a failed send is
+ * only logged.
+ */
+function sendChangeLink(newEmail: string, language: Language, rawToken: string): void {
     runInBackground('Email change email', async () => {
         await maybePruneExpiredTokens();
         const link = buildAppLink(env.APP_URL, '/auth/confirm-email-change', rawToken);
         await sendMail({
             to: newEmail,
-            ...confirmEmailChangeTemplate({ link, logoUrl: EMAIL_LOGO_URL }),
+            ...confirmEmailChangeTemplate({ link, logoUrl: EMAIL_LOGO_URL, language }),
         });
     });
 }
@@ -90,7 +97,7 @@ export async function updateProfile(userId: string, input: UpdateProfileInput): 
 export async function requestEmailChange(userId: string, input: RequestEmailChangeInput): Promise<KeyedAnswer> {
     const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { email: true, passwordHash: true, isActive: true },
+        select: { email: true, passwordHash: true, isActive: true, language: true },
     });
 
     if (!user || !user.isActive) {
@@ -100,9 +107,7 @@ export async function requestEmailChange(userId: string, input: RequestEmailChan
     // The password is checked before the addresses, so nobody learns whether an address is registered without it.
     const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
     if (!passwordValid) {
-        throw validationError([
-            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
-        ]);
+        throw validationError([keyedFieldError('currentPassword', MessageKey.AUTH_INVALID_CURRENT_PASSWORD)]);
     }
 
     const newEmail = input.newEmail.toLowerCase();
@@ -116,7 +121,7 @@ export async function requestEmailChange(userId: string, input: RequestEmailChan
     }
 
     const rawToken = await issueChangeLink(userId, newEmail);
-    sendChangeLink(newEmail, rawToken);
+    sendChangeLink(newEmail, user.language as Language, rawToken);
 
     return answer(MessageKey.AUTH_EMAIL_CHANGE_SENT);
 }
@@ -129,7 +134,7 @@ export async function resendEmailChange(userId: string): Promise<KeyedAnswer> {
     }
 
     const rawToken = await issueChangeLink(userId, pending.newEmail);
-    sendChangeLink(pending.newEmail, rawToken);
+    sendChangeLink(pending.newEmail, pending.user.language as Language, rawToken);
 
     return answer(MessageKey.AUTH_EMAIL_CHANGE_SENT);
 }
@@ -151,7 +156,7 @@ export async function confirmEmailChange(
 ): Promise<KeyedAnswer & { userId: string; tokenVersion: number }> {
     const change = await prisma.emailChangeToken.findUnique({
         where: { tokenHash: hashToken(input.token) },
-        include: { user: { select: { email: true, isActive: true } } },
+        include: { user: { select: { email: true, isActive: true, language: true } } },
     });
 
     if (!change || change.usedAt || change.expiresAt < new Date() || !change.user.isActive) {
@@ -160,6 +165,7 @@ export async function confirmEmailChange(
 
     const { userId, newEmail } = change;
     const oldEmail = change.user.email;
+    const language = change.user.language as Language;
     const now = new Date();
 
     let updated: { tokenVersion: number } | null;
@@ -197,7 +203,7 @@ export async function confirmEmailChange(
     runInBackground('Email change notice', async () => {
         await sendMail({
             to: oldEmail,
-            ...emailChangedNoticeTemplate({ newEmail, loginUrl: LOGIN_URL, logoUrl: EMAIL_LOGO_URL }),
+            ...emailChangedNoticeTemplate({ newEmail, loginUrl: LOGIN_URL, logoUrl: EMAIL_LOGO_URL, language }),
         });
     });
 
@@ -216,7 +222,7 @@ export async function changePassword(
 ): Promise<KeyedAnswer & { tokenVersion: number }> {
     const user = await prisma.user.findUnique({
         where: { id: userId },
-        select: { email: true, passwordHash: true, isActive: true, tokenVersion: true },
+        select: { email: true, passwordHash: true, isActive: true, tokenVersion: true, language: true },
     });
 
     if (!user || !user.isActive) {
@@ -225,17 +231,15 @@ export async function changePassword(
 
     const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
     if (!passwordValid) {
-        throw validationError([
-            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
-        ]);
+        throw validationError([keyedFieldError('currentPassword', MessageKey.AUTH_INVALID_CURRENT_PASSWORD)]);
     }
 
     if (input.newPassword === input.currentPassword) {
-        throw validationError([{ field: 'newPassword', message: messages[MessageKey.AUTH_PASSWORD_UNCHANGED] }]);
+        throw validationError([keyedFieldError('newPassword', MessageKey.AUTH_PASSWORD_UNCHANGED)]);
     }
 
     if (isCommonPassword(input.newPassword)) {
-        throw validationError([{ field: 'newPassword', message: messages[MessageKey.AUTH_PASSWORD_COMMON] }]);
+        throw validationError([keyedFieldError('newPassword', MessageKey.AUTH_PASSWORD_COMMON)]);
     }
 
     const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
@@ -259,7 +263,11 @@ export async function changePassword(
     runInBackground('Password change notice', async () => {
         await sendMail({
             to: user.email,
-            ...passwordChangedNoticeTemplate({ loginUrl: LOGIN_URL, logoUrl: EMAIL_LOGO_URL }),
+            ...passwordChangedNoticeTemplate({
+                loginUrl: LOGIN_URL,
+                logoUrl: EMAIL_LOGO_URL,
+                language: user.language as Language,
+            }),
         });
     });
 
@@ -291,13 +299,11 @@ export async function deleteAccount(userId: string, input: DeleteAccountInput): 
 
     const passwordValid = await bcrypt.compare(input.currentPassword, user.passwordHash);
     if (!passwordValid) {
-        throw validationError([
-            { field: 'currentPassword', message: messages[MessageKey.AUTH_INVALID_CURRENT_PASSWORD] },
-        ]);
+        throw validationError([keyedFieldError('currentPassword', MessageKey.AUTH_INVALID_CURRENT_PASSWORD)]);
     }
 
     if (input.confirmEmail.toLowerCase() !== user.email.toLowerCase()) {
-        throw validationError([{ field: 'confirmEmail', message: messages[MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH] }]);
+        throw validationError([keyedFieldError('confirmEmail', MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH)]);
     }
 
     const isAdmin = user.userRoles.some((userRole) => userRole.role.code === ADMIN_ROLE_CODE);

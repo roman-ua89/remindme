@@ -1,0 +1,22 @@
+{
+    "daily": {
+        "title": "Daily activity",
+        "revised": "Revised",
+        "skipped": "Skipped",
+        "summary": "revised · {{skipped}} skipped"
+    },
+    "playerTime": {
+        "title": "Time in Player",
+        "average": "average {{duration}} per active day",
+        "goal": "Goal {{minutes}} min",
+        "unit": "m",
+        "lessThanMinute": "< 1 min",
+        "hoursMinutes": "{{hours}} h {{minutes}} min",
+        "minutes": "{{minutes}} min"
+    },
+    "error": "Could not load activity.",
+    "month": {
+        "prev": "Prev",
+        "next": "Next"
+    }
+}

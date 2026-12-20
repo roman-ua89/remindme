@@ -1,0 +1,58 @@
+{
+    "gettingStarted": "Getting started",
+    "readyToRevise": "Ready to revise",
+    "gotIt": "Got it",
+    "steps": {
+        "createCategory": "Create a category",
+        "addTopic": "Add a topic",
+        "addCard": "Add a card",
+        "buildCard": "Build the card"
+    },
+    "stepState": {
+        "done": "done",
+        "current": "current step",
+        "upcoming": "not started"
+    },
+    "playName": "Play",
+    "tip1": {
+        "home": {
+            "body": "<bold>Welcome! Let’s plant your first card.</bold> Everything in RemindMe lives in categories: the big subjects you want to remember. Start by creating one.",
+            "link": "Create my first category"
+        },
+        "categories": {
+            "body": "Click <bold>Add category</bold> and give it a name. You can rename it later."
+        },
+        "topics": {
+            "body": "Click <bold>Add topic</bold>. Topics split a category into smaller parts. Each topic holds your cards."
+        },
+        "entities": {
+            "body": "Click <bold>Add card</bold>. It opens the constructor, where you’ll build the card: a word, a fact, a code snippet."
+        },
+        "constructor": {
+            "body": "<bold>Build your first card.</bold> Type a title, then add blocks from the panel on the right: <bold>text</bold>, <bold>code</bold>, <bold>list</bold> or <bold>link</bold>. Press <bold>Save</bold> when you’re done."
+        }
+    },
+    "tip2": {
+        "lead": "Now you have something to revise.",
+        "home": {
+            "body": "Press <play>▶</play> next to a category, a topic or a card to revise it in the Player.",
+            "link": "Open my categories"
+        },
+        "categories": {
+            "body": "Press <play>▶</play> next to a category to revise all its cards in the Player. The same button works on a topic or a single card."
+        },
+        "topics": {
+            "body": "Press <play>▶</play> next to a topic to revise all its cards in the Player. The same button works on a category or a single card."
+        },
+        "entities": {
+            "body": "Press <play>▶</play> next to it to revise it in the Player. The same button on a category or a topic starts the Player with all the cards inside it."
+        },
+        "constructor": {
+            "body": "Save this card, then press <play>▶</play> next to any card, topic or category to revise it in the Player."
+        }
+    },
+    "playerTip": {
+        "title": "How the Player works",
+        "body": "<bold>This is the Player.</bold> Read the card and try to recall it. Press <bold>Done</bold> if you remembered it, <bold>Skip</bold> if not: skipped cards come back sooner. <bold>Stop</bold> ends the session."
+    }
+}

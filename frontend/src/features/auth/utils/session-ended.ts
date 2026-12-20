@@ -1,4 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
+import i18next from 'i18next';
 import { toast } from 'sonner';
 
 import { clearSessionQueries } from '@/features/auth/queries/clear-session-queries';
@@ -13,6 +14,6 @@ export function handleSessionEnded(queryClient: QueryClient, openSignIn: () => v
     if (!queryClient.getQueryData(queryKeys.auth.currentUser)) return;
 
     clearSessionQueries(queryClient);
-    toast.info('Your session has ended. Sign in again.', { id: 'session-ended' });
+    toast.info(i18next.t('auth.sessionEnded'), { id: 'session-ended' });
     openSignIn();
 }

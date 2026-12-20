@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import { createCategoryFormSchema } from '@/features/categories/schemas';
 import type { CreateCategoryFormValues } from '@/features/categories/schemas';
 
 export const AddCategoryPopover = () => {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const { mutate: createCategory, isPending } = useCreateCategory();
 
@@ -41,7 +43,7 @@ export const AddCategoryPopover = () => {
                 render={
                     <Button>
                         <PlusIcon />
-                        Add category
+                        {t('categories.addCategory')}
                     </Button>
                 }
             />
@@ -52,14 +54,19 @@ export const AddCategoryPopover = () => {
                         name='name'
                         render={({ field, fieldState }) => (
                             <div className='grid gap-2'>
-                                <Label htmlFor='category-name'>Category name</Label>
-                                <Input id='category-name' placeholder='e.g. English' aria-invalid={fieldState.invalid} {...field} />
+                                <Label htmlFor='category-name'>{t('categories.nameLabel')}</Label>
+                                <Input
+                                    id='category-name'
+                                    placeholder={t('categories.namePlaceholder')}
+                                    aria-invalid={fieldState.invalid}
+                                    {...field}
+                                />
                                 <FieldError message={fieldState.error?.message} />
                             </div>
                         )}
                     />
                     <Button type='submit' variant='positive' className='w-full' disabled={isPending || !name.trim()}>
-                        {isPending ? 'Saving…' : 'Save'}
+                        {isPending ? t('categories.saving') : t('common.save')}
                     </Button>
                 </form>
             </PopoverContent>

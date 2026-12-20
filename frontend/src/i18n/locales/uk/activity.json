@@ -1,0 +1,22 @@
+{
+    "daily": {
+        "title": "Щоденна активність",
+        "revised": "Повторено",
+        "skipped": "Пропущено",
+        "summary": "повторено · пропущено: {{skipped}}"
+    },
+    "playerTime": {
+        "title": "Час у Плеєрі",
+        "average": "в середньому {{duration}} за активний день",
+        "goal": "Ціль: {{minutes}} хв",
+        "unit": "хв",
+        "lessThanMinute": "< 1 хв",
+        "hoursMinutes": "{{hours}} год {{minutes}} хв",
+        "minutes": "{{minutes}} хв"
+    },
+    "error": "Не вдалося завантажити активність.",
+    "month": {
+        "prev": "Назад",
+        "next": "Далі"
+    }
+}
