@@ -19,11 +19,12 @@ import { useTranslation } from 'react-i18next';
 
 import { DELETE_ACCOUNT_SECTION_ID } from '@/features/account/components/DeleteAccountCard';
 import { PASSWORD_SECURITY_SECTION_ID } from '@/features/account/components/PasswordSecurityCard';
+import { useAdminFeedbackUnreadCount } from '@/features/admin/queries/use-admin-feedback-unread-count';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { cn } from '@/lib/utils';
 
 /** Pages that the nav links to. */
-type SettingsRoute = '/account' | '/account/admin';
+type SettingsRoute = '/account' | '/account/admin' | '/account/admin/feedback';
 
 /** The label is a translation key, or for the admin sections (admin pages stay English) plain English text. */
 type SettingsLabel = { labelKey: ParseKeys } | { label: string };
@@ -36,6 +37,10 @@ type SettingsSection = SettingsLabel & {
     to?: SettingsRoute;
     /** In-page anchor of a section shown on the Profile page. */
     href?: string;
+    /** Also current on the pages under `to`, such as one message of Feedback. */
+    activeOnSubpaths?: boolean;
+    /** Shows the unread messages count next to the label. */
+    showsUnreadCount?: boolean;
 };
 
 /** Profile has a page; Password & security and Delete account are cards on it; the others are "Later". */
@@ -64,7 +69,14 @@ const SECTIONS: SettingsSection[] = [
 const ADMIN_SECTIONS: SettingsSection[] = [
     { label: 'Overview', icon: LayoutDashboard, tileClassName: 'bg-block-link-soft text-block-link', to: '/account/admin' },
     { label: 'Users', icon: Users, tileClassName: 'bg-block-list-soft text-block-list' },
-    { label: 'Feedback', icon: MessageSquare, tileClassName: 'bg-block-image-soft text-block-image' },
+    {
+        label: 'Feedback',
+        icon: MessageSquare,
+        tileClassName: 'bg-block-image-soft text-block-image',
+        to: '/account/admin/feedback',
+        activeOnSubpaths: true,
+        showsUnreadCount: true,
+    },
     { label: 'Audit log', icon: ScrollText, tileClassName: 'bg-block-code-soft text-block-code' },
     { label: 'Maintenance', icon: Wrench, tileClassName: 'bg-block-text-soft text-block-text' },
 ];
@@ -77,21 +89,31 @@ const LATER_CLASS =
 
 const sectionId = (section: SettingsSection) => ('labelKey' in section ? section.labelKey : section.label);
 
-const SettingsItem = ({ section, pathname }: { section: SettingsSection; pathname: string }) => {
+const SettingsItem = ({ section, pathname, unreadCount }: { section: SettingsSection; pathname: string; unreadCount?: number }) => {
     const { t } = useTranslation();
-    const { icon: Icon, tileClassName, to, href } = section;
+    const { icon: Icon, tileClassName, to, href, activeOnSubpaths, showsUnreadCount } = section;
     const label = 'labelKey' in section ? t(section.labelKey) : section.label;
     const tile = (
         <span className={cn(TILE_CLASS, tileClassName)}>
             <Icon aria-hidden='true' className='size-[15px]' />
         </span>
     );
+    const badge =
+        showsUnreadCount && unreadCount ? (
+            <span className='ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground tabular-nums'>
+                {unreadCount}
+                <span className='sr-only'> unread</span>
+            </span>
+        ) : null;
 
-    if (to !== undefined && to === pathname) {
+    const isCurrent = to !== undefined && (to === pathname || (activeOnSubpaths === true && pathname.startsWith(`${to}/`)));
+
+    if (to !== undefined && isCurrent) {
         return (
             <span aria-current='page' className={CURRENT_CLASS}>
                 {tile}
                 {label}
+                {badge}
             </span>
         );
     }
@@ -101,6 +123,7 @@ const SettingsItem = ({ section, pathname }: { section: SettingsSection; pathnam
             <Link to={to} className={LINK_CLASS}>
                 {tile}
                 {label}
+                {badge}
             </Link>
         );
     }
@@ -128,6 +151,7 @@ export const AccountSettingsNav = () => {
     const pathname = useRouterState({ select: (state) => state.location.pathname });
     const { data: user } = useCurrentUser();
     const isAdmin = user?.permissions.includes('users:manage') ?? false;
+    const { data: unreadFeedbackCount } = useAdminFeedbackUnreadCount({ enabled: isAdmin });
 
     return (
         <nav aria-label={t('account.navLabel')} className='flex flex-col gap-1 md:sticky md:top-6'>
@@ -141,7 +165,7 @@ export const AccountSettingsNav = () => {
                         Administration
                     </span>
                     {ADMIN_SECTIONS.map((section) => (
-                        <SettingsItem key={sectionId(section)} section={section} pathname={pathname} />
+                        <SettingsItem key={sectionId(section)} section={section} pathname={pathname} unreadCount={unreadFeedbackCount} />
                     ))}
                 </div>
             ) : null}

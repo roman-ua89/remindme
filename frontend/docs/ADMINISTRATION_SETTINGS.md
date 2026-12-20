@@ -8,7 +8,7 @@ Design: *RemindMe Home* artifact → board **Account settings · Administrator (
 |---------|--------|
 | Overview | Task 72 |
 | Users | Later |
-| Feedback | Later |
+| Feedback | Done (task 88): `/account/admin/feedback` |
 | Audit log | Later |
 | Maintenance | Later |
 
@@ -44,7 +44,7 @@ Response:
 **Frontend**
 
 - Route `/account/admin` (Administration › Overview), redirects users without `users:manage` to `/account`. Breadcrumb: Home › Account settings › Administration. It is its own route with the same nav, so personal and admin sections do not load together; later admin sections can become `/account/admin/<section>`.
-- Settings nav: an **Administration** group (admins only) with Overview active and Users, Feedback, Audit log, Maintenance as "Later".
+- Settings nav: an **Administration** group (admins only) with Overview and Feedback (unread badge) as links, and Users, Audit log, Maintenance as "Later".
 - `features/admin/`: `api.ts`, `queries/use-admin-overview.ts` (`staleTime` 5 min, key `queryKeys.admin.overview`), `components/AdminOverviewCard.tsx` and chart components.
 - Panel header: title, subtitle "Today, 7 Dec 2026 · updated 10:42", and a **Refresh** icon button in the top-right corner that calls `refetch()`; it spins and is disabled while fetching.
 - Tiles, one row of 4 from 1024px (2 × 2 below): Registered users (+N this week) · Active in last 7 days (N% of users) · Not verified yet (Resend from Users) · Cards total (+N this week).

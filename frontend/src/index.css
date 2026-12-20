@@ -184,6 +184,13 @@
     --stepper-upcoming: #efe6da;
     --stepper-line: #e2d8ca;
     --tip-foreground: #4a3f36;
+
+    /* footer */
+    --footer-pill-icon: #8f8378;
+    --footer-link-decoration: #d8c6b4;
+
+    /* admin feedback */
+    --admin-reply-surface: #fcf9f3;
 }
 
 body {
@@ -364,6 +371,13 @@ body {
     --color-stepper-line: var(--stepper-line);
     --color-tip-foreground: var(--tip-foreground);
 
+    /* footer */
+    --color-footer-pill-icon: var(--footer-pill-icon);
+    --color-footer-link-decoration: var(--footer-link-decoration);
+
+    /* admin feedback */
+    --color-admin-reply-surface: var(--admin-reply-surface);
+
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.75);
     --radius-lg: var(--radius);
@@ -374,6 +388,7 @@ body {
     --shadow-tile-hover: 0 6px 16px rgb(46 38 32 / 0.08);
     --shadow-list-row-hover: 0 6px 18px rgb(46 38 32 / 0.07);
     --shadow-toast: 0 12px 28px rgb(46 38 32 / 0.18);
+    --shadow-footer-pill: 0 4px 14px rgb(46 38 32 / 0.07);
 }
 
 @layer base {

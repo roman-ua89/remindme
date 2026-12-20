@@ -47,6 +47,8 @@ model User {
   categories              Category[]
   mediaAssets          MediaAsset[]
   dailyActivity        UserDailyActivity[]
+  feedbackSent         Feedback[]           @relation("FeedbackSender")
+  feedbackReplied      Feedback[]           @relation("FeedbackReplier")
 
   @@map("users")
 }
@@ -270,4 +272,42 @@ model MediaAsset {
 
   @@index([userId])
   @@map("media_assets")
+}
+
+enum FeedbackType {
+  idea
+  bug
+  other
+}
+
+/// A message from the Send feedback page (POST /feedback), read and answered under Administration › Feedback.
+/// A guest gives `email`; a signed-in user's account email is copied here. Page, app version, browser and screen size are set for bugs only.
+model Feedback {
+  id           String       @id @default(uuid()) @db.Uuid
+  type         FeedbackType
+  title        String
+  message      String
+  email        String
+  /// Language of the page when the message was sent, `uk` or `en`; the reply email is written in it
+  language     String       @db.VarChar(5)
+  /// The sender's account; null for a guest, and set to null when the account is deleted (the message stays)
+  userId       String?      @map("user_id") @db.Uuid
+  page         String?
+  appVersion   String?      @map("app_version")
+  userAgent    String?      @map("user_agent")
+  screenSize   String?      @map("screen_size")
+  /// Null while unread; set when opened, cleared by "Mark as unread"
+  readAt       DateTime?    @map("read_at") @db.Timestamptz(6)
+  replyTitle   String?      @map("reply_title")
+  replyMessage String?      @map("reply_message")
+  repliedAt    DateTime?    @map("replied_at") @db.Timestamptz(6)
+  /// The admin who sent the reply; set to null if that account is deleted
+  repliedById  String?      @map("replied_by_id") @db.Uuid
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  sender    User? @relation("FeedbackSender", fields: [userId], references: [id], onDelete: SetNull)
+  repliedBy User? @relation("FeedbackReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("feedback")
 }

@@ -16,6 +16,7 @@ import { authRoutes } from './modules/auth/auth.routes.js';
 import { categoriesRoutes } from './modules/categories/categories.routes.js';
 import { entitiesFlatRoutes } from './modules/entities/entities-flat.routes.js';
 import { entitiesRoutes } from './modules/entities/entities.routes.js';
+import { adminFeedbackRoutes, feedbackRoutes } from './modules/feedback/feedback.routes.js';
 import { mediaRoutes } from './modules/media/media.routes.js';
 import { playerRoutes } from './modules/player/player.routes.js';
 import { statsRoutes } from './modules/stats/stats.routes.js';
@@ -64,12 +65,15 @@ export async function createApp() {
         res.json({ status: 'ok', commit: env.APP_COMMIT_SHA });
     });
     api.use('/activity', activityRoutes);
+    // Before /admin: the admin router's auth would otherwise run a second time for these paths.
+    api.use('/admin/feedback', adminFeedbackRoutes);
     api.use('/admin', adminRoutes);
     api.use('/auth', authRoutes);
     api.use('/categories', categoriesRoutes);
     api.use('/categories/:categoryId/topics', topicsRoutes);
     api.use('/categories/:categoryId/topics/:topicId/entities', entitiesRoutes);
     api.use('/entities', entitiesFlatRoutes);
+    api.use('/feedback', feedbackRoutes);
     api.use('/media', mediaRoutes);
     api.use('/player', playerRoutes);
     api.use('/stats', statsRoutes);

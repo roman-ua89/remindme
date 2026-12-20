@@ -18,6 +18,7 @@ export const openApiSpec = {
         { name: 'categories' },
         { name: 'topics' },
         { name: 'entities' },
+        { name: 'feedback' },
         { name: 'media' },
         { name: 'player' },
         { name: 'users' },
@@ -280,6 +281,39 @@ export const openApiSpec = {
                 tags: ['admin'],
                 summary:
                     'Admin Overview (users:manage): registered, active and new users, accounts not verified yet, cards total and new this week, and 30-day Daily active users and Player time series; X-Timezone sets the local day',
+            },
+        },
+        '/feedback': {
+            post: {
+                tags: ['feedback'],
+                summary:
+                    'Send feedback, guest or signed in (body: type idea | bug | other, title min 3 and max 80, message min 5 and max 2000 (both after trim), email for guests only, language, and page, appVersion, userAgent, screenSize kept for type bug only). The signed-in account email is used and a body email is ignored. 201 with { id }; 422 for invalid fields or a guest without email; 429 after 5 messages per hour per IP',
+            },
+        },
+        '/admin/feedback': {
+            get: {
+                tags: ['feedback'],
+                summary:
+                    'List feedback (users:manage): filters type and unread=true, newest first, 5 per page by default; counts.all and counts.unread cover the whole inbox',
+            },
+        },
+        '/admin/feedback/{id}': {
+            get: {
+                tags: ['feedback'],
+                summary: 'Open feedback (users:manage); marks it read',
+            },
+        },
+        '/admin/feedback/{id}/read': {
+            patch: {
+                tags: ['feedback'],
+                summary: 'Mark feedback read or unread (users:manage; body: { read: boolean })',
+            },
+        },
+        '/admin/feedback/{id}/reply': {
+            post: {
+                tags: ['feedback'],
+                summary:
+                    "Reply to the sender by email (users:manage; body: title min 3 and max 80, message min 5 and max 2000, both after trim; 422 for invalid fields). The email is written in the language of the sender's page and the reply is stored on the message; 409 when the message is already answered, and the reply is not stored if the mail fails",
             },
         },
     },

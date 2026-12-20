@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -22,10 +23,18 @@ import { Route as AppCategoriesIndexRouteImport } from './routes/_app/categories
 import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index'
 import { Route as AppAccountAdminRouteImport } from './routes/_app/account/admin'
 import { Route as AppCategoriesCategoryIdIndexRouteImport } from './routes/_app/categories/$categoryId/index'
+import { Route as AppAccountAdminIndexRouteImport } from './routes/_app/account/admin/index'
+import { Route as AppAccountAdminFeedbackIndexRouteImport } from './routes/_app/account/admin/feedback/index'
+import { Route as AppAccountAdminFeedbackFeedbackIdRouteImport } from './routes/_app/account/admin/feedback/$feedbackId'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdIndexRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/index'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/entities/new'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/entities/$entityId'
 
+const FeedbackRoute = FeedbackRouteImport.update({
+  id: '/feedback',
+  path: '/feedback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -91,6 +100,23 @@ const AppCategoriesCategoryIdIndexRoute =
     path: '/categories/$categoryId/',
     getParentRoute: () => AppRouteRoute,
   } as any)
+const AppAccountAdminIndexRoute = AppAccountAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAccountAdminRoute,
+} as any)
+const AppAccountAdminFeedbackIndexRoute =
+  AppAccountAdminFeedbackIndexRouteImport.update({
+    id: '/feedback/',
+    path: '/feedback/',
+    getParentRoute: () => AppAccountAdminRoute,
+  } as any)
+const AppAccountAdminFeedbackFeedbackIdRoute =
+  AppAccountAdminFeedbackFeedbackIdRouteImport.update({
+    id: '/feedback/$feedbackId',
+    path: '/feedback/$feedbackId',
+    getParentRoute: () => AppAccountAdminRoute,
+  } as any)
 const AppCategoriesCategoryIdTopicsTopicIdIndexRoute =
   AppCategoriesCategoryIdTopicsTopicIdIndexRouteImport.update({
     id: '/categories/$categoryId/topics/$topicId/',
@@ -113,32 +139,39 @@ const AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/feedback': typeof FeedbackRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
-  '/account/admin': typeof AppAccountAdminRoute
+  '/account/admin': typeof AppAccountAdminRouteWithChildren
   '/account/': typeof AppAccountIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
+  '/account/admin/': typeof AppAccountAdminIndexRoute
   '/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
+  '/account/admin/feedback/$feedbackId': typeof AppAccountAdminFeedbackFeedbackIdRoute
+  '/account/admin/feedback/': typeof AppAccountAdminFeedbackIndexRoute
   '/categories/$categoryId/topics/$topicId/': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
   '/categories/$categoryId/topics/$topicId/entities/$entityId': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute
   '/categories/$categoryId/topics/$topicId/entities/new': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/feedback': typeof FeedbackRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth': typeof AuthIndexRoute
-  '/account/admin': typeof AppAccountAdminRoute
   '/account': typeof AppAccountIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
+  '/account/admin': typeof AppAccountAdminIndexRoute
   '/categories/$categoryId': typeof AppCategoriesCategoryIdIndexRoute
+  '/account/admin/feedback/$feedbackId': typeof AppAccountAdminFeedbackFeedbackIdRoute
+  '/account/admin/feedback': typeof AppAccountAdminFeedbackIndexRoute
   '/categories/$categoryId/topics/$topicId': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
   '/categories/$categoryId/topics/$topicId/entities/$entityId': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute
   '/categories/$categoryId/topics/$topicId/entities/new': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRoute
@@ -148,16 +181,20 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/auth': typeof AuthRouteRouteWithChildren
+  '/feedback': typeof FeedbackRoute
   '/_app/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/verify-email': typeof AuthVerifyEmailRoute
   '/auth/': typeof AuthIndexRoute
-  '/_app/account/admin': typeof AppAccountAdminRoute
+  '/_app/account/admin': typeof AppAccountAdminRouteWithChildren
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
+  '/_app/account/admin/': typeof AppAccountAdminIndexRoute
   '/_app/categories/$categoryId/': typeof AppCategoriesCategoryIdIndexRoute
+  '/_app/account/admin/feedback/$feedbackId': typeof AppAccountAdminFeedbackFeedbackIdRoute
+  '/_app/account/admin/feedback/': typeof AppAccountAdminFeedbackIndexRoute
   '/_app/categories/$categoryId/topics/$topicId/': typeof AppCategoriesCategoryIdTopicsTopicIdIndexRoute
   '/_app/categories/$categoryId/topics/$topicId/entities/$entityId': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRoute
   '/_app/categories/$categoryId/topics/$topicId/entities/new': typeof AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRoute
@@ -167,6 +204,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/feedback'
     | '/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
@@ -176,23 +214,29 @@ export interface FileRouteTypes {
     | '/account/admin'
     | '/account/'
     | '/categories/'
+    | '/account/admin/'
     | '/categories/$categoryId/'
+    | '/account/admin/feedback/$feedbackId'
+    | '/account/admin/feedback/'
     | '/categories/$categoryId/topics/$topicId/'
     | '/categories/$categoryId/topics/$topicId/entities/$entityId'
     | '/categories/$categoryId/topics/$topicId/entities/new'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/feedback'
     | '/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
     | '/auth/reset-password'
     | '/auth/verify-email'
     | '/auth'
-    | '/account/admin'
     | '/account'
     | '/categories'
+    | '/account/admin'
     | '/categories/$categoryId'
+    | '/account/admin/feedback/$feedbackId'
+    | '/account/admin/feedback'
     | '/categories/$categoryId/topics/$topicId'
     | '/categories/$categoryId/topics/$topicId/entities/$entityId'
     | '/categories/$categoryId/topics/$topicId/entities/new'
@@ -201,6 +245,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/auth'
+    | '/feedback'
     | '/_app/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
@@ -210,7 +255,10 @@ export interface FileRouteTypes {
     | '/_app/account/admin'
     | '/_app/account/'
     | '/_app/categories/'
+    | '/_app/account/admin/'
     | '/_app/categories/$categoryId/'
+    | '/_app/account/admin/feedback/$feedbackId'
+    | '/_app/account/admin/feedback/'
     | '/_app/categories/$categoryId/topics/$topicId/'
     | '/_app/categories/$categoryId/topics/$topicId/entities/$entityId'
     | '/_app/categories/$categoryId/topics/$topicId/entities/new'
@@ -220,10 +268,18 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  FeedbackRoute: typeof FeedbackRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/feedback': {
+      id: '/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof FeedbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -315,6 +371,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCategoriesCategoryIdIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/account/admin/': {
+      id: '/_app/account/admin/'
+      path: '/'
+      fullPath: '/account/admin/'
+      preLoaderRoute: typeof AppAccountAdminIndexRouteImport
+      parentRoute: typeof AppAccountAdminRoute
+    }
+    '/_app/account/admin/feedback/': {
+      id: '/_app/account/admin/feedback/'
+      path: '/feedback'
+      fullPath: '/account/admin/feedback/'
+      preLoaderRoute: typeof AppAccountAdminFeedbackIndexRouteImport
+      parentRoute: typeof AppAccountAdminRoute
+    }
+    '/_app/account/admin/feedback/$feedbackId': {
+      id: '/_app/account/admin/feedback/$feedbackId'
+      path: '/feedback/$feedbackId'
+      fullPath: '/account/admin/feedback/$feedbackId'
+      preLoaderRoute: typeof AppAccountAdminFeedbackFeedbackIdRouteImport
+      parentRoute: typeof AppAccountAdminRoute
+    }
     '/_app/categories/$categoryId/topics/$topicId/': {
       id: '/_app/categories/$categoryId/topics/$topicId/'
       path: '/categories/$categoryId/topics/$topicId'
@@ -339,9 +416,26 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAccountAdminRouteChildren {
+  AppAccountAdminIndexRoute: typeof AppAccountAdminIndexRoute
+  AppAccountAdminFeedbackFeedbackIdRoute: typeof AppAccountAdminFeedbackFeedbackIdRoute
+  AppAccountAdminFeedbackIndexRoute: typeof AppAccountAdminFeedbackIndexRoute
+}
+
+const AppAccountAdminRouteChildren: AppAccountAdminRouteChildren = {
+  AppAccountAdminIndexRoute: AppAccountAdminIndexRoute,
+  AppAccountAdminFeedbackFeedbackIdRoute:
+    AppAccountAdminFeedbackFeedbackIdRoute,
+  AppAccountAdminFeedbackIndexRoute: AppAccountAdminFeedbackIndexRoute,
+}
+
+const AppAccountAdminRouteWithChildren = AppAccountAdminRoute._addFileChildren(
+  AppAccountAdminRouteChildren,
+)
+
 interface AppRouteRouteChildren {
   AppPlayerRoute: typeof AppPlayerRoute
-  AppAccountAdminRoute: typeof AppAccountAdminRoute
+  AppAccountAdminRoute: typeof AppAccountAdminRouteWithChildren
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppCategoriesCategoryIdIndexRoute: typeof AppCategoriesCategoryIdIndexRoute
@@ -352,7 +446,7 @@ interface AppRouteRouteChildren {
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppPlayerRoute: AppPlayerRoute,
-  AppAccountAdminRoute: AppAccountAdminRoute,
+  AppAccountAdminRoute: AppAccountAdminRouteWithChildren,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppCategoriesCategoryIdIndexRoute: AppCategoriesCategoryIdIndexRoute,
@@ -392,6 +486,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  FeedbackRoute: FeedbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

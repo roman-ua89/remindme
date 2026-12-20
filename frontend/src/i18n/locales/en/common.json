@@ -8,5 +8,14 @@
     "requestFailed": "Request failed",
     "close": "Close",
     "more": "More",
-    "morePages": "More pages"
+    "morePages": "More pages",
+    "footer": {
+        "version": "version {{version}}",
+        "separator": "·",
+        "sendFeedback": "Send feedback",
+        "foundBug": "Found a bug?"
+    },
+    "breadcrumb": {
+        "home": "Home"
+    }
 }

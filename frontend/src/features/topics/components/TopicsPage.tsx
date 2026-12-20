@@ -69,7 +69,7 @@ export const TopicsPage = () => {
 
     if (isLoading) {
         return (
-            <div className='min-h-screen'>
+            <div className='flex-1'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
                     <p className='text-muted-foreground'>{t('topics.loading')}</p>
@@ -80,7 +80,7 @@ export const TopicsPage = () => {
 
     if (isCategoryError || !category) {
         return (
-            <div className='min-h-screen'>
+            <div className='flex-1'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
                     <div className='flex flex-col gap-2'>
@@ -96,7 +96,7 @@ export const TopicsPage = () => {
     const hasTopics = totalItems > 0;
 
     return (
-        <div className='min-h-screen'>
+        <div className='flex-1'>
             <AppHeader />
 
             <PageContainer className='py-8'>

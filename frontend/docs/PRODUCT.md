@@ -60,6 +60,8 @@ flowchart TD
 | **Topic detail** | List cards in a topic; **Add card** (full page); edit or remove each card |
 | **Card** | Constructor — split preview (left) and block editor (right); opened as a full page from Topic detail; required Title + 1–20 constructor blocks (see §3.4) |
 | **Player** | Revise cards one at a time; **Done** / **Skip** update counters (see §3.5) |
+| **Send feedback** | Idea, Bug or Other message to the team, from the footer link or the **Found a bug?** pill (`/feedback`, §3.3). Guests and signed-in users |
+| **Administration › Feedback** | Admins only: the inbox of feedback messages, opened, marked read or unread, and answered by email (§3.3) |
 
 ### 3.2 Navigation map
 
@@ -128,6 +130,25 @@ flowchart LR
 
 - Opens as a full page: **Add card** at `…/entities/new`, **Edit** at `…/entities/$entityId`.
 - Full layout, block types, and limits: see **§3.4 Card constructor**.
+
+**Footer** (every page)
+
+- One footer under the page content on every page, the Player and the auth pages included. It scrolls with the page and is not fixed. Centered: "version 1.0.0 · Send feedback", where the version is plain text. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link. On the right, the **Found a bug?** pill. It is the last thing in tab order.
+- **Send feedback** opens the Send feedback page with Idea selected; **Found a bug?** opens it with Bug selected. Both pass the current page as `from`.
+
+**Send feedback** (`/feedback?type=idea|bug|other&from=…`)
+
+- Public, for guests and signed-in users. The app header is shown, then the breadcrumb `Home` › `Send feedback` above the page title.
+- Type: **Idea** (default), **Bug** or **Other**. **Subject** (required, 3–80 characters) and **Message** (required, 5–2000 characters), each with a live counter. Both are counted after trimming spaces. **Send** is disabled (pale green `#C3DBB6`, white text) until the subject and the message each reach their minimum.
+- **Email** (required) is shown to guests only. A signed-in user sees no Email field; the account email is the reply address.
+- **Send** shows a success toast and returns to `from`. Field errors show under their fields. A send that is blocked (more than 5 an hour from one IP) shows a toast.
+
+**Administration › Feedback** (`/account/admin/feedback`, admins only; English, like the rest of the admin area)
+
+- Under **Administration** in the settings nav, with a badge for the unread count. No email goes to admins, and there is no audit log yet.
+- **Filters:** All · N, Unread · N, Bug, Idea, Other. The list shows 5 messages per page, newest first, with **Newer** and **Older** paging. Unread messages carry a **New** chip.
+- **Open** shows the whole message and marks it read. A Bug message also shows what was attached ("Attached automatically": page, app version, browser, screen size). **Mark as unread** returns the message to unread, and the button then reads **Mark as read**, which marks it read again: the button toggles between the two.
+- **Reply** (under an open message): **Title** (prefilled "Re: " and the subject, required, 3–80 characters) and **Message** (required, 5–2000 characters), both counted after trimming, then **Send reply**, which is disabled (pale green `#C3DBB6`, white text) until both are long enough. The reply is emailed to the sender in the language the page was in when they sent it; the admin's title and text go out as written. A message is answered once: afterwards the Reply box shows `Sent: <date> to <email>` with the title and text that were sent, and no second reply is offered.
 
 ### 3.4 Card constructor
 
@@ -349,6 +370,15 @@ Notes:
   - Packs of up to 3 from the minimum `revised_count` pool; each eligible card at most once per round (see §3.5 and [PLAYER.md](PLAYER.md))
   - **Play** disabled on list rows when scope has zero eligible cards
 
+### Feedback
+
+- Every message sent from the Send feedback page is stored, with its type, subject, message, page language and reply email.
+- A guest must give an email. A signed-in user's account email is used, and any email the client sends for a signed-in user is ignored.
+- Page, app version, browser and screen size are kept only for **Bug** messages.
+- Guests and signed-in users alike are limited to 5 messages an hour per IP.
+- A message is answered at most once. The reply is emailed to the sender and kept on the message.
+- Deleting an account keeps its messages; only the link to the account is cleared.
+
 ---
 
 ## 6. Auth
@@ -438,3 +468,9 @@ Changes made when structuring [ABOUT.md](ABOUT.md):
 | Session end | Completion message after every eligible card once | Continue modal each pack; **round reset** when the scope is fully shown |
 | Skip scheduling | Random from all remaining in scope | Next in current pack (counter only differs) |
 | Progress | None | Pack-only progress bar (`completed of total`) |
+
+### Feedback (2026-12-20)
+
+| Topic | Previous | Updated |
+|-------|----------|---------|
+| Feedback | No way to send a report or an idea | **Send feedback** page from the footer link and the **Found a bug?** pill on every page; guests give an email, signed-in users use their account email. Administration › Feedback lists and filters messages, marks them read or unread, and answers them by email |
