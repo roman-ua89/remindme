@@ -32,9 +32,6 @@ type DeleteAccountCardProps = {
     user: User;
 };
 
-/** The id the settings nav links to. */
-export const DELETE_ACCOUNT_SECTION_ID = 'delete-account';
-
 const EMPTY_VALUES: DeleteAccountFormValues = { currentPassword: '', confirmEmail: '' };
 
 export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
@@ -88,9 +85,8 @@ export const DeleteAccountCard = ({ user }: DeleteAccountCardProps) => {
 
     return (
         <Card
-            id={DELETE_ACCOUNT_SECTION_ID}
             aria-labelledby='delete-account-title'
-            className='scroll-mt-6 gap-4.5 rounded-2xl bg-destructive-soft/25 p-6 px-6.5 ring-destructive/20 hover:ring-destructive/20'
+            className='gap-4.5 rounded-2xl bg-destructive-soft/25 p-6 px-6.5 ring-destructive/20 hover:ring-destructive/20'
         >
             <div className='flex items-start gap-3.5'>
                 <span

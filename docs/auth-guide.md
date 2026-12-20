@@ -26,7 +26,7 @@ Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-is
 | `backend/src/lib/mailer.ts`, `modules/auth/emails/` | Mail drivers, email templates |
 | `packages/contracts/src/auth.ts` | Request/response schemas |
 | `frontend/src/features/auth/` | Dialog, forms, pages, hooks; `utils/session-ended.ts` |
-| `frontend/src/features/account/` | Account settings page, profile, change email, password & security and delete account panels, confirm-email-change page |
+| `frontend/src/features/account/` | Account settings pages (`AccountSettingsFrame` with one section each: Profile and change email, Password & security, Delete account), confirm-email-change page |
 | `frontend/src/components/shared/PasswordInput.tsx` | Password field with the show/hide toggle (account panels, Sign in, Create account) |
 | `frontend/src/lib/auth.ts` | Route guard rules, `getSafeRedirect` |
 | `frontend/src/lib/api-client.ts` | Reports a `401` outside `/auth` as an ended session |
@@ -262,7 +262,7 @@ Run the migration immediately before the new code goes live.
 - **No per-account limit across IPs.** Each IP gets 5 failed logins per 15 min for each account, so a botnet can keep guessing one account. There is no CAPTCHA, lockout or alert. Accepted, so that a stranger can't lock the owner out.
 - **Only a common-password list is checked.** A new password must be 6–20 characters and not on the `passwords-common` list (ignoring case). Nothing checks character mix or leaked-password databases, so a guessable password that is not on the list passes. Generated passwords longer than 20 characters are refused.
 - **Old passwords over 20 characters need a reset.** A password set under the old 8–64 rule that is longer than 20 characters is refused at sign-in, and its owner has to use **Forgot password** (§3). The Sign in form does not yet point to the reset (`known-issues.md`). A password of 20 characters or fewer still signs in, but if it is longer than 72 bytes (for example 19 emoji), bcrypt ignores everything after byte 72 until its owner resets it.
-- **Account settings are partial.** The display name, change email, change password and delete account are on `/account`. There is no list of active sessions.
+- **Account settings are partial.** The display name and change email are on `/account`, change password on `/account/security` and delete account on `/account/delete`. There is no list of active sessions.
 - **No security emails.** Nothing is sent after a password reset, **Log out everywhere**, or a sign-in from a new device, so the owner can't spot someone else's action.
 - **Logout keeps the JWT valid** until it expires (7 days). Deliberate, see §3.
 - **Thin test coverage.** The backend auth tests use a mocked Prisma, so neither the race handling in the database (the verify-email and reset-password claims, the `P2002` catch on register) nor the routes (cookie set and cleared, no cookie from verify-email, limiter order, `429` shape) are tested. The frontend auth pages have no tests, since vitest has no DOM here (`known-issues.md`); the redirect check, the `401` handler and the session-ended cache clearing are tested without one.

@@ -8,11 +8,6 @@
     "nav": {
         "profile": "Профіль",
         "passwordSecurity": "Пароль і безпека",
-        "sessions": "Сеанси",
-        "revision": "Повторення",
-        "notifications": "Сповіщення",
-        "appearance": "Оформлення",
-        "yourData": "Ваші дані",
         "deleteAccount": "Видалити обліковий запис"
     },
     "profile": {

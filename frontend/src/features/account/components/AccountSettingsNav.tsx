@@ -1,30 +1,14 @@
 import type { ParseKeys } from 'i18next';
 import { Link, useRouterState } from '@tanstack/react-router';
-import {
-    Bell,
-    Database,
-    LayoutDashboard,
-    Lock,
-    Monitor,
-    MessageSquare,
-    Play,
-    ScrollText,
-    Sun,
-    TriangleAlert,
-    User,
-    Users,
-    Wrench,
-} from 'lucide-react';
+import { LayoutDashboard, Lock, MessageSquare, ScrollText, TriangleAlert, User, Users, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { DELETE_ACCOUNT_SECTION_ID } from '@/features/account/components/DeleteAccountCard';
-import { PASSWORD_SECURITY_SECTION_ID } from '@/features/account/components/PasswordSecurityCard';
 import { useAdminFeedbackUnreadCount } from '@/features/admin/queries/use-admin-feedback-unread-count';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { cn } from '@/lib/utils';
 
 /** Pages that the nav links to. */
-type SettingsRoute = '/account' | '/account/admin' | '/account/admin/feedback';
+type SettingsRoute = '/account' | '/account/security' | '/account/delete' | '/account/admin' | '/account/admin/feedback';
 
 /** The label is a translation key, or for the admin sections (admin pages stay English) plain English text. */
 type SettingsLabel = { labelKey: ParseKeys } | { label: string };
@@ -35,33 +19,17 @@ type SettingsSection = SettingsLabel & {
     destructive?: boolean;
     /** Route of a section that has a page. The page the user is on is shown without a link. */
     to?: SettingsRoute;
-    /** In-page anchor of a section shown on the Profile page. */
-    href?: string;
     /** Also current on the pages under `to`, such as one message of Feedback. */
     activeOnSubpaths?: boolean;
     /** Shows the unread messages count next to the label. */
     showsUnreadCount?: boolean;
 };
 
-/** Profile has a page; Password & security and Delete account are cards on it; the others are "Later". */
+/** The account pages. Each one has its own route; sections that are not built yet are not listed. */
 const SECTIONS: SettingsSection[] = [
     { labelKey: 'account.nav.profile', icon: User, to: '/account' },
-    {
-        labelKey: 'account.nav.passwordSecurity',
-        icon: Lock,
-        href: `/account#${PASSWORD_SECURITY_SECTION_ID}`,
-    },
-    { labelKey: 'account.nav.sessions', icon: Monitor },
-    { labelKey: 'account.nav.revision', icon: Play },
-    { labelKey: 'account.nav.notifications', icon: Bell },
-    { labelKey: 'account.nav.appearance', icon: Sun },
-    { labelKey: 'account.nav.yourData', icon: Database },
-    {
-        labelKey: 'account.nav.deleteAccount',
-        icon: TriangleAlert,
-        destructive: true,
-        href: `/account#${DELETE_ACCOUNT_SECTION_ID}`,
-    },
+    { labelKey: 'account.nav.passwordSecurity', icon: Lock, to: '/account/security' },
+    { labelKey: 'account.nav.deleteAccount', icon: TriangleAlert, destructive: true, to: '/account/delete' },
 ];
 
 /** Shown only to users with `users:manage`. Overview has a page; the others are "Later". */
@@ -91,7 +59,7 @@ const sectionId = (section: SettingsSection) => ('labelKey' in section ? section
 
 const SettingsItem = ({ section, pathname, unreadCount }: { section: SettingsSection; pathname: string; unreadCount?: number }) => {
     const { t } = useTranslation();
-    const { icon: Icon, destructive, to, href, activeOnSubpaths, showsUnreadCount } = section;
+    const { icon: Icon, destructive, to, activeOnSubpaths, showsUnreadCount } = section;
     const label = 'labelKey' in section ? t(section.labelKey) : section.label;
     const tile = (
         <span className={cn(TILE_CLASS, destructive ? DESTRUCTIVE_TILE_CLASS : NEUTRAL_TILE_CLASS)}>
@@ -125,15 +93,6 @@ const SettingsItem = ({ section, pathname, unreadCount }: { section: SettingsSec
                 {label}
                 {badge}
             </Link>
-        );
-    }
-
-    if (href !== undefined) {
-        return (
-            <a href={href} className={LINK_CLASS}>
-                {tile}
-                {label}
-            </a>
         );
     }
 

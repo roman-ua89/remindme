@@ -164,6 +164,7 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId`) |
 | Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
+| Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
 | Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
 
 Category creation uses a **popover on the Categories page** (`/categories`) — no dedicated route.

@@ -8,11 +8,6 @@
     "nav": {
         "profile": "Profile",
         "passwordSecurity": "Password & security",
-        "sessions": "Sessions",
-        "revision": "Revision",
-        "notifications": "Notifications",
-        "appearance": "Appearance",
-        "yourData": "Your data",
         "deleteAccount": "Delete account"
     },
     "profile": {
