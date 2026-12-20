@@ -31,8 +31,8 @@ type SettingsLabel = { labelKey: ParseKeys } | { label: string };
 
 type SettingsSection = SettingsLabel & {
     icon: typeof User;
-    /** Icon tile colours. Disabled items keep them; only the label is muted. */
-    tileClassName: string;
+    /** Red icon tile for a destructive action (Delete account). Every other tile is neutral. Disabled items keep their tile; only the label is muted. */
+    destructive?: boolean;
     /** Route of a section that has a page. The page the user is on is shown without a link. */
     to?: SettingsRoute;
     /** In-page anchor of a section shown on the Profile page. */
@@ -45,43 +45,43 @@ type SettingsSection = SettingsLabel & {
 
 /** Profile has a page; Password & security and Delete account are cards on it; the others are "Later". */
 const SECTIONS: SettingsSection[] = [
-    { labelKey: 'account.nav.profile', icon: User, tileClassName: 'bg-block-text-soft text-block-text', to: '/account' },
+    { labelKey: 'account.nav.profile', icon: User, to: '/account' },
     {
         labelKey: 'account.nav.passwordSecurity',
         icon: Lock,
-        tileClassName: 'bg-block-link-soft text-block-link',
         href: `/account#${PASSWORD_SECURITY_SECTION_ID}`,
     },
-    { labelKey: 'account.nav.sessions', icon: Monitor, tileClassName: 'bg-block-code-soft text-block-code' },
-    { labelKey: 'account.nav.revision', icon: Play, tileClassName: 'bg-block-list-soft text-block-list' },
-    { labelKey: 'account.nav.notifications', icon: Bell, tileClassName: 'bg-block-image-soft text-block-image' },
-    { labelKey: 'account.nav.appearance', icon: Sun, tileClassName: 'bg-block-image-soft text-block-image' },
-    { labelKey: 'account.nav.yourData', icon: Database, tileClassName: 'bg-block-link-soft text-block-link' },
+    { labelKey: 'account.nav.sessions', icon: Monitor },
+    { labelKey: 'account.nav.revision', icon: Play },
+    { labelKey: 'account.nav.notifications', icon: Bell },
+    { labelKey: 'account.nav.appearance', icon: Sun },
+    { labelKey: 'account.nav.yourData', icon: Database },
     {
         labelKey: 'account.nav.deleteAccount',
         icon: TriangleAlert,
-        tileClassName: 'bg-destructive-soft text-destructive',
+        destructive: true,
         href: `/account#${DELETE_ACCOUNT_SECTION_ID}`,
     },
 ];
 
 /** Shown only to users with `users:manage`. Overview has a page; the others are "Later". */
 const ADMIN_SECTIONS: SettingsSection[] = [
-    { label: 'Overview', icon: LayoutDashboard, tileClassName: 'bg-block-link-soft text-block-link', to: '/account/admin' },
-    { label: 'Users', icon: Users, tileClassName: 'bg-block-list-soft text-block-list' },
+    { label: 'Overview', icon: LayoutDashboard, to: '/account/admin' },
+    { label: 'Users', icon: Users },
     {
         label: 'Feedback',
         icon: MessageSquare,
-        tileClassName: 'bg-block-image-soft text-block-image',
         to: '/account/admin/feedback',
         activeOnSubpaths: true,
         showsUnreadCount: true,
     },
-    { label: 'Audit log', icon: ScrollText, tileClassName: 'bg-block-code-soft text-block-code' },
-    { label: 'Maintenance', icon: Wrench, tileClassName: 'bg-block-text-soft text-block-text' },
+    { label: 'Audit log', icon: ScrollText },
+    { label: 'Maintenance', icon: Wrench },
 ];
 
 const TILE_CLASS = 'flex size-7 shrink-0 items-center justify-center rounded-[8px]';
+const NEUTRAL_TILE_CLASS = 'bg-block-text-soft text-block-text';
+const DESTRUCTIVE_TILE_CLASS = 'bg-destructive-soft text-destructive';
 const LINK_CLASS = 'flex h-10 items-center gap-2.5 rounded-xl px-3 text-[15px] font-medium text-foreground/80 hover:bg-card hover:text-foreground';
 const CURRENT_CLASS = 'flex h-10 items-center gap-2.5 rounded-xl border border-border bg-card px-3 text-[15px] font-semibold';
 const LATER_CLASS =
@@ -91,10 +91,10 @@ const sectionId = (section: SettingsSection) => ('labelKey' in section ? section
 
 const SettingsItem = ({ section, pathname, unreadCount }: { section: SettingsSection; pathname: string; unreadCount?: number }) => {
     const { t } = useTranslation();
-    const { icon: Icon, tileClassName, to, href, activeOnSubpaths, showsUnreadCount } = section;
+    const { icon: Icon, destructive, to, href, activeOnSubpaths, showsUnreadCount } = section;
     const label = 'labelKey' in section ? t(section.labelKey) : section.label;
     const tile = (
-        <span className={cn(TILE_CLASS, tileClassName)}>
+        <span className={cn(TILE_CLASS, destructive ? DESTRUCTIVE_TILE_CLASS : NEUTRAL_TILE_CLASS)}>
             <Icon aria-hidden='true' className='size-[15px]' />
         </span>
     );
