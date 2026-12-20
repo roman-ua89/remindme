@@ -1,3 +1,9 @@
+/** The 200 (or 201) answer of an auth action that confirms something: the message and its key (AuthMessage). */
+const authMessage = {
+    description: 'The message in English, and messageKey, the key the frontend translates',
+    content: { 'application/json': { schema: { $ref: '#/components/schemas/AuthMessage' } } },
+};
+
 export const openApiSpec = {
     openapi: '3.0.3',
     info: {
@@ -25,6 +31,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Register a new user and email a verification link after the response; no session cookie (sign in with the password once the link is opened; a mail failure does not fail registration); body may include language (uk or en; default uk), saved as settings.language; password 6–20 characters, and 422 with a password field error when it is on the common-password list (case ignored); 409 for a taken email, also when two sign-ups race; 429 after 10 per hour per IP',
+                responses: { '201': authMessage },
             },
         },
         '/auth/login': {
@@ -35,13 +42,14 @@ export const openApiSpec = {
             },
         },
         '/auth/logout': {
-            post: { tags: ['auth'], summary: 'Logout and clear auth cookie' },
+            post: { tags: ['auth'], summary: 'Logout and clear auth cookie', responses: { '200': authMessage } },
         },
         '/auth/logout-all': {
             post: {
                 tags: ['auth'],
                 summary:
                     'Logout on every device: bump token_version so every issued session is rejected, and clear the auth cookie',
+                responses: { '200': authMessage },
             },
         },
         '/auth/me': {
@@ -59,6 +67,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Delete the account (body: { currentPassword, confirmEmail }): 422 with a currentPassword field error for a wrong password or a confirmEmail field error when it does not match the account email; 409 for the last active admin; deletes the user with all categories, topics, cards, media assets (stored files removed after the response), daily activity, roles and tokens, then clears the auth cookie; 429 after 5 failed attempts per 15 minutes per account',
+                responses: { '200': authMessage },
             },
         },
         '/auth/me/settings': {
@@ -73,6 +82,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Change the password (body: { currentPassword, newPassword }): 401 when a parallel change (password, reset, email, logout-everywhere) already ended this session; 422 with a currentPassword field error for a wrong current password or a newPassword field error when the new one equals it or is on the common-password list (new password 6–20 characters; the list is checked case-insensitively); bumps token_version so every other session ends, re-issues the auth cookie for this browser, spends unused reset links, and emails a notice to the account address after the response; 429 after 5 failed attempts per 15 minutes per account',
+                responses: { '200': authMessage },
             },
         },
         '/auth/me/email-change': {
@@ -80,11 +90,13 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Request an email change (body: { newEmail, currentPassword }): 422 with a currentPassword field error for a wrong password, 409 for the current or an already registered address; emails a confirmation link to the new address, and the email changes only when that link is opened; 429 after 5 requests or resends per hour per account',
+                responses: { '200': authMessage },
             },
             delete: {
                 tags: ['auth'],
                 summary:
-                    'Cancel the pending email change: its link stops working; returns { message } even when nothing is pending',
+                    'Cancel the pending email change: its link stops working; returns { message, messageKey } even when nothing is pending',
+                responses: { '200': authMessage },
             },
         },
         '/auth/me/email-change/resend': {
@@ -92,6 +104,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Send a new confirmation link to the pending address and stop the old one; 404 when no change is pending; shares the 5 per hour per account limit with the request',
+                responses: { '200': authMessage },
             },
         },
         '/auth/confirm-email-change': {
@@ -99,6 +112,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Confirm an email change with the token from the link (body: { token }): switches the email, marks it verified, bumps token_version so every other session ends, and emails the old address a notice; a browser signed in as that user gets a new cookie; 400 for an unknown, used or expired link; 409 when the address was taken meanwhile; public, with an optional cookie',
+                responses: { '200': authMessage },
             },
         },
         '/auth/forgot-password': {
@@ -106,6 +120,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Email a password reset link (the response never includes the token); 429 after 5 per hour per email or 10 per IP',
+                responses: { '200': authMessage },
             },
         },
         '/auth/reset-password': {
@@ -113,13 +128,15 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Reset password with token; also verifies the email and ends every session; single use, even for two requests at once; password 6–20 characters, and 422 with a password field error when it is on the common-password list (checked before the link is used, so the link stays usable); 400 for an inactive account',
+                responses: { '200': authMessage },
             },
         },
         '/auth/verify-email': {
             post: {
                 tags: ['auth'],
                 summary:
-                    'Verify email with the token from the verification link (body: { token }); returns { message }, no session cookie (sign in with the password next); verifies once, expires after 24 hours; any link of an already verified account returns 200 "Email already verified"',
+                    'Verify email with the token from the verification link (body: { token }); returns { message, messageKey }, no session cookie (sign in with the password next); verifies once, expires after 24 hours; any link of an already verified account returns 200 "Email already verified"',
+                responses: { '200': authMessage },
             },
         },
         '/auth/resend-verification': {
@@ -127,6 +144,7 @@ export const openApiSpec = {
                 tags: ['auth'],
                 summary:
                     'Email a new verification link to an unverified account (body: { email }); same answer for every email; 429 after 5 per hour per email or 10 per IP',
+                responses: { '200': authMessage },
             },
         },
         '/categories': {
@@ -267,6 +285,34 @@ export const openApiSpec = {
     },
     components: {
         schemas: {
+            AuthMessage: {
+                type: 'object',
+                required: ['message', 'messageKey'],
+                properties: {
+                    message: { type: 'string', description: 'The message in English' },
+                    messageKey: {
+                        type: 'string',
+                        description:
+                            'Key of the message (e.g. auth.registered); the frontend shows its own translation for it',
+                    },
+                },
+            },
+            FieldError: {
+                type: 'object',
+                required: ['field', 'message'],
+                properties: {
+                    field: {
+                        type: 'string',
+                        description: 'The request field the error belongs to, e.g. currentPassword',
+                    },
+                    message: { type: 'string', description: 'The message in English' },
+                    messageKey: {
+                        type: 'string',
+                        description:
+                            'Key of the message (e.g. auth.invalid_current_password); the frontend shows its own translation for it. Absent when the error has no key (request validation)',
+                    },
+                },
+            },
             Score: {
                 type: 'object',
                 required: ['totalDrops', 'level', 'treeStage', 'sunGradation', 'earnedToday', 'maxPerDay', 'levelLost'],

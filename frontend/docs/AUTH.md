@@ -93,7 +93,7 @@ flowchart TB
 | `features/auth/components/ResetPasswordPage.tsx` | New password form for the reset link |
 | `features/auth/components/CheckEmailView.tsx` | Check-email view after registration: **Resend link** form, email prefilled from history state |
 | `features/auth/components/VerifyEmailPage.tsx` | Sends the token once; on success the hook opens the sign-in view on Home, on failure it shows the error with **Get a new link** |
-| `features/auth/schemas.ts` | Form schemas (Zod): `loginFormSchema`, `registerFormSchema`, `forgotPasswordFormSchema`, `resetPasswordFormSchema`, `resendVerificationFormSchema`, and `newPasswordFormSchema` (the contract's password rule plus the common-password check; create account, reset and change password use it) |
+| `features/auth/schemas.ts` | Form schemas (Zod): `loginFormSchema`, `registerFormSchema`, `forgotPasswordFormSchema`, `resetPasswordFormSchema`, `resendVerificationFormSchema`, and `newPasswordFormSchema` (a copy of the contract's password rule with translation keys as messages, plus the common-password check; create account, reset and change password use it) |
 | `features/auth/utils/common-password.ts` | `isCommonPassword`: loads the common-password list with a dynamic `import()` on first use, then compares the password lowercased |
 | `features/auth/queries/use-login.ts` | Mutation: call API, drop the previous account's caches, cache user, open `redirect` or Home |
 | `features/auth/queries/use-register.ts` | Mutation: create account (no session), open the check-email view with the address in history state. A `409` toast offers **Send a new link** |

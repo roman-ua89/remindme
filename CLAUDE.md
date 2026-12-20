@@ -91,7 +91,6 @@ Some frontend docs describe planned files that don't exist yet (e.g. `stores/`, 
 - `lib/api-client.ts`: single Axios instance with `withCredentials` (cookie auth, no Bearer), normalizes errors to `ApiClientError` (incl. `fieldErrors`).
 - Card constructor: form state is react-hook-form (blocks as a discriminated union); `utils/to-form-values.ts` / `utils/to-save-payload.ts` convert between API DTOs and form values; block editors/previews are dispatched by `BlockEditorRouter` / `BlockPreviewRouter`.
 - Player: pack size `PLAYER_BATCH_SIZE` in `features/player/constants.ts`; the pack and shown-ids-per-round live in `PlayerPage` state + `utils/session.ts` (no server session, not a cached query).
-- `features/dev-plan/tasks.ts` is a hand-maintained MVP todo list rendered at `/frontend`.
 - Path alias `@/` (also `#/`) → `src/`. Shared UI goes in `components/shared/` only once a second feature needs it; `components/ui/` is shadcn source and must not import features.
 
 ## Conventions (from `.cursor/rules` and `.cursor/skills`)
@@ -100,4 +99,5 @@ Some frontend docs describe planned files that don't exist yet (e.g. `stores/`, 
 - **Components** are arrow functions: `export const Foo = (props: Props) => { … }` — no `function` component declarations (plain helpers may use `function`).
 - **Navigation from a `<Button>`** uses `useNavigate()` in `onClick`; never `render={<Link />}` inside `Button`. Use `<Link>` only for plain text/icon links.
 - **Destructive actions** (delete/remove/clear) must be confirmed with shadcn `AlertDialog` (`variant="destructive"` on trigger and action); no `window.confirm` or plain `Dialog`.
+- **Translations:** every user-facing string (text, labels, aria-labels, placeholders, toasts, form messages) goes through i18next with a key in both `frontend/src/i18n/locales/en/<area>.json` and `uk/<area>.json`, never a hard-coded literal; this includes designs implemented from artifacts. Admin pages (`features/admin`) stay English. See `frontend/docs/TECH_STACK.md` §3.
 - **Forms** use react-hook-form + `zodResolver`; every constraint has a user-facing message, string fields use `.trim()`, and every registered input renders its error (`components/shared/FieldError.tsx`). Keep schemas in `schemas.ts`, not in components.

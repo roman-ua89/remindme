@@ -1,7 +1,8 @@
 import axios from 'axios';
 import type { AxiosError } from 'axios';
+import i18next from 'i18next';
 
-import type { ApiError } from '@remindme/contracts/common/errors';
+import type { ApiError, FieldError } from '@remindme/contracts/common/errors';
 
 export class ApiClientError extends Error {
     /**
@@ -15,7 +16,7 @@ export class ApiClientError extends Error {
         public readonly statusCode?: number,
         public readonly code?: string,
         public readonly messageKey?: string,
-        public readonly fieldErrors?: Array<{ field: string; message: string }>,
+        public readonly fieldErrors?: FieldError[],
     ) {
         super(message);
         this.name = 'ApiClientError';
@@ -35,14 +36,14 @@ function normalizeError(error: unknown): ApiClientError {
             return new ApiClientError(data.message, axiosError.response?.status, data.code, data.messageKey, data.errors);
         }
 
-        return new ApiClientError(axiosError.message || 'Request failed', axiosError.response?.status);
+        return new ApiClientError(axiosError.message || i18next.t('common.requestFailed'), axiosError.response?.status);
     }
 
     if (error instanceof Error) {
         return new ApiClientError(error.message);
     }
 
-    return new ApiClientError('Something went wrong');
+    return new ApiClientError(i18next.t('common.somethingWentWrong'));
 }
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1';

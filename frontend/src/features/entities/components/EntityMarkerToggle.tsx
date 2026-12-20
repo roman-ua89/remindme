@@ -1,4 +1,5 @@
 import { startTransition, useOptimistic } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { ENTITY_MARKER_OPTIONS } from '@/features/entities/markers';
@@ -14,6 +15,7 @@ type EntityMarkerToggleProps = {
 };
 
 export const EntityMarkerToggle = ({ value, onChange, disabled, className }: EntityMarkerToggleProps) => {
+    const { t } = useTranslation();
     const [optimisticValue, setOptimisticValue] = useOptimistic(value);
 
     function handleValueChange(groupValue: string[]) {
@@ -34,7 +36,7 @@ export const EntityMarkerToggle = ({ value, onChange, disabled, className }: Ent
             variant='outline'
             size='sm'
             spacing={2}
-            aria-label='Card marker'
+            aria-label={t('entities.marker.label')}
             disabled={disabled}
             value={optimisticValue === null ? [] : [String(optimisticValue)]}
             onValueChange={handleValueChange}
@@ -44,14 +46,14 @@ export const EntityMarkerToggle = ({ value, onChange, disabled, className }: Ent
                 <ToggleGroupItem
                     key={option.value}
                     value={String(option.value)}
-                    aria-label={option.label}
+                    aria-label={t(option.label)}
                     className={cn(
                         'rounded-full border-border bg-card px-3 text-muted-foreground shadow-none hover:bg-muted hover:text-foreground',
                         option.pressedClassName,
                     )}
                 >
                     <span className={cn('size-2 rounded-full', option.dotClassName)} aria-hidden />
-                    {option.label}
+                    {t(option.label)}
                 </ToggleGroupItem>
             ))}
         </ToggleGroup>

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate } from '@tanstack/react-router';
 import { useForm, useFieldArray } from 'react-hook-form';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -38,6 +39,7 @@ type EntityConstructorPageProps = {
 
 export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityConstructorPageProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
     const [hoveredTemplate, setHoveredTemplate] = useState<BlockType | null>(null);
     const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -107,7 +109,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <div className='min-h-screen'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
-                    <p className='text-muted-foreground'>Loading card constructor…</p>
+                    <p className='text-muted-foreground'>{t('entities.constructor.loading')}</p>
                 </PageContainer>
             </div>
         );
@@ -118,8 +120,8 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <div className='min-h-screen'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
-                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Card not found</h1>
-                    <p className='text-muted-foreground'>Unable to load card constructor.</p>
+                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('entities.cards.notFound')}</h1>
+                    <p className='text-muted-foreground'>{t('entities.constructor.unableToLoad')}</p>
                 </PageContainer>
             </div>
         );
@@ -206,10 +208,10 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
 
                         <div className='flex shrink-0 items-center gap-2'>
                             <Button onClick={returnBack} variant={'outline'}>
-                                <ChevronLeft /> Back
+                                <ChevronLeft /> {t('common.back')}
                             </Button>
                             <Button type='submit' variant='positive' disabled={isSaving || !isFormDirty || !fields.length}>
-                                <Save /> {isSaving ? 'Saving…' : 'Save'}
+                                <Save /> {isSaving ? t('entities.constructor.saving') : t('common.save')}
                             </Button>
                         </div>
                     </div>
@@ -243,7 +245,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                 </form>
                 {isEditMode && (
                     <Button variant='destructive' onClick={showDeleteConfirmation}>
-                        <Trash2 /> Delete this card
+                        <Trash2 /> {t('entities.constructor.deleteCard')}
                     </Button>
                 )}
             </PageContainer>
@@ -251,12 +253,12 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
                 <DialogContent showCloseButton={false}>
                     <DialogHeader>
-                        <DialogTitle>Discard changes?</DialogTitle>
-                        <DialogDescription>You have unsaved changes. Are you sure you want to leave?</DialogDescription>
+                        <DialogTitle>{t('entities.constructor.discardTitle')}</DialogTitle>
+                        <DialogDescription>{t('entities.constructor.discardDescription')}</DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button type='button' variant='outline' onClick={() => setCancelDialogOpen(false)}>
-                            Keep editing
+                            {t('entities.constructor.keepEditing')}
                         </Button>
                         <Button
                             type='button'
@@ -266,7 +268,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                                 navigateToTopic();
                             }}
                         >
-                            Discard
+                            {t('entities.constructor.discard')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -275,14 +277,14 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
             <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <DialogContent showCloseButton={false}>
                     <DialogHeader>
-                        <DialogTitle>Are you sure?</DialogTitle>
+                        <DialogTitle>{t('entities.constructor.deleteTitle')}</DialogTitle>
                         <DialogDescription>
-                            This will permanently delete <b>"{watchTitle}"</b>. This action cannot be undone.
+                            <Trans i18nKey='entities.constructor.deleteDescription' values={{ title: watchTitle }} components={{ bold: <b /> }} />
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                         <Button type='button' variant='secondary' onClick={() => setDeleteDialogOpen(false)} disabled={isDeleting}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button
                             disabled={isDeleting}
@@ -293,7 +295,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                             }}
                         >
                             {isDeleting && <Spinner />}
-                            Delete
+                            {t('common.delete')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

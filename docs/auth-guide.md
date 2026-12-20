@@ -151,7 +151,7 @@ Migration `20261204100000_verify_existing_users` marks every account that had no
 
 ## 4. Validation
 
-Shared Zod schemas in `packages/contracts/src/auth.ts`; the forms add a "passwords match" check. The forms take the password rule from the contract (`newPasswordSchema`) and add the common-password check, so the form and the API can't disagree.
+Shared Zod schemas in `packages/contracts/src/auth.ts`; the forms add a "passwords match" check. The forms copy the password rule from the contract (`newPasswordSchema`), with translation keys as messages, and add the common-password check. The copy has to change with the contract, which is what keeps the form and the API in step.
 
 | Field | Rule |
 |---|---|

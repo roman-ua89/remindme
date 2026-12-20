@@ -1,29 +1,53 @@
-import { changePasswordSchema, deleteAccountSchema, requestEmailChangeSchema, updateProfileSchema } from '@remindme/contracts/auth';
-import { MessageKey, messages } from '@remindme/contracts/messages';
-import type { z } from 'zod';
+import { MessageKey } from '@remindme/contracts/messages';
+import { z } from 'zod';
 
-import { confirmPasswordSchema, newPasswordFormSchema } from '@/features/auth/schemas';
+import {
+    EMAIL_MAX_LENGTH,
+    confirmPasswordSchema,
+    currentPasswordFieldSchema,
+    emailFieldSchema,
+    newPasswordFormSchema,
+} from '@/features/auth/schemas';
 
-/** The form keeps the name as typed (`raw` resolver mode): the API trims it and stores an empty name as null. */
-export const profileFormSchema = updateProfileSchema;
+/**
+ * The form keeps the name as typed (`raw` resolver mode): the API trims it and stores an empty name as null. The rules repeat
+ * @remindme/contracts/auth on purpose, with translation keys as messages (see features/auth/schemas.ts).
+ */
+export const profileFormSchema = z.object({
+    displayName: z
+        .string()
+        .trim()
+        .max(100, 'account.validation.displayNameTooLong')
+        .transform((value) => value || null),
+});
 
 export type ProfileFormValues = z.input<typeof profileFormSchema>;
 
 /** The new address must differ from the current one. The API compares lowercased addresses, so this does too. */
 export const createEmailChangeFormSchema = (currentEmail: string) =>
-    requestEmailChangeSchema.refine((values) => values.newEmail.toLowerCase() !== currentEmail.toLowerCase(), {
-        message: messages[MessageKey.AUTH_EMAIL_UNCHANGED],
-        path: ['newEmail'],
-    });
+    z
+        .object({
+            newEmail: emailFieldSchema,
+            currentPassword: currentPasswordFieldSchema,
+        })
+        .refine((values) => values.newEmail.toLowerCase() !== currentEmail.toLowerCase(), {
+            message: `apiMessages.${MessageKey.AUTH_EMAIL_UNCHANGED}`,
+            path: ['newEmail'],
+        });
 
 export type EmailChangeFormValues = z.infer<ReturnType<typeof createEmailChangeFormSchema>>;
 
 /** The typed email must match the account email; the API compares lowercased addresses, so this does too. */
 export const createDeleteAccountFormSchema = (currentEmail: string) =>
-    deleteAccountSchema.refine((values) => values.confirmEmail.toLowerCase() === currentEmail.toLowerCase(), {
-        message: messages[MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH],
-        path: ['confirmEmail'],
-    });
+    z
+        .object({
+            currentPassword: currentPasswordFieldSchema,
+            confirmEmail: z.string().trim().min(1, 'account.validation.confirmEmailRequired').max(EMAIL_MAX_LENGTH, 'auth.validation.emailTooLong'),
+        })
+        .refine((values) => values.confirmEmail.toLowerCase() === currentEmail.toLowerCase(), {
+            message: `apiMessages.${MessageKey.AUTH_CONFIRM_EMAIL_MISMATCH}`,
+            path: ['confirmEmail'],
+        });
 
 export type DeleteAccountFormValues = z.infer<ReturnType<typeof createDeleteAccountFormSchema>>;
 
@@ -40,15 +64,19 @@ const whenFieldsValid =
  * The new password must match its confirmation and differ from the current one, compared as typed (passwords are not trimmed).
  * The new password also gets the common-password check; the current one only the length rule.
  */
-export const changePasswordFormSchema = changePasswordSchema
-    .extend({ newPassword: newPasswordFormSchema, confirmPassword: confirmPasswordSchema })
+export const changePasswordFormSchema = z
+    .object({
+        currentPassword: currentPasswordFieldSchema,
+        newPassword: newPasswordFormSchema,
+        confirmPassword: confirmPasswordSchema,
+    })
     .refine((values) => values.newPassword === values.confirmPassword, {
-        message: 'Passwords do not match',
+        message: 'auth.validation.passwordsMismatch',
         path: ['confirmPassword'],
         when: whenFieldsValid('newPassword', 'confirmPassword'),
     })
     .refine((values) => values.newPassword !== values.currentPassword, {
-        message: messages[MessageKey.AUTH_PASSWORD_UNCHANGED],
+        message: `apiMessages.${MessageKey.AUTH_PASSWORD_UNCHANGED}`,
         path: ['newPassword'],
         when: whenFieldsValid('currentPassword', 'newPassword'),
     });

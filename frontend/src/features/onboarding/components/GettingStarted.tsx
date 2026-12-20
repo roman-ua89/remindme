@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRightIcon, CheckIcon } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 import { findNextFocusable } from '@/features/onboarding/utils/find-next-focusable';
@@ -15,13 +16,9 @@ interface GettingStartedProps {
 
 type StepState = 'done' | 'current' | 'upcoming';
 
-interface TipCopy {
-    body: ReactNode;
-    /** Link text; the link goes to the categories list. Only Home has one. */
-    linkLabel?: string;
-}
+type StepKey = 'createCategory' | 'addTopic' | 'addCard' | 'buildCard';
 
-const STEP_LABELS = ['Create a category', 'Add a topic', 'Add a card', 'Build the card'];
+const STEP_KEYS: StepKey[] = ['createCategory', 'addTopic', 'addCard', 'buildCard'];
 
 /** The step each page is on. Steps before it are done, steps after it are upcoming. */
 const CURRENT_STEP: Record<GettingStartedPage, number> = {
@@ -30,12 +27,6 @@ const CURRENT_STEP: Record<GettingStartedPage, number> = {
     topics: 2,
     entities: 3,
     constructor: 4,
-};
-
-const STEP_STATE_TEXT: Record<StepState, string> = {
-    done: 'done',
-    current: 'current step',
-    upcoming: 'not started',
 };
 
 const CIRCLE_CLASS_NAME = 'inline-flex size-[26px] items-center justify-center rounded-full text-[13px] font-semibold';
@@ -52,126 +43,57 @@ const LABEL_STATE_CLASS_NAMES: Record<StepState, string> = {
     upcoming: 'font-medium text-muted-foreground',
 };
 
-const Bold = ({ children }: { children: ReactNode }) => <b className='font-semibold text-foreground'>{children}</b>;
+const Bold = ({ children }: { children?: ReactNode }) => <b className='font-semibold text-foreground'>{children}</b>;
 
-/** The Player's ▶ button. The glyph is hidden from screen readers; the visually hidden "(Play)" names the button. */
-const PlayHint = () => (
-    <>
-        <b aria-hidden='true' className='font-semibold text-foreground'>
-            ▶
-        </b>
-        <span className='sr-only'> (Play)</span>
-    </>
-);
+/** The Player's ▶ button. The glyph is hidden from screen readers; the visually hidden name in brackets names the button. */
+const PlayHint = () => {
+    const { t } = useTranslation();
 
-const TIP1: Record<GettingStartedPage, TipCopy> = {
-    home: {
-        body: (
-            <>
-                <Bold>Welcome! Let’s plant your first card.</Bold> Everything in RemindMe lives in categories: the big subjects you want to remember.
-                Start by creating one.
-            </>
-        ),
-        linkLabel: 'Create my first category',
-    },
-    categories: {
-        body: (
-            <>
-                Click <Bold>Add category</Bold> and give it a name. You can rename it later.
-            </>
-        ),
-    },
-    topics: {
-        body: (
-            <>
-                Click <Bold>Add topic</Bold>. Topics split a category into smaller parts. Each topic holds your cards.
-            </>
-        ),
-    },
-    entities: {
-        body: (
-            <>
-                Click <Bold>Add card</Bold>. It opens the constructor, where you’ll build the card: a word, a fact, a code snippet.
-            </>
-        ),
-    },
-    constructor: {
-        body: (
-            <>
-                <Bold>Build your first card.</Bold> Type a title, then add blocks from the panel on the right: <Bold>text</Bold>, <Bold>code</Bold>,{' '}
-                <Bold>list</Bold> or <Bold>link</Bold>. Press <Bold>Save</Bold> when you’re done.
-            </>
-        ),
-    },
+    return (
+        <>
+            <b aria-hidden='true' className='font-semibold text-foreground'>
+                ▶
+            </b>
+            <span className='sr-only'> ({t('onboarding.playName')})</span>
+        </>
+    );
 };
 
-const TIP2: Record<GettingStartedPage, TipCopy> = {
-    home: {
-        body: (
-            <>
-                Press <PlayHint /> next to a category, a topic or a card to revise it in the Player.
-            </>
-        ),
-        linkLabel: 'Open my categories',
-    },
-    categories: {
-        body: (
-            <>
-                Press <PlayHint /> next to a category to revise all its cards in the Player. The same button works on a topic or a single card.
-            </>
-        ),
-    },
-    topics: {
-        body: (
-            <>
-                Press <PlayHint /> next to a topic to revise all its cards in the Player. The same button works on a category or a single card.
-            </>
-        ),
-    },
-    entities: {
-        body: (
-            <>
-                Press <PlayHint /> next to it to revise it in the Player. The same button on a category or a topic starts the Player with all the
-                cards inside it.
-            </>
-        ),
-    },
-    constructor: {
-        body: (
-            <>
-                Save this card, then press <PlayHint /> next to any card, topic or category to revise it in the Player.
-            </>
-        ),
-    },
+/** The tags used in the tip texts: `<bold>` is emphasis, `<play>` is the Player's ▶ button. */
+const TIP_COMPONENTS = { bold: <Bold />, play: <PlayHint /> };
+
+const Stepper = ({ currentStep }: { currentStep: number }) => {
+    const { t } = useTranslation();
+
+    return (
+        <ol className='flex items-center gap-2.5'>
+            {STEP_KEYS.map((stepKey, index) => {
+                const step = index + 1;
+                const state: StepState = step < currentStep ? 'done' : step === currentStep ? 'current' : 'upcoming';
+                const isConnectorDone = step - 1 < currentStep;
+
+                return (
+                    <Fragment key={stepKey}>
+                        {step > 1 && (
+                            <li aria-hidden='true' className={cn('h-0.5 min-w-4 flex-1', isConnectorDone ? 'bg-stepper-done' : 'bg-stepper-line')} />
+                        )}
+                        <li aria-current={state === 'current' ? 'step' : undefined} className='flex flex-none items-center gap-2'>
+                            <span className={cn(CIRCLE_CLASS_NAME, CIRCLE_STATE_CLASS_NAMES[state])}>
+                                {state === 'done' ? <CheckIcon size={13} strokeWidth={3} aria-hidden='true' /> : step}
+                            </span>
+                            <span className={cn('text-sm', LABEL_STATE_CLASS_NAMES[state])}>{t(`onboarding.steps.${stepKey}`)}</span>
+                            <span className='sr-only'>({t(`onboarding.stepState.${state}`)})</span>
+                        </li>
+                    </Fragment>
+                );
+            })}
+        </ol>
+    );
 };
-
-const Stepper = ({ currentStep }: { currentStep: number }) => (
-    <ol className='flex items-center gap-2.5'>
-        {STEP_LABELS.map((label, index) => {
-            const step = index + 1;
-            const state: StepState = step < currentStep ? 'done' : step === currentStep ? 'current' : 'upcoming';
-            const isConnectorDone = step - 1 < currentStep;
-
-            return (
-                <Fragment key={label}>
-                    {step > 1 && (
-                        <li aria-hidden='true' className={cn('h-0.5 min-w-4 flex-1', isConnectorDone ? 'bg-stepper-done' : 'bg-stepper-line')} />
-                    )}
-                    <li aria-current={state === 'current' ? 'step' : undefined} className='flex flex-none items-center gap-2'>
-                        <span className={cn(CIRCLE_CLASS_NAME, CIRCLE_STATE_CLASS_NAMES[state])}>
-                            {state === 'done' ? <CheckIcon size={13} strokeWidth={3} aria-hidden='true' /> : step}
-                        </span>
-                        <span className={cn('text-sm', LABEL_STATE_CLASS_NAMES[state])}>{label}</span>
-                        <span className='sr-only'>({STEP_STATE_TEXT[state]})</span>
-                    </li>
-                </Fragment>
-            );
-        })}
-    </ol>
-);
 
 /** The first-run tip for a page: the "Getting started" stepper (Tip 1) or "Ready to revise" (Tip 2). Renders nothing when no tip applies. */
 export const GettingStarted = ({ page }: GettingStartedProps) => {
+    const { t } = useTranslation();
     const { tip, dismiss } = useOnboarding();
     const sectionRef = useRef<HTMLElement>(null);
     const focusAfterDismissRef = useRef<HTMLElement | null>(null);
@@ -188,8 +110,7 @@ export const GettingStarted = ({ page }: GettingStartedProps) => {
     if (tip === null) return null;
 
     const isTip2 = tip === 2;
-    const label = isTip2 ? 'Ready to revise' : 'Getting started';
-    const copy = isTip2 ? TIP2[page] : TIP1[page];
+    const label = isTip2 ? t('onboarding.readyToRevise') : t('onboarding.gettingStarted');
 
     const handleGotIt = () => {
         focusAfterDismissRef.current = findNextFocusable(sectionRef.current);
@@ -210,7 +131,7 @@ export const GettingStarted = ({ page }: GettingStartedProps) => {
                     {label}
                 </span>
                 <button type='button' onClick={handleGotIt} className='text-[13px] text-muted-foreground hover:text-foreground'>
-                    Got it
+                    {t('onboarding.gotIt')}
                 </button>
             </div>
 
@@ -225,14 +146,14 @@ export const GettingStarted = ({ page }: GettingStartedProps) => {
                 <p className='flex-1'>
                     {isTip2 ? (
                         <>
-                            <Bold>Now you have something to revise.</Bold>{' '}
+                            <Bold>{t('onboarding.tip2.lead')}</Bold>{' '}
                         </>
                     ) : null}
-                    {copy.body}
+                    <Trans i18nKey={`onboarding.tip${tip}.${page}.body`} components={TIP_COMPONENTS} />
                 </p>
-                {copy.linkLabel ? (
+                {page === 'home' ? (
                     <Link to='/categories' className='inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-primary-hover'>
-                        {copy.linkLabel}
+                        {t(`onboarding.tip${tip}.home.link`)}
                         <ArrowRightIcon size={14} aria-hidden='true' />
                     </Link>
                 ) : null}

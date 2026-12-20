@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -20,6 +21,7 @@ import { Button } from '#/components/ui/button.tsx';
 import { ChevronLeft } from 'lucide-react';
 
 export const EntitiesPage = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate({
         from: '/categories/$categoryId/topics/$topicId/',
     });
@@ -117,26 +119,26 @@ export const EntitiesPage = () => {
 
             <PageContainer className='py-8'>
                 {showFullPageLoader ? (
-                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>Loading cards…</div>
+                    <div className='flex flex-col items-center gap-1 py-12 text-muted-foreground'>{t('entities.cards.loading')}</div>
                 ) : isCategoryError || isTopicError || !category || !topic ? (
                     <div className='flex flex-col gap-4'>
                         <div className='flex flex-col gap-2'>
                             <AppBreadcrumbs category={category ? { id: categoryId, name: category.name } : undefined} />
-                            <h1 className='font-heading text-2xl font-medium tracking-tight'>Topic not found</h1>
+                            <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('entities.cards.topicNotFound')}</h1>
                         </div>
-                        <p className='text-muted-foreground'>Topic not found.</p>
+                        <p className='text-muted-foreground'>{t('entities.cards.topicNotFoundText')}</p>
                     </div>
                 ) : showEntitiesView ? (
                     <div className='flex flex-col gap-6'>
                         <div className='flex items-center justify-between gap-4'>
                             <div className='flex flex-col gap-2'>
                                 <AppBreadcrumbs category={{ id: categoryId, name: category.name }} topic={{ id: topicId, name: topic.name }} />
-                                <h1 className='font-heading text-2xl font-medium tracking-tight'>Cards</h1>
+                                <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('entities.cards.title')}</h1>
                             </div>
                             <div className='flex gap-2'>
                                 <Button variant='outline' onClick={goBack}>
                                     <ChevronLeft />
-                                    Back to Topics
+                                    {t('entities.cards.backToTopics')}
                                 </Button>
                                 <AddEntityButton categoryId={categoryId} topicId={topicId} />
                             </div>

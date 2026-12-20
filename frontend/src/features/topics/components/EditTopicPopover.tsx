@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ type EditTopicPopoverProps = {
 };
 
 export const EditTopicPopover = ({ topic, triggerClassName }: EditTopicPopoverProps) => {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const { mutate: updateTopic, isPending } = useUpdateTopic(topic.categoryId);
     const inputId = `topic-edit-name-${topic.id}`;
@@ -65,14 +67,14 @@ export const EditTopicPopover = ({ topic, triggerClassName }: EditTopicPopoverPr
                 <TooltipTrigger render={<span className='inline-flex' />}>
                     <PopoverTrigger
                         render={
-                            <Button variant='ghost' size='icon' aria-label='Edit topic' className={triggerClassName}>
+                            <Button variant='ghost' size='icon' aria-label={t('topics.editLabel')} className={triggerClassName}>
                                 <PencilIcon />
                             </Button>
                         }
                     />
                 </TooltipTrigger>
                 <TooltipContent>
-                    <p>Edit topic name</p>
+                    <p>{t('topics.editTooltip')}</p>
                 </TooltipContent>
             </Tooltip>
             <PopoverContent align='end' className='w-64 rounded-2xl'>
@@ -82,18 +84,18 @@ export const EditTopicPopover = ({ topic, triggerClassName }: EditTopicPopoverPr
                         name='name'
                         render={({ field, fieldState }) => (
                             <div className='grid gap-2'>
-                                <Label htmlFor={inputId}>Topic name</Label>
-                                <Input id={inputId} placeholder='e.g. Verbs' aria-invalid={fieldState.invalid} {...field} />
+                                <Label htmlFor={inputId}>{t('topics.nameLabel')}</Label>
+                                <Input id={inputId} placeholder={t('topics.namePlaceholder')} aria-invalid={fieldState.invalid} {...field} />
                                 <FieldError message={fieldState.error?.message} />
                             </div>
                         )}
                     />
                     <div className='flex gap-2'>
                         <Button type='button' variant='outline' className='flex-1' onClick={handleCancel}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button type='submit' variant='positive' className='flex-1' disabled={isPending}>
-                            {isPending ? 'Saving…' : 'Save'}
+                            {isPending ? t('topics.saving') : t('common.save')}
                         </Button>
                     </div>
                 </form>

@@ -123,8 +123,13 @@ export const userSchema = z.object({
   permissions: z.array(z.string()),
 })
 
+/**
+ * The answer of an auth action that only confirms something. `message` is the English text; `messageKey` is the key of
+ * the same message in MessageKey (messages.ts), which the frontend translates.
+ */
 export const authMessageSchema = z.object({
   message: z.string(),
+  messageKey: z.string(),
 })
 
 export type RegisterInput = z.infer<typeof registerSchema>

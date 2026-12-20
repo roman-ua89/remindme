@@ -1,10 +1,12 @@
+import i18next from 'i18next';
 import { toast } from 'sonner';
 
+import { translateApiMessage } from '@/i18n/translate';
 import { ApiClientError } from '@/lib/api-client';
 
-export function getApiErrorMessage(error: unknown, fallback = 'Something went wrong') {
+export function getApiErrorMessage(error: unknown, fallback = i18next.t('common.somethingWentWrong')) {
     if (error instanceof ApiClientError) {
-        return error.message || fallback;
+        return translateApiMessage(error) || fallback;
     }
 
     if (error instanceof Error) {

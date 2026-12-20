@@ -1,0 +1,150 @@
+{
+    "cards": {
+        "title": "Cards",
+        "loading": "Loading cards…",
+        "addCard": "Add card",
+        "backToTopics": "Back to Topics",
+        "noCards": "No cards yet",
+        "notFound": "Card not found",
+        "topicNotFound": "Topic not found",
+        "topicNotFoundText": "Topic not found."
+    },
+    "cardRow": {
+        "created": "Created {{date}}",
+        "edited": "Edited {{date}}",
+        "revised_one": "{{count}} revised",
+        "revised_other": "{{count}} revised",
+        "play": "Play card",
+        "edit": "Edit card",
+        "remove": "Remove card",
+        "removeTitle": "Remove card?",
+        "removeDescription": "This will permanently remove “{{title}}”. This action cannot be undone.",
+        "removeConfirm": "Remove"
+    },
+    "visibility": {
+        "label": "Card visibility",
+        "shown": "Shown in the Player",
+        "hidden": "Hidden from the Player"
+    },
+    "marker": {
+        "label": "Card marker",
+        "needsEdit": "Needs edit",
+        "toRemove": "To remove",
+        "cleared": "Marker cleared",
+        "markedAs": "Marked as {{label}}",
+        "updated": "Marker updated"
+    },
+    "constructor": {
+        "loading": "Loading card constructor…",
+        "unableToLoad": "Unable to load card constructor.",
+        "saving": "Saving…",
+        "deleteCard": "Delete this card",
+        "deleteTitle": "Are you sure?",
+        "deleteDescription": "This will permanently delete <bold>\"{{title}}\"</bold>. This action cannot be undone.",
+        "discardTitle": "Discard changes?",
+        "discardDescription": "You have unsaved changes. Are you sure you want to leave?",
+        "keepEditing": "Keep editing",
+        "discard": "Discard"
+    },
+    "content": {
+        "titleLabel": "Title",
+        "titleLimit": "(max {{max}} symbols)",
+        "titlePlaceholder": "Card title",
+        "noBlocks": "No blocks yet",
+        "imageInsertHint": "Image block will be inserted here"
+    },
+    "templates": {
+        "heading": "Add a block",
+        "hint": "Hover to preview, click to add.",
+        "maxReached": "Maximum {{max}} blocks reached",
+        "blocks": "Blocks"
+    },
+    "preview": {
+        "open": "Preview",
+        "title": "Preview",
+        "close": "Close Preview",
+        "loading": "Loading card preview…",
+        "unableToLoad": "Unable to load card preview."
+    },
+    "blockTypes": {
+        "text": {
+            "label": "Text",
+            "description": "Formatted notes",
+            "insertHint": "A text block will be added here"
+        },
+        "code": {
+            "label": "Code",
+            "description": "Snippet with highlighting",
+            "insertHint": "A code block will be added here"
+        },
+        "image": {
+            "label": "Image",
+            "description": "Picture from your device"
+        },
+        "list": {
+            "label": "List",
+            "description": "Pairs in two columns",
+            "insertHint": "A list block will be added here"
+        },
+        "link": {
+            "label": "Link",
+            "description": "Title and URL",
+            "insertHint": "A link block will be added here"
+        }
+    },
+    "block": {
+        "reorder": "Reorder block",
+        "remove": "Remove block"
+    },
+    "textEditor": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "strikethrough": "Strikethrough",
+        "highlight": "Highlight",
+        "alignLeft": "Align left",
+        "alignCenter": "Align center",
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "paragraph": "Paragraph"
+    },
+    "codeBlock": {
+        "blurredByDefault": "Blurred by default",
+        "hiddenUntilRevealed": "Hidden until you reveal it",
+        "showCode": "Show code"
+    },
+    "imageBlock": {
+        "uploading": "Uploading image…",
+        "uploadFailed": "Could not upload the image",
+        "remove": "Remove image",
+        "uploadedAlt": "Uploaded preview",
+        "choose": "Choose image",
+        "dragAndDrop": "or drag and drop",
+        "unavailable": "Image unavailable",
+        "cardAlt": "Card image"
+    },
+    "linkBlock": {
+        "titlePlaceholder": "Link title",
+        "url": "URL"
+    },
+    "listBlock": {
+        "leftPlaceholder": "left",
+        "rightPlaceholder": "right",
+        "leftValueLabel": "Row {{row}} left value",
+        "rightValueLabel": "Row {{row}} right value",
+        "removeRow": "Remove row",
+        "addRow": "Add row",
+        "blurRightByDefault": "Blur right side by default"
+    },
+    "validation": {
+        "titleRequired": "Title is required",
+        "titleTooLong": "Title must be at most 75 symbols",
+        "urlRequired": "URL is required",
+        "urlTooLong": "URL must be at most 2000 symbols",
+        "urlInvalid": "Enter a valid URL",
+        "urlScheme": "URL must start with http:// or https://",
+        "imageRequired": "Image is required",
+        "listNeedsRow": "List must have at least one row",
+        "blocksMax": "Maximum 20 blocks allowed"
+    }
+}

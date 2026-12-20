@@ -150,7 +150,7 @@ describe('register', () => {
         expect(mocks.backgroundTasks).toHaveLength(1);
     });
 
-    it('then emails the verification link', async () => {
+    it('then emails the verification link in Ukrainian, the default account language', async () => {
         mocks.findUser.mockResolvedValue(null);
         mocks.findRole.mockResolvedValue({ id: 'role-user' });
         mocks.createUser.mockResolvedValue({ ...UNVERIFIED_USER, email: 'new@example.com' });
@@ -161,6 +161,24 @@ describe('register', () => {
         expect(mocks.sendMail).toHaveBeenCalledWith(
             expect.objectContaining({
                 to: 'new@example.com',
+                subject: 'Підтвердьте електронну пошту для RemindMe',
+                text: expect.stringContaining('http://localhost:5173/auth/verify-email?token='),
+            }),
+        );
+    });
+
+    it('then emails the verification link in English when the account was created in English', async () => {
+        mocks.findUser.mockResolvedValue(null);
+        mocks.findRole.mockResolvedValue({ id: 'role-user' });
+        mocks.createUser.mockResolvedValue({ ...UNVERIFIED_USER, email: 'new@example.com', language: 'en' });
+
+        await register({ email: 'New@Example.com', password: 'new-password', language: 'en' });
+        await mocks.backgroundTasks[0]();
+
+        expect(mocks.sendMail).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: 'new@example.com',
+                subject: 'Verify your email for RemindMe',
                 text: expect.stringContaining('http://localhost:5173/auth/verify-email?token='),
             }),
         );
@@ -200,7 +218,13 @@ describe('register', () => {
 
         await expect(register({ email: 'new@example.com', password: 'Password' })).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'password', message: 'This password is too common. Choose a different one.' }],
+            errors: [
+                {
+                    field: 'password',
+                    message: 'This password is too common. Choose a different one.',
+                    messageKey: 'auth.password_common',
+                },
+            ],
         });
         expect(mocks.findUser).not.toHaveBeenCalled();
         expect(hash).not.toHaveBeenCalled();
@@ -438,7 +462,13 @@ describe('resetPassword', () => {
 
         await expect(resetPassword({ token: 'b'.repeat(64), password: 'password' })).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'password', message: 'This password is too common. Choose a different one.' }],
+            errors: [
+                {
+                    field: 'password',
+                    message: 'This password is too common. Choose a different one.',
+                    messageKey: 'auth.password_common',
+                },
+            ],
         });
         expect(mocks.findResetToken).not.toHaveBeenCalled();
         expect(hash).not.toHaveBeenCalled();

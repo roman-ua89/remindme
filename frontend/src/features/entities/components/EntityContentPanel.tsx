@@ -4,6 +4,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import type { Control, UseFieldArrayRemove } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,6 +12,7 @@ import { BlockEditorRouter } from '@/features/entities/components/BlockEditorRou
 import { BlockInsertPlaceholder } from '@/features/entities/components/BlockInsertPlaceholder';
 import { EntityMarkerToggle } from '@/features/entities/components/EntityMarkerToggle';
 import type { BlockType, EntityBlockForm, EntityConstructorFormValues, EntityMarker } from '@/features/entities/types';
+import { translateMessage } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 import { constants } from '#/lib/constants.ts';
 
@@ -57,6 +59,7 @@ export function EntityContentPanel({
     onMarkerChange,
     markerDisabled,
 }: EntityContentPanelProps) {
+    const { t } = useTranslation();
     const sensors = useSensors(
         useSensor(PointerSensor),
         useSensor(KeyboardSensor, {
@@ -80,7 +83,8 @@ export function EntityContentPanel({
         <div className='flex min-w-0 flex-col gap-4 flex-grow-1 '>
             <div className='grid gap-2'>
                 <Label htmlFor='entity-title'>
-                    Title <span className='text-muted-foreground'>(max {constants.maxTitleSymbols} symbols)</span> *
+                    {t('entities.content.titleLabel')}{' '}
+                    <span className='text-muted-foreground'>{t('entities.content.titleLimit', { max: constants.maxTitleSymbols })}</span> *
                 </Label>
                 <Controller
                     control={control}
@@ -91,14 +95,14 @@ export function EntityContentPanel({
                                 <Input
                                     id='entity-title'
                                     maxLength={constants.maxTitleSymbols}
-                                    placeholder='Card title'
+                                    placeholder={t('entities.content.titlePlaceholder')}
                                     aria-invalid={fieldState.invalid}
                                     className='flex-1'
                                     {...field}
                                 />
                                 <EntityMarkerToggle value={marker} onChange={onMarkerChange} disabled={markerDisabled} />
                             </div>
-                            {fieldState.error ? <p className='text-sm text-destructive'>{fieldState.error.message}</p> : null}
+                            {fieldState.error ? <p className='text-sm text-destructive'>{translateMessage(fieldState.error.message ?? '')}</p> : null}
                         </>
                     )}
                 />
@@ -122,13 +126,13 @@ export function EntityContentPanel({
 
             {hoveredTemplate === 'image' ? (
                 <div className='flex min-h-24 items-center justify-center rounded-lg border border-dashed border-muted-foreground/40 bg-muted/40 px-4 py-8 text-sm text-muted-foreground'>
-                    Image block will be inserted here
+                    {t('entities.content.imageInsertHint')}
                 </div>
             ) : null}
 
             {hoveredTemplate && hoveredTemplate !== 'image' ? <BlockInsertPlaceholder blockType={hoveredTemplate} /> : null}
 
-            {blocks.length === 0 && !hoveredTemplate ? <p className='text-sm text-muted-foreground'>No blocks yet</p> : null}
+            {blocks.length === 0 && !hoveredTemplate ? <p className='text-sm text-muted-foreground'>{t('entities.content.noBlocks')}</p> : null}
         </div>
     );
 }

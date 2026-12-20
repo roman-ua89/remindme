@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { PlayIcon, PlayOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import type { PlayerScope } from '@/features/player/types';
@@ -26,6 +27,7 @@ function toPlayerSearch(scope: PlayerScope) {
 }
 
 export const PlayButton = ({ scope, disabled = false, ariaLabel, className, isHighlighted = false }: PlayButtonProps) => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const returnTo = useLocation({ select: (location) => location.href });
 
@@ -46,7 +48,7 @@ export const PlayButton = ({ scope, disabled = false, ariaLabel, className, isHi
                 </Button>
             </TooltipTrigger>
             <TooltipContent>
-                <p>{disabled ? 'Category must have at least one card' : ariaLabel}</p>
+                <p>{disabled ? t('player.playButton.noCards') : ariaLabel}</p>
             </TooltipContent>
         </Tooltip>
     );

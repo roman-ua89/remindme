@@ -63,9 +63,9 @@ describe('toastApiError', () => {
     });
 
     it('uses the fallback when the error has no message', () => {
-        toastApiError(new ApiClientError('', 500), 'Failed to upload image');
+        toastApiError(new ApiClientError('', 500), 'Fallback message');
 
-        expect(toast.error).toHaveBeenCalledWith('Failed to upload image');
+        expect(toast.error).toHaveBeenCalledWith('Fallback message');
     });
 
     it('stays silent for a request that failed because the session ended, which has its own message', () => {

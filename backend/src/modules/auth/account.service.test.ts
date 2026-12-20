@@ -94,6 +94,7 @@ const KNOWN_USER = {
     tokenVersion: 3,
     emailVerifiedAt: new Date('2026-11-01T00:00:00Z'),
     createdAt: new Date('2026-10-01T00:00:00Z'),
+    language: 'uk',
     userRoles: [],
     emailChangeTokens: [],
 };
@@ -110,7 +111,7 @@ function changeRow(overrides: Record<string, unknown> = {}) {
         newEmail: 'new@example.com',
         usedAt: null,
         expiresAt: new Date(Date.now() + DAY),
-        user: { email: KNOWN_USER.email, isActive: true },
+        user: { email: KNOWN_USER.email, isActive: true, language: KNOWN_USER.language },
         ...overrides,
     };
 }
@@ -169,7 +170,13 @@ describe('requestEmailChange', () => {
             requestEmailChange(KNOWN_USER.id, { newEmail: 'new@example.com', currentPassword: 'wrong-password' }),
         ).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+            errors: [
+                {
+                    field: 'currentPassword',
+                    message: 'Current password is incorrect',
+                    messageKey: 'auth.invalid_current_password',
+                },
+            ],
         });
         expect(mocks.createChangeToken).not.toHaveBeenCalled();
         expect(mocks.sendMail).not.toHaveBeenCalled();
@@ -247,11 +254,27 @@ describe('requestEmailChange', () => {
         expect(mocks.prunePasswordResetTokens).toHaveBeenCalledWith(expired);
         expect(mocks.sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: 'new@example.com' }));
     });
+
+    it('sends the link in English to an account whose language is English', async () => {
+        mocks.findUser.mockResolvedValueOnce({ ...KNOWN_USER, language: 'en' }).mockResolvedValueOnce(null);
+        mocks.updateManyChangeTokens.mockResolvedValue({ count: 0 });
+        mocks.createChangeToken.mockResolvedValue({});
+
+        await requestEmailChange(KNOWN_USER.id, { newEmail: 'new@example.com', currentPassword: 'correct-password' });
+        await mocks.backgroundTasks[0]();
+
+        expect(mocks.sendMail).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: 'new@example.com',
+                subject: 'Confirm your new RemindMe email address',
+            }),
+        );
+    });
 });
 
 describe('resendEmailChange', () => {
     it('spends the older link and mails a new one to the address already pending', async () => {
-        mocks.findPendingChange.mockResolvedValue({ newEmail: 'new@example.com' });
+        mocks.findPendingChange.mockResolvedValue({ newEmail: 'new@example.com', user: { language: 'uk' } });
         mocks.updateManyChangeTokens.mockResolvedValue({ count: 1 });
         mocks.createChangeToken.mockResolvedValue({});
 
@@ -264,7 +287,7 @@ describe('resendEmailChange', () => {
         expect(mocks.findPendingChange).toHaveBeenCalledWith({
             where: { userId: KNOWN_USER.id, usedAt: null, expiresAt: { gt: expect.any(Date) } },
             orderBy: { createdAt: 'desc' },
-            select: { newEmail: true },
+            select: { newEmail: true, user: { select: { language: true } } },
         });
         expect(mocks.updateManyChangeTokens).toHaveBeenCalledWith({
             where: { userId: KNOWN_USER.id, usedAt: null },
@@ -311,7 +334,7 @@ describe('confirmEmailChange', () => {
 
         expect(mocks.findChangeToken).toHaveBeenCalledWith({
             where: { tokenHash: hashToken(token) },
-            include: { user: { select: { email: true, isActive: true } } },
+            include: { user: { select: { email: true, isActive: true, language: true } } },
         });
         expect(mocks.updateManyChangeTokens).toHaveBeenNthCalledWith(1, {
             where: { id: 'change-1', usedAt: null },
@@ -340,7 +363,7 @@ describe('confirmEmailChange', () => {
         expect(mocks.sendMail).toHaveBeenCalledWith(
             expect.objectContaining({
                 to: KNOWN_USER.email,
-                text: expect.stringContaining('changed to new@example.com.'),
+                text: expect.stringContaining('змінено на new@example.com.'),
             }),
         );
     });
@@ -403,7 +426,13 @@ describe('changePassword', () => {
             changePassword(KNOWN_USER.id, { ...input, currentPassword: 'wrong-password' }),
         ).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'currentPassword', message: 'Current password is incorrect' }],
+            errors: [
+                {
+                    field: 'currentPassword',
+                    message: 'Current password is incorrect',
+                    messageKey: 'auth.invalid_current_password',
+                },
+            ],
         });
         expect(mocks.updateManyUsers).not.toHaveBeenCalled();
         expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
@@ -418,7 +447,13 @@ describe('changePassword', () => {
             changePassword(KNOWN_USER.id, { currentPassword: 'correct-password', newPassword: 'correct-password' }),
         ).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'newPassword', message: 'New password must be different from the current one' }],
+            errors: [
+                {
+                    field: 'newPassword',
+                    message: 'New password must be different from the current one',
+                    messageKey: 'auth.password_unchanged',
+                },
+            ],
         });
         expect(mocks.updateManyUsers).not.toHaveBeenCalled();
         expect(mocks.updatePasswordResetTokens).not.toHaveBeenCalled();
@@ -502,6 +537,22 @@ describe('changePassword', () => {
         expect(mocks.sendMail).toHaveBeenCalledWith(
             expect.objectContaining({
                 to: KNOWN_USER.email,
+                subject: 'Пароль RemindMe змінено',
+            }),
+        );
+    });
+
+    it('writes the notice in English when the account language is English', async () => {
+        mocks.findUser.mockResolvedValue({ ...KNOWN_USER, language: 'en' });
+        mocks.updateManyUsers.mockResolvedValue({ count: 1 });
+        mocks.updatePasswordResetTokens.mockResolvedValue({ count: 0 });
+
+        await changePassword(KNOWN_USER.id, input);
+        await mocks.backgroundTasks[0]();
+
+        expect(mocks.sendMail).toHaveBeenCalledWith(
+            expect.objectContaining({
+                to: KNOWN_USER.email,
                 subject: 'Your RemindMe password was changed',
             }),
         );
@@ -515,7 +566,13 @@ describe('changePassword', () => {
             changePassword(KNOWN_USER.id, { currentPassword: 'correct-password', newPassword: 'PASSWORD' }),
         ).rejects.toMatchObject({
             statusCode: 422,
-            errors: [{ field: 'newPassword', message: 'This password is too common. Choose a different one.' }],
+            errors: [
+                {
+                    field: 'newPassword',
+                    message: 'This password is too common. Choose a different one.',
+                    messageKey: 'auth.password_common',
+                },
+            ],
         });
         expect(hash).not.toHaveBeenCalled();
         expect(mocks.updateManyUsers).not.toHaveBeenCalled();

@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation } from '@tanstack/react-router';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ import type { ResendVerificationFormValues } from '@/features/auth/schemas';
  * is opened, so the only action here is sending a new link. The email comes prefilled after registration.
  */
 export const CheckEmailView = () => {
+    const { t } = useTranslation();
     const registeredEmail = useLocation({ select: (location) => location.state.registeredEmail });
     const { mutate: resend, isPending } = useResendVerification();
 
@@ -34,16 +36,14 @@ export const CheckEmailView = () => {
 
     return (
         <form className='grid gap-4' noValidate onSubmit={handleSubmit(onSubmit)}>
-            <p className='text-sm text-muted-foreground'>
-                Didn&apos;t get the email, or the link expired? Check your spam folder, or send a new link.
-            </p>
+            <p className='text-sm text-muted-foreground'>{t('auth.checkEmail.hint')}</p>
 
             <Controller
                 control={control}
                 name='email'
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
-                        <Label htmlFor='email'>Email</Label>
+                        <Label htmlFor='email'>{t('auth.fields.email')}</Label>
                         <Input id='email' type='email' autoComplete='email' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
@@ -51,13 +51,13 @@ export const CheckEmailView = () => {
             />
 
             <Button type='submit' variant='outline' size='lg' className='mt-1 w-full' disabled={isPending}>
-                {isPending ? 'Sending…' : 'Resend link'}
+                {isPending ? t('auth.checkEmail.submitting') : t('auth.checkEmail.submit')}
             </Button>
 
             <p className='text-center text-sm text-muted-foreground'>
-                Already verified?{' '}
+                {t('auth.checkEmail.alreadyVerified')}{' '}
                 <Link to='/' search={{ auth: 'login' }} replace preload={false} className={AUTH_LINK_CLASS_NAME}>
-                    Sign in
+                    {t('auth.checkEmail.signIn')}
                 </Link>
             </p>
         </form>

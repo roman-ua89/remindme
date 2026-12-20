@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { useTranslation } from 'react-i18next';
 
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -9,29 +10,31 @@ import { ActivityMonthNav } from '@/features/activity/components/ActivityMonthNa
 import { useActivityMonth } from '@/features/activity/hooks/use-activity-month';
 import { dayAxisTicks } from '@/features/activity/utils/axis-ticks';
 import { PLAYER_DAILY_GOAL_MINUTES } from '@/features/player/constants';
-
-const chartConfig = {
-    minutes: { label: 'Time in Player', color: 'var(--chart-player-time)' },
-} satisfies ChartConfig;
+import { getDateLocale } from '@/i18n/date-locale';
 
 const tickStyle = { fill: 'var(--muted-foreground)', fontSize: 10 };
 
 type ChartRow = { date: string; day: number; minutes: number; seconds: number };
 
-function formatMinutes(seconds: number): string {
-    if (seconds > 0 && seconds < 60) {
-        return '< 1 min';
-    }
-    const totalMinutes = Math.round(seconds / 60);
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = totalMinutes % 60;
-    return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
-}
-
 export const PlayerTimeChart = () => {
+    const { t } = useTranslation();
     const { month, rows: monthRows, query, canGoPrev, canGoNext, goPrev, goNext } = useActivityMonth();
     const { isPending, isError } = query;
     const hasData = !isPending && !isError;
+
+    const chartConfig = {
+        minutes: { label: t('activity.playerTime.title'), color: 'var(--chart-player-time)' },
+    } satisfies ChartConfig;
+
+    const formatMinutes = (seconds: number): string => {
+        if (seconds > 0 && seconds < 60) {
+            return t('activity.playerTime.lessThanMinute');
+        }
+        const totalMinutes = Math.round(seconds / 60);
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        return hours > 0 ? t('activity.playerTime.hoursMinutes', { hours, minutes }) : t('activity.playerTime.minutes', { minutes });
+    };
 
     const rows = useMemo<Array<ChartRow>>(
         () =>
@@ -64,7 +67,7 @@ export const PlayerTimeChart = () => {
         <section aria-labelledby='player-time-title' className='flex flex-col gap-2.5 rounded-xl border border-border bg-card px-5 py-4.5'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
                 <h2 id='player-time-title' className='text-[13px] font-semibold tracking-[0.12em] text-muted-foreground uppercase'>
-                    Time in Player
+                    {t('activity.playerTime.title')}
                 </h2>
                 <ActivityMonthNav month={month} canGoPrev={canGoPrev} canGoNext={canGoNext} onPrev={goPrev} onNext={goNext} />
             </div>
@@ -74,16 +77,18 @@ export const PlayerTimeChart = () => {
                     {hasData ? formatMinutes(summary.totalSeconds) : '—'}
                 </span>
                 {hasData && summary.activeDays > 0 ? (
-                    <span className='text-sm text-muted-foreground'>average {formatMinutes(summary.averageSeconds)} per active day</span>
+                    <span className='text-sm text-muted-foreground'>
+                        {t('activity.playerTime.average', { duration: formatMinutes(summary.averageSeconds) })}
+                    </span>
                 ) : null}
             </div>
 
             {isPending ? (
                 <div className='flex h-[220px] items-center justify-center'>
-                    <Spinner />
+                    <Spinner aria-label={t('common.loading')} />
                 </div>
             ) : isError ? (
-                <div className='flex h-[220px] items-center justify-center text-sm text-muted-foreground'>Could not load activity.</div>
+                <div className='flex h-[220px] items-center justify-center text-sm text-muted-foreground'>{t('activity.error')}</div>
             ) : (
                 <ChartContainer config={chartConfig} className='aspect-auto h-[220px] w-full'>
                     <AreaChart accessibilityLayer data={rows} margin={{ left: -8, right: 12, top: 8 }}>
@@ -103,7 +108,7 @@ export const PlayerTimeChart = () => {
                             tickLine={false}
                             axisLine={false}
                             width={48}
-                            unit='m'
+                            unit={t('activity.playerTime.unit')}
                             tick={tickStyle}
                             domain={[0, (dataMax: number) => Math.max(Math.ceil(dataMax), PLAYER_DAILY_GOAL_MINUTES)]}
                         />
@@ -113,7 +118,7 @@ export const PlayerTimeChart = () => {
                                 <ChartTooltipContent
                                     labelFormatter={(_label, payload) => {
                                         const date = (payload[0]?.payload as ChartRow | undefined)?.date;
-                                        return date ? format(new Date(`${date}T00:00:00`), 'EEE, d MMM') : null;
+                                        return date ? format(new Date(`${date}T00:00:00`), 'EEE, d MMM', { locale: getDateLocale() }) : null;
                                     }}
                                     formatter={(_value, _name, item) => (
                                         <div className='flex w-full items-center justify-between gap-4'>
@@ -131,7 +136,7 @@ export const PlayerTimeChart = () => {
                             stroke='var(--muted-foreground)'
                             strokeDasharray='4 4'
                             label={{
-                                value: `Goal ${PLAYER_DAILY_GOAL_MINUTES} min`,
+                                value: t('activity.playerTime.goal', { minutes: PLAYER_DAILY_GOAL_MINUTES }),
                                 position: 'insideTopRight',
                                 fontSize: 11,
                                 fill: 'var(--muted-foreground)',

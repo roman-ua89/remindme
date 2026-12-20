@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { deleteAccount } from '@/features/account/api';
 import { clearSessionQueries } from '@/features/auth/queries/clear-session-queries';
+import { translateApiMessage } from '@/i18n/translate';
 import { ApiClientError } from '@/lib/api-client';
 import { toastApiError } from '@/lib/auth';
 
@@ -16,7 +17,7 @@ export function useDeleteAccount() {
         onSuccess: async (result) => {
             // The account is gone and the API cleared the cookie: the tab becomes a guest, like after a logout.
             clearSessionQueries(queryClient);
-            toast.success(result.message);
+            toast.success(translateApiMessage(result));
             await navigate({ to: '/' });
         },
         onError: (error) => {

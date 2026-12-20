@@ -1,0 +1,84 @@
+{
+    "title": "Account settings",
+    "breadcrumb": {
+        "home": "Home"
+    },
+    "navLabel": "Settings sections",
+    "later": "Later",
+    "nav": {
+        "profile": "Profile",
+        "passwordSecurity": "Password & security",
+        "sessions": "Sessions",
+        "revision": "Revision",
+        "notifications": "Notifications",
+        "appearance": "Appearance",
+        "yourData": "Your data",
+        "deleteAccount": "Delete account"
+    },
+    "profile": {
+        "title": "Profile",
+        "description": "How you appear in RemindMe and where we send emails.",
+        "memberSince": "Member since {{date}}",
+        "displayName": "Display name",
+        "change": "Change",
+        "save": "Save profile",
+        "saved": "Profile saved"
+    },
+    "email": {
+        "title": "Change email",
+        "description": "We'll send a link to the new address. Your email changes only after you open it. Until then you keep signing in with the current one.",
+        "newEmail": "New email",
+        "send": "Send confirmation link"
+    },
+    "pendingEmail": {
+        "text": "Pending: confirmation sent to <strong>{{email}}</strong>",
+        "resend": "Resend",
+        "cancel": "Cancel"
+    },
+    "password": {
+        "title": "Password & security",
+        "description": "Changing your password signs you out on all other devices.",
+        "forgot": "Forgot it? Reset by email",
+        "matching": "Passwords match",
+        "submit": "Update password",
+        "resetSent": "We sent a reset link to {{email}}",
+        "resetSentDescription": "Using the link signs you out on every device, this one included."
+    },
+    "passwordStrength": {
+        "hint": "{{label}} · {{min}}–{{max}} characters",
+        "tooShort": "Too short",
+        "weak": "Weak",
+        "fair": "Fair",
+        "good": "Good",
+        "strong": "Strong"
+    },
+    "delete": {
+        "title": "Delete account",
+        "description": "Permanently removes your account, {{library}}, uploaded images and activity history. This can't be undone.",
+        "libraryAll": "all your categories, topics, cards",
+        "library": "{{categories}}, {{topics}}, {{cards}}",
+        "categories_one": "{{count}} category",
+        "categories_other": "{{count}} categories",
+        "topics_one": "{{count}} topic",
+        "topics_other": "{{count}} topics",
+        "cards_one": "{{count}} card",
+        "cards_other": "{{count}} cards",
+        "note": "You'll be asked for your password and to type your email to confirm.",
+        "open": "Delete my account…",
+        "dialogTitle": "Delete your account?",
+        "dialogText": "Everything in your library will be deleted for good. To confirm, enter your password and type <strong>{{email}}</strong>.",
+        "typeEmail": "Type your email",
+        "confirm": "Delete forever"
+    },
+    "confirmPage": {
+        "title": "Confirm email change",
+        "confirming": "Confirming your new email…",
+        "missingToken": "This confirmation link is missing its token.",
+        "changed": "Email address changed. Redirecting…",
+        "goToSettings": "Go to account settings"
+    },
+    "validation": {
+        "displayNameTooLong": "Display name must be 100 characters or less",
+        "confirmEmailRequired": "Type your email to confirm"
+    }
+}

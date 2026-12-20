@@ -1,0 +1,9 @@
+{
+    "logIn": "Log in",
+    "myCategories": "My categories",
+    "accountSettings": "Account settings",
+    "logOut": "Log out",
+    "logOutEverywhere": "Log out everywhere",
+    "logOutEverywhereTitle": "Log out on all devices?",
+    "logOutEverywhereDescription": "This ends your sessions in every browser and on every device, this one included. You will need to sign in again on each of them."
+}

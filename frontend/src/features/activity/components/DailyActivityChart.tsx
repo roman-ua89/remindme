@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { format } from 'date-fns';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import { useTranslation } from 'react-i18next';
 
 import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
@@ -8,20 +9,22 @@ import { Spinner } from '@/components/ui/spinner';
 import { ActivityMonthNav } from '@/features/activity/components/ActivityMonthNav';
 import { useActivityMonth } from '@/features/activity/hooks/use-activity-month';
 import { dayAxisTicks } from '@/features/activity/utils/axis-ticks';
-
-const chartConfig = {
-    revised: { label: 'Revised', color: 'var(--chart-revised)' },
-    skipped: { label: 'Skipped', color: 'var(--chart-skipped)' },
-} satisfies ChartConfig;
+import { getDateLocale } from '@/i18n/date-locale';
 
 const tickStyle = { fill: 'var(--muted-foreground)', fontSize: 10 };
 
 type ChartRow = { date: string; day: number; revised: number; skipped: number };
 
 export const DailyActivityChart = () => {
+    const { t } = useTranslation();
     const { month, rows: monthRows, query, canGoPrev, canGoNext, goPrev, goNext } = useActivityMonth();
     const { isPending, isError } = query;
     const hasData = !isPending && !isError;
+
+    const chartConfig = {
+        revised: { label: t('activity.daily.revised'), color: 'var(--chart-revised)' },
+        skipped: { label: t('activity.daily.skipped'), color: 'var(--chart-skipped)' },
+    } satisfies ChartConfig;
 
     const rows = useMemo<Array<ChartRow>>(
         () => monthRows.map(({ date, day, revisedCount, skippedCount }) => ({ date, day, revised: revisedCount, skipped: skippedCount })),
@@ -43,22 +46,22 @@ export const DailyActivityChart = () => {
         <section aria-labelledby='daily-activity-title' className='flex flex-col gap-2.5 rounded-xl border border-border bg-card px-5 py-4.5'>
             <div className='flex flex-wrap items-center justify-between gap-3'>
                 <h2 id='daily-activity-title' className='text-[13px] font-semibold tracking-[0.12em] text-muted-foreground uppercase'>
-                    Daily activity
+                    {t('activity.daily.title')}
                 </h2>
                 <ActivityMonthNav month={month} canGoPrev={canGoPrev} canGoNext={canGoNext} onPrev={goPrev} onNext={goNext} />
             </div>
 
             <div className='flex flex-wrap items-baseline gap-2'>
                 <span className='font-heading text-[28px] leading-none font-medium tabular-nums'>{hasData ? totals.revised : '—'}</span>
-                <span className='text-sm text-muted-foreground'>revised · {hasData ? totals.skipped : '—'} skipped</span>
+                <span className='text-sm text-muted-foreground'>{t('activity.daily.summary', { skipped: hasData ? totals.skipped : '—' })}</span>
             </div>
 
             {isPending ? (
                 <div className='flex h-[220px] items-center justify-center'>
-                    <Spinner />
+                    <Spinner aria-label={t('common.loading')} />
                 </div>
             ) : isError ? (
-                <div className='flex h-[220px] items-center justify-center text-sm text-muted-foreground'>Could not load activity.</div>
+                <div className='flex h-[220px] items-center justify-center text-sm text-muted-foreground'>{t('activity.error')}</div>
             ) : (
                 <ChartContainer config={chartConfig} className='aspect-auto h-[220px] w-full'>
                     <BarChart accessibilityLayer data={rows} margin={{ left: -20, right: 12 }}>
@@ -79,7 +82,7 @@ export const DailyActivityChart = () => {
                                 <ChartTooltipContent
                                     labelFormatter={(_label, payload) => {
                                         const date = (payload[0]?.payload as ChartRow | undefined)?.date;
-                                        return date ? format(new Date(`${date}T00:00:00`), 'EEE, d MMM') : null;
+                                        return date ? format(new Date(`${date}T00:00:00`), 'EEE, d MMM', { locale: getDateLocale() }) : null;
                                     }}
                                 />
                             }

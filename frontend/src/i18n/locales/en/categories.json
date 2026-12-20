@@ -1,0 +1,26 @@
+{
+    "title": "Categories",
+    "loading": "Loading categories…",
+    "empty": "No categories yet",
+    "addCategory": "Add category",
+    "nameLabel": "Category name",
+    "namePlaceholder": "e.g. English",
+    "saving": "Saving…",
+    "topicCount_one": "{{count}} topic",
+    "topicCount_other": "{{count}} topics",
+    "cardCount_one": "{{count}} card",
+    "cardCount_other": "{{count}} cards",
+    "someCardsHidden": "Some cards are hidden from the Player",
+    "playLabel": "Play category",
+    "onlyEmptyRemovable": "Only empty category can be removed",
+    "deleteLabel": "Delete category",
+    "deleteTitle": "Delete category?",
+    "deleteDescription": "This will permanently delete “{{name}}”. This action cannot be undone.",
+    "remove": "Remove",
+    "editLabel": "Edit category",
+    "editTooltip": "Edit category name",
+    "validation": {
+        "nameRequired": "Category name is required",
+        "nameTooLong": "Name must be 100 characters or less"
+    }
+}

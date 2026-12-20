@@ -162,9 +162,14 @@ The UI language is i18next's current language: `uk` (the default) or `en`. Where
 
 To translate a component:
 
-- Locales live in `frontend/src/i18n/locales/` (`uk.json`, `en.json`): one `translation` namespace, keys grouped by feature (`header.*`, `language.*`, `home.guest.*`, `home.howItWorks.*`).
-- Add every key to both files. `index.ts` type-checks `uk.json` against `en.json` (`satisfies`), and `i18next.d.ts` types the `t()` keys from `en.json`, so a missing or misspelt key fails `tsc`.
-- In the component, `const { t } = useTranslation();` and then `t('group.key')`. Interpolation escaping is off because React escapes the output.
+- Locales live in `frontend/src/i18n/locales/{uk,en}/`: one JSON file per area, 15 areas: `account`, `activity`, `apiMessages`, `auth`, `categories`, `common`, `entities`, `header`, `home`, `language`, `mobilePlaceholder`, `onboarding`, `player`, `shared`, `topics`. Each file holds its area's keys, and the area is the top-level key of the one `translation` namespace, so `home.json` gives `home.guest.*` and `home.howItWorks.*`. `locales/{uk,en}/index.ts` merges the files.
+- Add every key to the area's file in both languages. `locales/uk/index.ts` type-checks against `locales/en` (`satisfies`), and `i18next.d.ts` types the `t()` keys from `en`, so a missing or misspelt key fails `tsc`. A new area needs a JSON file in each language and a line in both `index.ts` files.
+- In the component, `const { t } = useTranslation();` and then `t('group.key')`. Interpolation escaping is off because React escapes the output. Plurals use i18next `count` (`_one`, `_few`, `_many`, `_other` for Ukrainian).
+- Shared words (Cancel, Save, Delete, Back, Loading, Something went wrong, Request failed) live in `common.*`.
+- Messages from the API: the server sends a `messageKey` (for example `auth.invalid_credentials`) on messages it can translate, and `apiMessages.<messageKey>` holds the text in each language. `translateApiMessage(result)` (`i18n/translate.ts`) returns that text, or the server's English when there is no key or no entry. `getApiErrorMessage` / `toastApiError` and the success toasts use it. Field errors (`errors[]`) carry the same `messageKey`: the account forms pass each one to `setError` through `translateApiMessage`. Field errors from request validation (`validate()`) have no key, so they keep the English text.
+- Validation messages: form schemas (`features/*/schemas.ts`) copy the contract's rules, and their messages are translation keys (the contract's messages are English text). A change to a contract limit has to be copied to the form schema too. `FieldError` shows `translateMessage(message)`: the translation for a key, or the text itself when it is not a key.
+- Dates: `getDateLocale()` (`i18n/date-locale.ts`) returns the date-fns locale for the current language (`uk` or `enUS`). Pass it as `{ locale }` to every `format()` that shows text to the user.
+- Admin pages stay English, and user content (card text) is never translated.
 - The language switch itself is `useLanguage()` (`features/language/`); a component only reads the language, it does not save it.
 
 ### Anti-patterns

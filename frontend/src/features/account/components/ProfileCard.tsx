@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { profileFormSchema } from '@/features/account/schemas';
 import type { ProfileFormValues } from '@/features/account/schemas';
 import { useUpdateProfile } from '@/features/account/queries/use-update-profile';
 import { getUserInitial } from '@/features/auth/utils/user-initial';
+import { getDateLocale } from '@/i18n/date-locale';
 
 type ProfileCardProps = {
     user: User;
@@ -23,6 +25,7 @@ type ProfileCardProps = {
 };
 
 export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: ProfileCardProps) => {
+    const { t } = useTranslation();
     const { mutate: updateProfile, isPending } = useUpdateProfile();
 
     const form = useForm<ProfileFormValues>({
@@ -57,8 +60,8 @@ export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: Profile
     return (
         <Card className='gap-4.5 rounded-2xl p-6 px-6.5 hover:ring-foreground/10'>
             <div className='flex flex-col gap-1'>
-                <h2 className='font-heading text-2xl font-medium tracking-tight'>Profile</h2>
-                <p className='text-sm text-muted-foreground'>How you appear in RemindMe and where we send emails.</p>
+                <h2 className='font-heading text-2xl font-medium tracking-tight'>{t('account.profile.title')}</h2>
+                <p className='text-sm text-muted-foreground'>{t('account.profile.description')}</p>
             </div>
 
             <div className='flex items-center gap-4.5'>
@@ -70,7 +73,9 @@ export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: Profile
                 </span>
                 <div className='flex min-w-0 flex-col gap-0.5'>
                     <span className='truncate text-lg font-semibold'>{user.displayName ?? user.email}</span>
-                    <span className='text-sm text-muted-foreground'>Member since {format(new Date(user.createdAt), 'd MMM yyyy')}</span>
+                    <span className='text-sm text-muted-foreground'>
+                        {t('account.profile.memberSince', { date: format(new Date(user.createdAt), 'd MMM yyyy', { locale: getDateLocale() }) })}
+                    </span>
                 </div>
             </div>
 
@@ -80,7 +85,7 @@ export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: Profile
                     name='displayName'
                     render={({ field, fieldState }) => (
                         <div className='grid gap-2'>
-                            <Label htmlFor='displayName'>Display name</Label>
+                            <Label htmlFor='displayName'>{t('account.profile.displayName')}</Label>
                             <Input id='displayName' autoComplete='nickname' aria-invalid={fieldState.invalid} {...field} />
                             <FieldError message={fieldState.error?.message} />
                         </div>
@@ -88,12 +93,12 @@ export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: Profile
                 />
 
                 <div className='grid gap-2'>
-                    <span className='text-sm leading-none font-medium'>Email</span>
+                    <span className='text-sm leading-none font-medium'>{t('auth.fields.email')}</span>
                     <div className='flex h-11 items-center gap-2.5 rounded-md border border-border bg-muted pr-1.5 pl-3.5'>
                         <span className='min-w-0 flex-1 break-all text-base'>{user.email}</span>
                         {isEmailFormVisible ? null : (
                             <Button type='button' variant='secondary' size='sm' onClick={onChangeEmail}>
-                                Change
+                                {t('account.profile.change')}
                             </Button>
                         )}
                     </div>
@@ -102,7 +107,7 @@ export const ProfileCard = ({ user, isEmailFormVisible, onChangeEmail }: Profile
                 <div className='flex justify-end'>
                     <Button type='submit' variant='positive' disabled={isPending || isUnchanged || !isValid}>
                         <Check />
-                        Save profile
+                        {t('account.profile.save')}
                     </Button>
                 </div>
             </form>

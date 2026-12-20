@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -12,6 +13,7 @@ import { ProfileCard } from '@/features/account/components/ProfileCard';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 
 export const AccountSettingsPage = () => {
+    const { t } = useTranslation();
     const { data: user } = useCurrentUser();
     const [isEmailFormOpen, setIsEmailFormOpen] = useState(false);
 
@@ -28,15 +30,15 @@ export const AccountSettingsPage = () => {
                     <Breadcrumb>
                         <BreadcrumbList>
                             <BreadcrumbItem>
-                                <BreadcrumbLink render={<Link to='/' />}>Home</BreadcrumbLink>
+                                <BreadcrumbLink render={<Link to='/' />}>{t('account.breadcrumb.home')}</BreadcrumbLink>
                             </BreadcrumbItem>
                             <BreadcrumbSeparator />
                             <BreadcrumbItem>
-                                <BreadcrumbPage>Account settings</BreadcrumbPage>
+                                <BreadcrumbPage>{t('account.title')}</BreadcrumbPage>
                             </BreadcrumbItem>
                         </BreadcrumbList>
                     </Breadcrumb>
-                    <h1 className='font-heading text-4xl font-medium tracking-tight'>Account settings</h1>
+                    <h1 className='font-heading text-4xl font-medium tracking-tight'>{t('account.title')}</h1>
                 </div>
 
                 <div className='grid items-start gap-7 md:grid-cols-[232px_minmax(0,1fr)]'>

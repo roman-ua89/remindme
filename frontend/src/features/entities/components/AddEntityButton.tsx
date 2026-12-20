@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { PlusIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 
@@ -10,6 +11,7 @@ type AddEntityButtonProps = {
 
 export function AddEntityButton({ categoryId, topicId }: AddEntityButtonProps) {
     const navigate = useNavigate();
+    const { t } = useTranslation();
 
     return (
         <Button
@@ -21,7 +23,7 @@ export function AddEntityButton({ categoryId, topicId }: AddEntityButtonProps) {
             }}
         >
             <PlusIcon />
-            Add card
+            {t('entities.cards.addCard')}
         </Button>
     );
 }

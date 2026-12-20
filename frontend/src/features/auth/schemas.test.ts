@@ -20,11 +20,11 @@ const issuesFor = async (input: unknown, schema: z.ZodType) => {
 
 describe('loginFormSchema', () => {
     it('requires an email', async () => {
-        expect(await messagesFor({ ...VALID, email: '' })).toContain('Email is required');
+        expect(await messagesFor({ ...VALID, email: '' })).toContain('auth.validation.emailRequired');
     });
 
     it('rejects a malformed email', async () => {
-        expect(await messagesFor({ ...VALID, email: 'not-an-email' })).toContain('Enter a valid email');
+        expect(await messagesFor({ ...VALID, email: 'not-an-email' })).toContain('auth.validation.emailInvalid');
     });
 
     it('trims surrounding spaces from the email and accepts it', () => {
@@ -37,7 +37,7 @@ describe('loginFormSchema', () => {
         const email = `${'a'.repeat(89)}@example.com`;
 
         expect(email).toHaveLength(101);
-        expect(await messagesFor({ ...VALID, email })).toContain('Email must be 100 characters or less');
+        expect(await messagesFor({ ...VALID, email })).toContain('auth.validation.emailTooLong');
     });
 
     it('accepts an email of exactly 100 characters', () => {
@@ -48,11 +48,11 @@ describe('loginFormSchema', () => {
     });
 
     it('requires a password of at least 6 characters', async () => {
-        expect(await messagesFor({ ...VALID, password: '' })).toContain('Password must be at least 6 characters');
+        expect(await messagesFor({ ...VALID, password: '' })).toContain('auth.validation.passwordTooShort');
     });
 
     it('rejects a password longer than 20 characters', async () => {
-        expect(await messagesFor({ ...VALID, password: 'a'.repeat(21) })).toContain('Password must be 20 characters or less');
+        expect(await messagesFor({ ...VALID, password: 'a'.repeat(21) })).toContain('auth.validation.passwordTooLong');
     });
 
     // Sign-in uses the same 6–20 rule as setting a password, so every password the app accepts can be typed back in.
@@ -82,17 +82,17 @@ describe('registerFormSchema', () => {
 
     it('rejects a confirm password that differs from the password, on the confirm field', async () => {
         expect(await issuesFor({ ...REGISTER, confirmPassword: 'secret124' }, registerFormSchema)).toContainEqual(
-            expect.objectContaining({ message: 'Passwords do not match', path: ['confirmPassword'] }),
+            expect.objectContaining({ message: 'auth.validation.passwordsMismatch', path: ['confirmPassword'] }),
         );
     });
 
     it('requires the confirm password', async () => {
-        expect(await messagesFor({ ...REGISTER, confirmPassword: '' }, registerFormSchema)).toContain('Confirm your password');
+        expect(await messagesFor({ ...REGISTER, confirmPassword: '' }, registerFormSchema)).toContain('auth.validation.confirmPasswordRequired');
     });
 
     it('rejects a password shorter than 6 characters', async () => {
         expect(await messagesFor({ ...REGISTER, password: 'short', confirmPassword: 'short' }, registerFormSchema)).toContain(
-            'Password must be at least 6 characters',
+            'auth.validation.passwordTooShort',
         );
     });
 
@@ -106,7 +106,7 @@ describe('registerFormSchema', () => {
         const password = 'a'.repeat(21);
 
         expect(await messagesFor({ ...REGISTER, password, confirmPassword: password }, registerFormSchema)).toContain(
-            'Password must be 20 characters or less',
+            'auth.validation.passwordTooLong',
         );
     });
 
@@ -124,7 +124,7 @@ describe('registerFormSchema', () => {
         const password = '😀'.repeat(19);
 
         expect(await messagesFor({ ...REGISTER, password, confirmPassword: password }, registerFormSchema)).toContain(
-            'Password is too long: emoji count as more than one character',
+            'auth.validation.passwordTooLongBytes',
         );
     });
 });
@@ -138,25 +138,25 @@ describe('resetPasswordFormSchema', () => {
 
     it('rejects a confirm password that differs from the password, on the confirm field', async () => {
         expect(await issuesFor({ ...RESET, confirmPassword: 'secret124' }, resetPasswordFormSchema)).toContainEqual(
-            expect.objectContaining({ message: 'Passwords do not match', path: ['confirmPassword'] }),
+            expect.objectContaining({ message: 'auth.validation.passwordsMismatch', path: ['confirmPassword'] }),
         );
     });
 
     it('requires the confirm password', async () => {
-        expect(await messagesFor({ ...RESET, confirmPassword: '' }, resetPasswordFormSchema)).toContain('Confirm your password');
+        expect(await messagesFor({ ...RESET, confirmPassword: '' }, resetPasswordFormSchema)).toContain('auth.validation.confirmPasswordRequired');
     });
 
     it('applies the same 6–20 character rule as registration', async () => {
         expect(await messagesFor({ password: 'short', confirmPassword: 'short' }, resetPasswordFormSchema)).toContain(
-            'Password must be at least 6 characters',
+            'auth.validation.passwordTooShort',
         );
         expect(await messagesFor({ password: 'a'.repeat(21), confirmPassword: 'a'.repeat(21) }, resetPasswordFormSchema)).toContain(
-            'Password must be 20 characters or less',
+            'auth.validation.passwordTooLong',
         );
     });
 });
 
-const COMMON_MESSAGE = 'This password is too common. Choose a different one.';
+const COMMON_MESSAGE = 'apiMessages.auth.password_common';
 
 describe('common-password check on create account and reset', () => {
     it('refuses a common password on the password field of create account', async () => {
@@ -181,7 +181,7 @@ describe('common-password check on create account and reset', () => {
 
     it('shows only the length message for a password that is too short and also on the list', async () => {
         expect(await messagesFor({ ...REGISTER, password: 'short', confirmPassword: 'short' }, registerFormSchema)).toEqual([
-            'Password must be at least 6 characters',
+            'auth.validation.passwordTooShort',
         ]);
     });
 });

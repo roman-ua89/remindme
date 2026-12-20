@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import i18next from 'i18next';
 import { toast } from 'sonner';
 
 import { updateProfile } from '@/features/account/api';
@@ -13,7 +14,7 @@ export function useUpdateProfile() {
         onSuccess: (user) => {
             // The header and the account page both read the current user, so the saved profile replaces it.
             queryClient.setQueryData(queryKeys.auth.currentUser, user);
-            toast.success('Profile saved');
+            toast.success(i18next.t('account.profile.saved'));
         },
         onError: (error) => {
             toastApiError(error);

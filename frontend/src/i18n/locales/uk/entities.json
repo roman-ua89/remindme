@@ -1,0 +1,152 @@
+{
+    "cards": {
+        "title": "Картки",
+        "loading": "Завантаження карток…",
+        "addCard": "Додати картку",
+        "backToTopics": "Назад до тем",
+        "noCards": "Карток ще немає",
+        "notFound": "Картку не знайдено",
+        "topicNotFound": "Тему не знайдено",
+        "topicNotFoundText": "Тему не знайдено."
+    },
+    "cardRow": {
+        "created": "Створено {{date}}",
+        "edited": "Змінено {{date}}",
+        "revised_one": "Переглянуто {{count}} раз",
+        "revised_few": "Переглянуто {{count}} рази",
+        "revised_many": "Переглянуто {{count}} разів",
+        "revised_other": "Переглянуто {{count}} раза",
+        "play": "Відтворити картку",
+        "edit": "Редагувати картку",
+        "remove": "Видалити картку",
+        "removeTitle": "Видалити картку?",
+        "removeDescription": "Картку «{{title}}» буде видалено назавжди. Цю дію не можна скасувати.",
+        "removeConfirm": "Видалити"
+    },
+    "visibility": {
+        "label": "Видимість картки",
+        "shown": "Показується в Плеєрі",
+        "hidden": "Не показується в Плеєрі"
+    },
+    "marker": {
+        "label": "Позначка картки",
+        "needsEdit": "Потрібно виправити",
+        "toRemove": "На видалення",
+        "cleared": "Позначку знято",
+        "markedAs": "Позначено як «{{label}}»",
+        "updated": "Позначку оновлено"
+    },
+    "constructor": {
+        "loading": "Завантаження конструктора картки…",
+        "unableToLoad": "Не вдалося завантажити конструктор картки.",
+        "saving": "Збереження…",
+        "deleteCard": "Видалити картку",
+        "deleteTitle": "Ви впевнені?",
+        "deleteDescription": "Картку <bold>«{{title}}»</bold> буде видалено назавжди. Цю дію не можна скасувати.",
+        "discardTitle": "Відкинути зміни?",
+        "discardDescription": "У вас є незбережені зміни. Ви впевнені, що хочете піти?",
+        "keepEditing": "Продовжити редагування",
+        "discard": "Відкинути"
+    },
+    "content": {
+        "titleLabel": "Назва",
+        "titleLimit": "(до {{max}} символів)",
+        "titlePlaceholder": "Назва картки",
+        "noBlocks": "Блоків ще немає",
+        "imageInsertHint": "Тут буде блок зображення"
+    },
+    "templates": {
+        "heading": "Додати блок",
+        "hint": "Наведіть, щоб переглянути, натисніть, щоб додати.",
+        "maxReached": "Досягнуто ліміту: {{max}} блоків",
+        "blocks": "Блоки"
+    },
+    "preview": {
+        "open": "Перегляд",
+        "title": "Перегляд",
+        "close": "Закрити перегляд",
+        "loading": "Завантаження перегляду картки…",
+        "unableToLoad": "Не вдалося завантажити перегляд картки."
+    },
+    "blockTypes": {
+        "text": {
+            "label": "Текст",
+            "description": "Форматовані нотатки",
+            "insertHint": "Тут буде текстовий блок"
+        },
+        "code": {
+            "label": "Код",
+            "description": "Фрагмент із підсвічуванням",
+            "insertHint": "Тут буде блок коду"
+        },
+        "image": {
+            "label": "Зображення",
+            "description": "Картинка з вашого пристрою"
+        },
+        "list": {
+            "label": "Список",
+            "description": "Пари у двох колонках",
+            "insertHint": "Тут буде блок списку"
+        },
+        "link": {
+            "label": "Посилання",
+            "description": "Назва і URL",
+            "insertHint": "Тут буде блок посилання"
+        }
+    },
+    "block": {
+        "reorder": "Перемістити блок",
+        "remove": "Видалити блок"
+    },
+    "textEditor": {
+        "bold": "Жирний",
+        "italic": "Курсив",
+        "strikethrough": "Закреслення",
+        "highlight": "Виділення",
+        "alignLeft": "Вирівняти ліворуч",
+        "alignCenter": "Вирівняти по центру",
+        "heading1": "Заголовок 1",
+        "heading2": "Заголовок 2",
+        "heading3": "Заголовок 3",
+        "paragraph": "Абзац"
+    },
+    "codeBlock": {
+        "blurredByDefault": "Розмито за замовчуванням",
+        "hiddenUntilRevealed": "Приховано, доки не відкриєте",
+        "showCode": "Показати код"
+    },
+    "imageBlock": {
+        "uploading": "Завантаження зображення…",
+        "uploadFailed": "Не вдалося завантажити зображення",
+        "remove": "Видалити зображення",
+        "uploadedAlt": "Завантажений перегляд",
+        "choose": "Вибрати зображення",
+        "dragAndDrop": "або перетягніть сюди",
+        "unavailable": "Зображення недоступне",
+        "cardAlt": "Зображення картки"
+    },
+    "linkBlock": {
+        "titlePlaceholder": "Назва посилання",
+        "url": "URL"
+    },
+    "listBlock": {
+        "leftPlaceholder": "ліворуч",
+        "rightPlaceholder": "праворуч",
+        "leftValueLabel": "Рядок {{row}}, ліве значення",
+        "rightValueLabel": "Рядок {{row}}, праве значення",
+        "removeRow": "Видалити рядок",
+        "addRow": "Додати рядок",
+        "blurRightByDefault": "Розмивати праву частину за замовчуванням"
+    },
+    "validation": {
+        "titleRequired": "Введіть назву",
+        "titleTooLong": "Назва має містити не більше 75 символів",
+        "urlRequired": "Введіть URL",
+        "urlTooLong": "URL має містити не більше 2000 символів",
+        "urlInvalid": "Введіть коректний URL",
+        "urlScheme": "URL має починатися з http:// або https://",
+        "imageRequired": "Додайте зображення",
+        "listNeedsRow": "Список має містити принаймні один рядок",
+        "blocksMax": "Можна додати не більше 20 блоків"
+    }
+}

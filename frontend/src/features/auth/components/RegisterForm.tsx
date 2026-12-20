@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link } from '@tanstack/react-router';
 import { Controller, useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { PasswordInput } from '@/components/shared/PasswordInput';
@@ -14,6 +15,7 @@ import type { RegisterFormValues } from '@/features/auth/schemas';
 import { getCurrentLanguage } from '@/i18n';
 
 export const RegisterForm = () => {
+    const { t } = useTranslation();
     const { mutate: submitRegistration, isPending } = useRegister();
 
     const form = useForm<RegisterFormValues>({
@@ -39,7 +41,7 @@ export const RegisterForm = () => {
                 name='email'
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
-                        <Label htmlFor='email'>Email</Label>
+                        <Label htmlFor='email'>{t('auth.fields.email')}</Label>
                         <Input id='email' type='email' autoComplete='email' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
@@ -51,7 +53,7 @@ export const RegisterForm = () => {
                 name='password'
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
-                        <Label htmlFor='password'>Password</Label>
+                        <Label htmlFor='password'>{t('auth.fields.password')}</Label>
                         <PasswordInput id='password' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
@@ -63,7 +65,7 @@ export const RegisterForm = () => {
                 name='confirmPassword'
                 render={({ field, fieldState }) => (
                     <div className='grid gap-2'>
-                        <Label htmlFor='confirmPassword'>Confirm password</Label>
+                        <Label htmlFor='confirmPassword'>{t('auth.fields.confirmPassword')}</Label>
                         <PasswordInput id='confirmPassword' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                         <FieldError message={fieldState.error?.message} />
                     </div>
@@ -71,13 +73,13 @@ export const RegisterForm = () => {
             />
 
             <Button type='submit' variant='positive' size='lg' className='mt-1 w-full' disabled={isPending}>
-                {isPending ? 'Creating account…' : 'Create account'}
+                {isPending ? t('auth.register.submitting') : t('auth.register.submit')}
             </Button>
 
             <p className='text-center text-sm text-muted-foreground'>
-                Already have an account?{' '}
+                {t('auth.register.hasAccount')}{' '}
                 <Link to='/' search={{ auth: 'login' }} replace preload={false} className={AUTH_LINK_CLASS_NAME}>
-                    Sign in
+                    {t('auth.register.signIn')}
                 </Link>
             </p>
         </form>

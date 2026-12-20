@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
@@ -18,18 +19,20 @@ type AppBreadcrumbsProps = {
 };
 
 export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps) {
+    const { t } = useTranslation();
+
     return (
-        <Breadcrumb>
+        <Breadcrumb aria-label={t('shared.breadcrumb.label')}>
             <BreadcrumbList>
                 <BreadcrumbItem>
-                    <BreadcrumbLink render={<Link to='/' />}>Home</BreadcrumbLink>
+                    <BreadcrumbLink render={<Link to='/' />}>{t('shared.breadcrumb.home')}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                     {category ? (
-                        <BreadcrumbLink render={<Link to='/categories' />}>Categories</BreadcrumbLink>
+                        <BreadcrumbLink render={<Link to='/categories' />}>{t('shared.breadcrumb.categories')}</BreadcrumbLink>
                     ) : (
-                        <BreadcrumbPage>Categories</BreadcrumbPage>
+                        <BreadcrumbPage>{t('shared.breadcrumb.categories')}</BreadcrumbPage>
                     )}
                 </BreadcrumbItem>
 
@@ -39,10 +42,10 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                         <BreadcrumbItem>
                             {topic ? (
                                 <BreadcrumbLink render={<Link to='/categories/$categoryId' params={{ categoryId: category.id }} />}>
-                                    Category: {category.name}
+                                    {t('shared.breadcrumb.category', { name: category.name })}
                                 </BreadcrumbLink>
                             ) : (
-                                <BreadcrumbPage>Category: {category.name}</BreadcrumbPage>
+                                <BreadcrumbPage>{t('shared.breadcrumb.category', { name: category.name })}</BreadcrumbPage>
                             )}
                         </BreadcrumbItem>
                     </>
@@ -58,10 +61,10 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                                         <Link to='/categories/$categoryId/topics/$topicId' params={{ categoryId: category.id, topicId: topic.id }} />
                                     }
                                 >
-                                    Topic: {topic.name}
+                                    {t('shared.breadcrumb.topic', { name: topic.name })}
                                 </BreadcrumbLink>
                             ) : (
-                                <BreadcrumbPage>Topic: {topic.name}</BreadcrumbPage>
+                                <BreadcrumbPage>{t('shared.breadcrumb.topic', { name: topic.name })}</BreadcrumbPage>
                             )}
                         </BreadcrumbItem>
                     </>
@@ -71,7 +74,9 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                     <>
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
-                            <BreadcrumbPage className='font-medium truncate max-w-[300px]'>Card: {entity.name}</BreadcrumbPage>
+                            <BreadcrumbPage className='font-medium truncate max-w-[300px]'>
+                                {t('shared.breadcrumb.card', { name: entity.name })}
+                            </BreadcrumbPage>
                         </BreadcrumbItem>
                     </>
                 ) : null}

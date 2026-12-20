@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
     AlertDialog,
@@ -28,6 +29,7 @@ type CategoryCardProps = {
 };
 
 export const CategoryCard = ({ category, onDelete, isHighlighted = false }: CategoryCardProps) => {
+    const { t } = useTranslation();
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const canDelete = category.topicCount === 0;
     const canPlay = category.entityCount > 0;
@@ -44,12 +46,12 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                     {category.name}
                 </Link>
             }
-            meta={`${category.topicCount} ${category.topicCount === 1 ? 'topic' : 'topics'} · ${category.entityCount} ${category.entityCount === 1 ? 'card' : 'cards'}`}
+            meta={`${t('categories.topicCount', { count: category.topicCount })} · ${t('categories.cardCount', { count: category.entityCount })}`}
             details={
                 <>
                     <EntityMarkerDots
                         hidden={category.hasExcludedEntities}
-                        hiddenLabel='Some cards are hidden from the Player'
+                        hiddenLabel={t('categories.someCardsHidden')}
                         markers={category.markers}
                     />
                     {canPlay ? <span className='text-sm tabular-nums text-muted-foreground'>{category.completion}%</span> : null}
@@ -60,7 +62,7 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                     <PlayButton
                         scope={{ type: 'category', categoryId: category.id }}
                         disabled={!canPlay}
-                        ariaLabel='Play category'
+                        ariaLabel={t('categories.playLabel')}
                         className={listRowActionClassName.play}
                         isHighlighted={isHighlighted}
                     />
@@ -73,20 +75,25 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                                         variant='destructive'
                                         size='icon'
                                         className={listRowActionClassName.remove}
-                                        aria-label='Delete category'
+                                        aria-label={t('categories.deleteLabel')}
                                         disabled
                                     >
                                         <Trash2Icon />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>Only empty category can be removed</p>
+                                    <p>{t('categories.onlyEmptyRemovable')}</p>
                                 </TooltipContent>
                             </Tooltip>
                         ) : (
                             <AlertDialogTrigger
                                 render={
-                                    <Button variant='destructive' size='icon' className={listRowActionClassName.remove} aria-label='Delete category'>
+                                    <Button
+                                        variant='destructive'
+                                        size='icon'
+                                        className={listRowActionClassName.remove}
+                                        aria-label={t('categories.deleteLabel')}
+                                    >
                                         <Trash2Icon />
                                     </Button>
                                 }
@@ -94,15 +101,13 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                         )}
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Delete category?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This will permanently delete &ldquo;{category.name}&rdquo;. This action cannot be undone.
-                                </AlertDialogDescription>
+                                <AlertDialogTitle>{t('categories.deleteTitle')}</AlertDialogTitle>
+                                <AlertDialogDescription>{t('categories.deleteDescription', { name: category.name })}</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel variant='default'>Cancel</AlertDialogCancel>
+                                <AlertDialogCancel variant='default'>{t('common.cancel')}</AlertDialogCancel>
                                 <AlertDialogAction variant='destructive' onClick={handleRemove}>
-                                    Remove
+                                    {t('categories.remove')}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

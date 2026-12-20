@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { GripVerticalIcon, XIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -15,6 +16,7 @@ type BlockChromeProps = {
 };
 
 export function BlockChrome({ blockType, dragHandleProps, onRemove, children, className }: BlockChromeProps) {
+    const { t } = useTranslation();
     const { label, icon: Icon, tileClassName } = BLOCK_TYPE_VISUALS[blockType];
 
     return (
@@ -24,20 +26,20 @@ export function BlockChrome({ blockType, dragHandleProps, onRemove, children, cl
                     <span className={cn('flex size-7 shrink-0 items-center justify-center rounded-sm', tileClassName)}>
                         <Icon className='size-4' />
                     </span>
-                    <span className='truncate text-sm font-semibold'>{label}</span>
+                    <span className='truncate text-sm font-semibold'>{t(label)}</span>
                 </div>
                 <div className='flex items-center gap-1'>
                     <Button
                         type='button'
                         variant='ghost'
                         size='icon-sm'
-                        aria-label='Reorder block'
+                        aria-label={t('entities.block.reorder')}
                         className='cursor-grab active:cursor-grabbing'
                         {...dragHandleProps}
                     >
                         <GripVerticalIcon />
                     </Button>
-                    <Button type='button' variant='ghost' size='icon-sm' aria-label='Remove block' onClick={onRemove}>
+                    <Button type='button' variant='ghost' size='icon-sm' aria-label={t('entities.block.remove')} onClick={onRemove}>
                         <XIcon />
                     </Button>
                 </div>

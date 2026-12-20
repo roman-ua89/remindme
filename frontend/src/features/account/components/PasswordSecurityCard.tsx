@@ -3,6 +3,7 @@ import type { User } from '@remindme/contracts/auth';
 import { Check } from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { FieldError } from '@/components/shared/FieldError';
@@ -15,6 +16,7 @@ import { useChangePassword } from '@/features/account/queries/use-change-passwor
 import { changePasswordFormSchema } from '@/features/account/schemas';
 import type { ChangePasswordFormValues } from '@/features/account/schemas';
 import { useForgotPassword } from '@/features/auth/queries/use-forgot-password';
+import { translateApiMessage } from '@/i18n/translate';
 import { ApiClientError } from '@/lib/api-client';
 
 type PasswordSecurityCardProps = {
@@ -27,6 +29,7 @@ export const PASSWORD_SECURITY_SECTION_ID = 'password-security';
 const EMPTY_VALUES: ChangePasswordFormValues = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
 export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
+    const { t } = useTranslation();
     const { mutate: changePassword, isPending } = useChangePassword();
     const { mutate: sendResetLink, isPending: isSendingResetLink } = useForgotPassword();
 
@@ -60,8 +63,9 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
     const showFieldErrors = (error: unknown) => {
         if (!(error instanceof ApiClientError) || !error.fieldErrors) return;
 
-        for (const { field, message } of error.fieldErrors) {
-            if (field === 'currentPassword' || field === 'newPassword') setError(field, { message });
+        for (const fieldError of error.fieldErrors) {
+            const { field } = fieldError;
+            if (field === 'currentPassword' || field === 'newPassword') setError(field, { message: translateApiMessage(fieldError) });
         }
     };
 
@@ -83,8 +87,8 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
             { email: user.email },
             {
                 onSuccess: () => {
-                    toast.success(`We sent a reset link to ${user.email}`, {
-                        description: 'Using the link signs you out on every device, this one included.',
+                    toast.success(t('account.password.resetSent', { email: user.email }), {
+                        description: t('account.password.resetSentDescription'),
                     });
                 },
             },
@@ -99,9 +103,9 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
         >
             <div className='flex flex-col gap-1'>
                 <h2 id='password-security-title' className='font-heading text-2xl font-medium tracking-tight'>
-                    Password & security
+                    {t('account.password.title')}
                 </h2>
-                <p className='text-sm text-muted-foreground'>Changing your password signs you out on all other devices.</p>
+                <p className='text-sm text-muted-foreground'>{t('account.password.description')}</p>
             </div>
 
             <form className='flex flex-col gap-4' noValidate onSubmit={handleSubmit(onSubmit)}>
@@ -122,7 +126,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
                     name='currentPassword'
                     render={({ field, fieldState }) => (
                         <div className='grid max-w-[380px] content-start gap-2'>
-                            <Label htmlFor='changePasswordCurrent'>Current password</Label>
+                            <Label htmlFor='changePasswordCurrent'>{t('auth.fields.currentPassword')}</Label>
                             <PasswordInput id='changePasswordCurrent' autoComplete='current-password' aria-invalid={fieldState.invalid} {...field} />
                             <FieldError message={fieldState.error?.message} />
                             <button
@@ -131,7 +135,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
                                 disabled={isSendingResetLink}
                                 className='justify-self-start rounded-sm text-[13px] text-primary-hover underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50'
                             >
-                                Forgot it? Reset by email
+                                {t('account.password.forgot')}
                             </button>
                         </div>
                     )}
@@ -143,7 +147,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
                         name='newPassword'
                         render={({ field, fieldState }) => (
                             <div className='grid content-start gap-2'>
-                                <Label htmlFor='changePasswordNew'>New password</Label>
+                                <Label htmlFor='changePasswordNew'>{t('auth.fields.newPassword')}</Label>
                                 <PasswordInput id='changePasswordNew' autoComplete='new-password' aria-invalid={fieldState.invalid} {...field} />
                                 <PasswordStrengthMeter password={field.value} error={fieldState.error?.message} />
                             </div>
@@ -158,7 +162,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
 
                             return (
                                 <div className='grid content-start gap-2'>
-                                    <Label htmlFor='changePasswordConfirm'>Confirm new password</Label>
+                                    <Label htmlFor='changePasswordConfirm'>{t('auth.fields.confirmNewPassword')}</Label>
                                     <PasswordInput
                                         id='changePasswordConfirm'
                                         autoComplete='new-password'
@@ -168,7 +172,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
                                     {isMatching ? (
                                         <p className='flex items-center gap-1.5 text-[13px] text-positive'>
                                             <Check aria-hidden='true' className='size-3.5' />
-                                            Passwords match
+                                            {t('account.password.matching')}
                                         </p>
                                     ) : (
                                         <FieldError message={fieldState.error?.message} />
@@ -181,7 +185,7 @@ export const PasswordSecurityCard = ({ user }: PasswordSecurityCardProps) => {
 
                 <div className='flex justify-end'>
                     <Button type='submit' variant='positive' disabled={isPending || !isValid}>
-                        Update password
+                        {t('account.password.submit')}
                     </Button>
                 </div>
             </form>

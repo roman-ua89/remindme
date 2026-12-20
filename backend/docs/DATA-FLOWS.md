@@ -76,7 +76,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 
 **Defaults:** `users.id`, `users.is_active = true`, `users.email_verified_at = NULL`, `users.language = 'uk'` when the body has no `language`, `users.created_at`, `users.updated_at`, `email_verification_tokens.id`, `email_verification_tokens.used_at = NULL`, `email_verification_tokens.created_at`
 
-**Note:** The user row, its roles and its first verification token are written by one nested Prisma create, so they succeed or fail together. Two sign-ups with one email at the same moment both pass the email lookup; the unique index on `users.email` stops the slower INSERT (Prisma `P2002`), which `register` answers with the same `409` as a taken email. The verification link (`APP_URL/auth/verify-email?token=<raw>`) is emailed after the response (`runInBackground` in `lib/background.ts`) through `lib/mailer.ts`, with no DB write except the token cleanup below. A send failure is only logged; registration still succeeds. No session is started and no cookie is set: the user opens the link, then signs in with their password (see Verify email, Login).
+**Note:** The user row, its roles and its first verification token are written by one nested Prisma create, so they succeed or fail together. Two sign-ups with one email at the same moment both pass the email lookup; the unique index on `users.email` stops the slower INSERT (Prisma `P2002`), which `register` answers with the same `409` as a taken email. The verification link (`APP_URL/auth/verify-email?token=<raw>`) is emailed after the response (`runInBackground` in `lib/background.ts`) through `lib/mailer.ts`, in the language saved on the user (`users.language`, see `emails/`), with no DB write except the token cleanup below. A send failure is only logged; registration still succeeds. No session is started and no cookie is set: the user opens the link, then signs in with their password (see Verify email, Login).
 
 **Token cleanup:** every place that creates an email token (register, forgot-password, resend, and request or resend email change) has a 1-in-100 chance to delete every expired token of all three kinds, used or not, in the same background task. A failure there is only logged. `email_change_tokens` are part of this cleanup too (see Request email change).
 
@@ -194,7 +194,7 @@ COMMIT;
 #### Verify email
 
 - **Service:** `verifyEmail()` — [auth.service.ts](../src/modules/auth/auth.service.ts)
-- **Route:** `POST /api/v1/auth/verify-email` (public; body `{ token }`); on success returns `{ message }` and sets no cookie: the user signs in with their password next
+- **Route:** `POST /api/v1/auth/verify-email` (public; body `{ token }`); on success returns `{ message, messageKey }` and sets no cookie: the user signs in with their password next
 - **Transaction:** yes (interactive)
 
 | Table | Operation | Columns set |

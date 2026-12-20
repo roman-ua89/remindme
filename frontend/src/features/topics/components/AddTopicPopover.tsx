@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import { FieldError } from '@/components/shared/FieldError';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ type AddTopicPopoverProps = {
 };
 
 export const AddTopicPopover = ({ categoryId }: AddTopicPopoverProps) => {
+    const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const { mutate: createTopic, isPending } = useCreateTopic(categoryId);
 
@@ -45,7 +47,7 @@ export const AddTopicPopover = ({ categoryId }: AddTopicPopoverProps) => {
                 render={
                     <Button>
                         <PlusIcon />
-                        Add topic
+                        {t('topics.addTopic')}
                     </Button>
                 }
             />
@@ -56,14 +58,14 @@ export const AddTopicPopover = ({ categoryId }: AddTopicPopoverProps) => {
                         name='name'
                         render={({ field, fieldState }) => (
                             <div className='grid gap-2'>
-                                <Label htmlFor='topic-name'>Topic name</Label>
-                                <Input id='topic-name' placeholder='e.g. Verbs' aria-invalid={fieldState.invalid} {...field} />
+                                <Label htmlFor='topic-name'>{t('topics.nameLabel')}</Label>
+                                <Input id='topic-name' placeholder={t('topics.namePlaceholder')} aria-invalid={fieldState.invalid} {...field} />
                                 <FieldError message={fieldState.error?.message} />
                             </div>
                         )}
                     />
                     <Button type='submit' variant='positive' className='w-full' disabled={isPending || !name.trim()}>
-                        {isPending ? 'Saving…' : 'Save'}
+                        {isPending ? t('topics.saving') : t('common.save')}
                     </Button>
                 </form>
             </PopoverContent>

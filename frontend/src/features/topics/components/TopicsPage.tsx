@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 
 import { AppHeader } from '@/components/layout/AppHeader';
 import { PageContainer } from '@/components/layout/PageContainer';
@@ -17,6 +18,7 @@ import { Button } from '#/components/ui/button.tsx';
 import { ChevronLeft } from 'lucide-react';
 
 export const TopicsPage = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate({ from: '/categories/$categoryId/' });
     const { categoryId } = useParams({ from: '/_app/categories/$categoryId/' });
     const { page: pageParam } = useSearch({
@@ -70,7 +72,7 @@ export const TopicsPage = () => {
             <div className='min-h-screen'>
                 <AppHeader />
                 <PageContainer className='flex flex-col gap-4 py-8'>
-                    <p className='text-muted-foreground'>Loading topics…</p>
+                    <p className='text-muted-foreground'>{t('topics.loading')}</p>
                 </PageContainer>
             </div>
         );
@@ -83,9 +85,9 @@ export const TopicsPage = () => {
                 <PageContainer className='flex flex-col gap-4 py-8'>
                     <div className='flex flex-col gap-2'>
                         <AppBreadcrumbs />
-                        <h1 className='font-heading text-2xl font-medium tracking-tight'>Category not found</h1>
+                        <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('topics.notFound.title')}</h1>
                     </div>
-                    <p className='text-muted-foreground'>Category not found.</p>
+                    <p className='text-muted-foreground'>{t('topics.notFound.body')}</p>
                 </PageContainer>
             </div>
         );
@@ -104,12 +106,12 @@ export const TopicsPage = () => {
                             <div className='flex items-center justify-between gap-4'>
                                 <div className='flex flex-col gap-2'>
                                     <AppBreadcrumbs category={{ id: categoryId, name: category.name }} />
-                                    <h1 className='font-heading text-2xl font-medium tracking-tight'>Topics</h1>
+                                    <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('topics.title')}</h1>
                                 </div>
                                 <div className='flex gap-2'>
                                     <Button variant='outline' onClick={goBack}>
                                         <ChevronLeft />
-                                        Back to Categories
+                                        {t('topics.backToCategories')}
                                     </Button>
                                     <AddTopicPopover categoryId={categoryId} />
                                 </div>

@@ -1,6 +1,8 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { ParseKeys } from 'i18next';
 
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -10,25 +12,25 @@ import { LoginForm } from '@/features/auth/components/LoginForm';
 import { RegisterForm } from '@/features/auth/components/RegisterForm';
 import type { AuthView } from '@/features/auth/constants';
 
-const VIEWS: Record<AuthView, { title: string; description: string; Form: ComponentType }> = {
+const VIEWS: Record<AuthView, { titleKey: ParseKeys; descriptionKey: ParseKeys; Form: ComponentType }> = {
     login: {
-        title: 'Sign in',
-        description: 'Enter your email and password to continue.',
+        titleKey: 'auth.dialog.login.title',
+        descriptionKey: 'auth.dialog.login.description',
         Form: LoginForm,
     },
     register: {
-        title: 'Create account',
-        description: 'Enter an email and a password to get started.',
+        titleKey: 'auth.dialog.register.title',
+        descriptionKey: 'auth.dialog.register.description',
         Form: RegisterForm,
     },
     forgot: {
-        title: 'Forgot password',
-        description: 'Enter your email and we will send you a link to reset your password.',
+        titleKey: 'auth.dialog.forgot.title',
+        descriptionKey: 'auth.dialog.forgot.description',
         Form: ForgotPasswordForm,
     },
     'check-email': {
-        title: 'Check your email',
-        description: 'Open the link we emailed you to verify your address, then sign in with your password. It works for 24 hours.',
+        titleKey: 'auth.dialog.checkEmail.title',
+        descriptionKey: 'auth.dialog.checkEmail.description',
         Form: CheckEmailView,
     },
 };
@@ -40,6 +42,7 @@ type AuthDialogProps = {
 
 /** Header "Log in" button plus the auth dialog. The open view lives in the home page URL (`/?auth=login`, `register`, `forgot` or `check-email`). */
 export const AuthDialog = ({ triggerLabel }: AuthDialogProps) => {
+    const { t } = useTranslation();
     const { auth } = useSearch({ strict: false });
     const navigate = useNavigate();
 
@@ -47,7 +50,7 @@ export const AuthDialog = ({ triggerLabel }: AuthDialogProps) => {
     const [lastView, setLastView] = useState<AuthView>('login');
     if (auth !== undefined && auth !== lastView) setLastView(auth);
 
-    const { title, description, Form } = VIEWS[auth ?? lastView];
+    const { titleKey, descriptionKey, Form } = VIEWS[auth ?? lastView];
 
     const handleOpenChange = (open: boolean) => {
         void navigate({ to: '/', search: open ? { auth: 'login' } : {}, replace: !open });
@@ -58,8 +61,8 @@ export const AuthDialog = ({ triggerLabel }: AuthDialogProps) => {
             <DialogTrigger render={<Button variant='outline' size='default' className='text-[15px]' />}>{triggerLabel}</DialogTrigger>
             <DialogContent className='gap-5 sm:max-w-sm'>
                 <DialogHeader className='pr-8'>
-                    <DialogTitle className='text-lg font-semibold'>{title}</DialogTitle>
-                    <DialogDescription>{description}</DialogDescription>
+                    <DialogTitle className='text-lg font-semibold'>{t(titleKey)}</DialogTitle>
+                    <DialogDescription>{t(descriptionKey)}</DialogDescription>
                 </DialogHeader>
                 <Form />
             </DialogContent>

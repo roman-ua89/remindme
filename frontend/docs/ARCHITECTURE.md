@@ -133,7 +133,7 @@ src/
   lib/                       # app-wide utilities and clients
   stores/                    # Zustand — cross-route client state
   hooks/                     # hooks used by 2+ features only
-  i18n/                      # i18next setup; locales/uk.json (default) and en.json
+  i18n/                      # i18next setup; locales/{uk,en}/ with one JSON file per area (uk default)
 ```
 
 Path alias: **`@/`** → `src/`.

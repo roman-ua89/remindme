@@ -4,16 +4,15 @@ import { initReactI18next } from 'react-i18next';
 import { DEFAULT_LANGUAGE, languageSchema } from '@remindme/contracts/auth';
 import type { Language } from '@remindme/contracts/auth';
 
-import en from './locales/en.json';
-import uk from './locales/uk.json';
+import en from './locales/en';
+import uk from './locales/uk';
 
 /** localStorage key: the language this browser shows. A guest's pick, or the account's language once it has loaded. */
 export const LANGUAGE_STORAGE_KEY = 'remindme_language';
 
 const resources = {
     en: { translation: en },
-    // `satisfies` makes a key missing from uk.json a type error.
-    uk: { translation: uk satisfies typeof en },
+    uk: { translation: uk },
 };
 
 /** Any value (a stored or an API one) as a supported language; anything else is the default. */

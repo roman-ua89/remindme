@@ -4,6 +4,7 @@ import { EntityReadOnlyContent } from '@/features/entities/components/EntityRead
 import { useEntity } from '@/features/entities/queries/use-entity';
 import { toEntityFormValues } from '@/features/entities/utils/to-form-values';
 import { X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface IProps {
     categoryId: string;
@@ -13,6 +14,7 @@ interface IProps {
 }
 
 export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode }: IProps) => {
+    const { t } = useTranslation();
     const {
         data: entity,
         isLoading: isEntityLoading,
@@ -26,7 +28,7 @@ export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode
     if (isEntityLoading) {
         return (
             <PageContainer className='flex flex-col gap-4 py-8'>
-                <p className='text-muted-foreground'>Loading card preview…</p>
+                <p className='text-muted-foreground'>{t('entities.preview.loading')}</p>
             </PageContainer>
         );
     }
@@ -35,12 +37,12 @@ export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode
         return (
             <PageContainer className='flex flex-col gap-4 py-8'>
                 <div className='flex items-center justify-between gap-4'>
-                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>Card not found</h1>
+                    <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('entities.cards.notFound')}</h1>
                     <Button type='button' variant='outline' onClick={togglePreviewMode}>
-                        Close Preview
+                        {t('entities.preview.close')}
                     </Button>
                 </div>
-                <p className='text-muted-foreground'>Unable to load card preview.</p>
+                <p className='text-muted-foreground'>{t('entities.preview.unableToLoad')}</p>
             </PageContainer>
         );
     }
@@ -50,9 +52,9 @@ export const EntityPreview = ({ categoryId, topicId, entityId, togglePreviewMode
     return (
         <PageContainer className='py-8'>
             <div className='mb-6 flex items-center justify-between gap-4'>
-                <h1 className='font-heading text-2xl font-semibold tracking-tight'>Preview</h1>
+                <h1 className='font-heading text-2xl font-semibold tracking-tight'>{t('entities.preview.title')}</h1>
                 <Button type='button' variant='outline' onClick={togglePreviewMode}>
-                    <X /> Close Preview
+                    <X /> {t('entities.preview.close')}
                 </Button>
             </div>
 

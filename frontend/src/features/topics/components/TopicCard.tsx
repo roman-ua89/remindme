@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
     AlertDialog,
@@ -30,6 +31,7 @@ type TopicCardProps = {
 };
 
 export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardProps) => {
+    const { t } = useTranslation();
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const { mutateAsync: setTopicVisibility } = useSetTopicVisibility();
     const canDelete = topic.entityCount === 0;
@@ -47,15 +49,11 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                     {topic.name}
                 </Link>
             }
-            meta={`${topic.entityCount} ${topic.entityCount === 1 ? 'card' : 'cards'}`}
+            meta={t('topics.cardCount', { count: topic.entityCount })}
             hidden={topic.visibility === 'excluded'}
             details={
                 <>
-                    <EntityMarkerDots
-                        hidden={topic.hasExcludedEntities}
-                        hiddenLabel='Some cards are hidden from the Player'
-                        markers={topic.markers}
-                    />
+                    <EntityMarkerDots hidden={topic.hasExcludedEntities} hiddenLabel={t('topics.someCardsHidden')} markers={topic.markers} />
                     <VisibilitySwitch
                         included={topic.visibility === 'included'}
                         disabled={topic.entityCount === 0}
@@ -66,9 +64,9 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                                 visibility: included ? 'included' : 'excluded',
                             })
                         }
-                        ariaLabel='Topic visibility'
-                        onTooltip='Exclude all cards in this topic from the Player'
-                        offTooltip='Include all cards in this topic in the Player'
+                        ariaLabel={t('topics.visibilityLabel')}
+                        onTooltip={t('topics.excludeTooltip')}
+                        offTooltip={t('topics.includeTooltip')}
                     />
                 </>
             }
@@ -77,7 +75,7 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                     <PlayButton
                         scope={{ type: 'topic', topicId: topic.id }}
                         disabled={!canPlay}
-                        ariaLabel='Play topic'
+                        ariaLabel={t('topics.playLabel')}
                         className={listRowActionClassName.play}
                         isHighlighted={isHighlighted}
                     />
@@ -90,20 +88,25 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                                         variant='destructive'
                                         size='icon'
                                         className={listRowActionClassName.remove}
-                                        aria-label='Delete topic'
+                                        aria-label={t('topics.deleteLabel')}
                                         disabled
                                     >
                                         <Trash2Icon />
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent>
-                                    <p>Only empty topic can be removed</p>
+                                    <p>{t('topics.onlyEmptyRemovable')}</p>
                                 </TooltipContent>
                             </Tooltip>
                         ) : (
                             <AlertDialogTrigger
                                 render={
-                                    <Button variant='destructive' size='icon' className={listRowActionClassName.remove} aria-label='Delete topic'>
+                                    <Button
+                                        variant='destructive'
+                                        size='icon'
+                                        className={listRowActionClassName.remove}
+                                        aria-label={t('topics.deleteLabel')}
+                                    >
                                         <Trash2Icon />
                                     </Button>
                                 }
@@ -111,15 +114,13 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
                         )}
                         <AlertDialogContent>
                             <AlertDialogHeader>
-                                <AlertDialogTitle>Delete topic?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    This will permanently delete &ldquo;{topic.name}&rdquo;. This action cannot be undone.
-                                </AlertDialogDescription>
+                                <AlertDialogTitle>{t('topics.deleteTitle')}</AlertDialogTitle>
+                                <AlertDialogDescription>{t('topics.deleteDescription', { name: topic.name })}</AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                                <AlertDialogCancel variant='default'>Cancel</AlertDialogCancel>
+                                <AlertDialogCancel variant='default'>{t('common.cancel')}</AlertDialogCancel>
                                 <AlertDialogAction variant='destructive' onClick={handleRemove}>
-                                    Remove
+                                    {t('topics.remove')}
                                 </AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>

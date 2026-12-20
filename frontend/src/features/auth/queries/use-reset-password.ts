@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { resetPassword } from '@/features/auth/api';
 import { clearSessionQueries } from '@/features/auth/queries/clear-session-queries';
+import { translateApiMessage } from '@/i18n/translate';
 import { toastApiError } from '@/lib/auth';
 
 export function useResetPassword() {
@@ -13,7 +14,7 @@ export function useResetPassword() {
     return useMutation({
         mutationFn: resetPassword,
         onSuccess: (result) => {
-            toast.success(result.message);
+            toast.success(translateApiMessage(result));
             // A reset ends every session, so this tab becomes a guest and drops the per-user caches.
             clearSessionQueries(queryClient);
             navigate({ to: '/', search: { auth: 'login' } });
