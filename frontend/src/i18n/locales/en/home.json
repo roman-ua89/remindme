@@ -46,12 +46,7 @@
         },
         "drops_one": "{{count}} drop",
         "drops_other": "{{count}} drops",
-        "todayProgress": "{{earned}} / {{max}} today",
-        "earnHint_one": "Every {{minutes}} minutes of revision earns 1 drop, up to {{count}} drop a day.",
-        "earnHint_other": "Every {{minutes}} minutes of revision earns 1 drop, up to {{count}} drops a day.",
-        "limitReached_one": "You've reached today's limit of {{count}} drop. Come back tomorrow for more.",
-        "limitReached_other": "You've reached today's limit of {{count}} drops. Come back tomorrow for more.",
-        "levelLost": "Your tree shrank by a stage — {{minutes}} minutes of revision grows it back.",
+        "dropRule": "Each card you recall today gives 1 drop.",
         "openCategories": "Open my categories"
     },
     "library": {

@@ -2,6 +2,7 @@ import type { PlayerApiScope, PlayerBatchRequest, PlayerBatchResponse } from '@r
 import type { Prisma } from '@prisma/client';
 
 import type { AuthUser } from '../../middleware/auth.js';
+import { resolveActivityDate } from '../../lib/daily-activity.js';
 import { getCategoryForUser, getEntityByIdForUser, getTopicByIdForUser } from '../../lib/ownership.js';
 import { prisma } from '../../lib/prisma.js';
 import { loadEntitiesWithCategory } from '../entities/entities.service.js';
@@ -78,8 +79,14 @@ export async function markPlayerOpened(user: AuthUser): Promise<void> {
     });
 }
 
-export async function getPlayerBatch(user: AuthUser, input: PlayerBatchRequest): Promise<PlayerBatchResponse> {
+/** `timeZone` is the X-Timezone header; it decides which local day counts as "answered today". */
+export async function getPlayerBatch(
+    user: AuthUser,
+    input: PlayerBatchRequest,
+    timeZone?: string,
+): Promise<PlayerBatchResponse> {
     await assertScopeOwnership(input.scope, user);
+    const activityDate = resolveActivityDate(timeZone);
 
     const where = buildEligibleWhere(input.scope, input.excludeEntityIds);
     if (!where) {
@@ -106,6 +113,6 @@ export async function getPlayerBatch(user: AuthUser, input: PlayerBatchRequest):
     const pickedIds = shuffleIds(candidates.map((candidate) => candidate.id)).slice(0, clampLimit(input.limit));
 
     return {
-        items: await loadEntitiesWithCategory(pickedIds),
+        items: await loadEntitiesWithCategory(pickedIds, activityDate),
     };
 }

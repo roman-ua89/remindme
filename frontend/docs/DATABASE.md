@@ -211,6 +211,8 @@ May exist with zero cards.
 | `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; shown on Topic detail card rows as gray `{count} revised` before the Play button |
 | `skipped_count` | integer | no | Default `0`; incremented when user presses **Skip** in the Player; does not increment `revised_count` |
 | `schedule_count` | integer | no | Player ordering only (not in API DTOs). On create: min `schedule_count` of included cards in the topic, else category, else `0`; +1 on **Done** together with `revised_count` |
+| `recalled_since` | date | yes | First day of the current series of **I remember** answers; `NULL` when there is none. A **Done** that is the card's first answer of the local day sets it when it is `NULL`; **Skip** sets it back to `NULL` |
+| `last_revised_on` | date | yes | Local day of the last answer (**Done** or **Skip**). A card counts as recalled once per day, when its first answer of that day is **Done** |
 | `visibility` | enum / text | no | `included` \| `excluded`; default `included` |
 | `recall_mode` | boolean | no | "Term first" switch, set in the Constructor and saved with the card. Default `true`; existing cards are `true` too. `true` = the Player shows the term and hides the blocks until “Show answer”; `false` = the whole card at once. A card with no blocks is always shown whole |
 | `marker` | smallint | yes | `NULL` = none, `1` = needs edit (blue dot), `2` = to remove (red dot); set from the Constructor or Player toggle; values mirror `ENTITY_MARKER` in contracts |
@@ -228,8 +230,8 @@ Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses 
 
 - **Eligibility:** only `visibility = included` cards enter a Player pack.
 - **Pack contents:** random sample (up to 10) from cards at the **minimum** `schedule_count` among eligible rows not in the client’s `shownEntityIds` for the current round.
-- **After Done:** increment `revised_count` and `schedule_count`; the next card is the next item already in the client pack. The following pack re-queries the min pool.
-- **After Skip:** increment `skipped_count` only; navigation is the same as Done. The card stays in the low pool and can re-enter after a **round reset**.
+- **After Done:** increment `revised_count` and `schedule_count`. If the Done is the card's first answer of the local day (`last_revised_on` before today), also increment `user_daily_activity.recalled_count` (one drop), set `recalled_since` if it is `NULL`, and set `last_revised_on` to today. The next card is the next item already in the client pack. The following pack re-queries the min pool.
+- **After Skip:** increment `skipped_count`, set `recalled_since` to `NULL` and `last_revised_on` to today only where it is `NULL` or an earlier day (it moves forward only); `recalled_count` is not changed and no drop is given. Navigation is the same as Done. The card stays in the low pool and can re-enter after a **round reset**.
 - **Once per round:** each card in scope is shown at most once per round (`shownEntityIds` on the client; no session table). When a pack request returns empty, shown ids are cleared and a new round starts.
 - **Single-card scope:** Play on one card row deals a pack of 1; continue after Done/Skip resets the round and can show the same card again.
 - `visibility = excluded` removes the card from the Player candidate set (still editable on Topic detail / constructor).
@@ -321,6 +323,7 @@ Per-user, per-day revision counters for the Home **Daily activity** chart. Writt
 | `user_id` | UUID | no | PK part; FK → `users.id` (CASCADE); the user who pressed Done/Skip |
 | `activity_date` | date | no | PK part; the user's **local** calendar day (from the `X-Timezone` header the frontend sends; UTC fallback) |
 | `revised_count` | integer | no | Default `0`; +1 per Done that day |
+| `recalled_count` | integer | no | Default `0`; +1 on a card's first answer of the local day when it is Done (one drop each). The drops total is the sum over all days. Never lowered by Skip. The migration fills past days from `revised_count` |
 | `skipped_count` | integer | no | Default `0`; +1 per Skip that day |
 | `updated_at` | timestamptz | no | |
 
@@ -474,8 +477,8 @@ Rules that the schema and application should uphold together (see PRODUCT.md):
 | Card belongs to exactly one topic | `entities.topic_id` NOT NULL FK |
 | Card title required | `entities.title` NOT NULL |
 | Revised / skipped counters start at 0 | `revised_count` / `skipped_count` NOT NULL, default `0`; non-negative |
-| Done increments revised_count | Player **Done** → `revised_count + 1` |
-| Skip does not count as revised | Player **Skip** → `skipped_count + 1` only |
+| Done increments revised_count | Player **Done** → `revised_count + 1`; if the Done is the card's first answer of the local day, also `recalled_count + 1` |
+| Skip does not count as revised or recalled | Player **Skip** → `skipped_count + 1`; `recalled_count` is never lowered |
 | Excluded cards are not Player-eligible | Filter `visibility = 'included'` when building a Player pack |
 | 0–20 constructor blocks per card | Unique positions 0–19; app disables add at 20 |
 | Block order persisted | `entity_blocks.position` |

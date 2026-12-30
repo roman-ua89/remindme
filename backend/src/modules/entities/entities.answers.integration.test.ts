@@ -1,0 +1,188 @@
+import crypto from 'node:crypto';
+
+import { afterAll, describe, expect, it } from 'vitest';
+
+import type { PlayerBatchRequest } from '@remindme/contracts/player';
+
+import type { AuthUser } from '../../middleware/auth.js';
+import { resolveActivityDate } from '../../lib/daily-activity.js';
+import { prisma } from '../../lib/prisma.js';
+import { getPlayerBatch } from '../player/player.service.js';
+import { createEntity, reviseEntity, skipEntity } from './entities.service.js';
+
+/*
+ * Runs against the real database (npm run test:integration). Answers are counted per local day. These tests send no
+ * X-Timezone, so the day is UTC, the same day resolveActivityDate gives for the test. Every row is created here with unique
+ * emails and removed at the end, so the suite can run on the dev database.
+ */
+
+const runId = crypto.randomUUID().slice(0, 8);
+const createdUserIds: string[] = [];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function setUpCard() {
+    const user = await prisma.user.create({
+        data: {
+            email: `entity-answers-${runId}-${createdUserIds.length}@integration.test`,
+            passwordHash: 'not-used-by-this-test',
+            emailVerifiedAt: new Date(),
+        },
+    });
+    createdUserIds.push(user.id);
+
+    const category = await prisma.category.create({ data: { userId: user.id, name: 'Category', position: 0 } });
+    const topic = await prisma.topic.create({ data: { categoryId: category.id, name: 'Topic', position: 0 } });
+    const auth: AuthUser = { id: user.id, roles: [], permissions: ['content:manage_own'] };
+    const card = await createEntity(auth, category.id, topic.id, { title: 'Term', recallMode: true, blocks: [] });
+
+    return { auth, userId: user.id, categoryId: category.id, topicId: topic.id, entityId: card.id };
+}
+
+function today(): Date {
+    return resolveActivityDate(undefined);
+}
+
+async function readCard(entityId: string) {
+    return prisma.entity.findUniqueOrThrow({
+        where: { id: entityId },
+        select: {
+            revisedCount: true,
+            skippedCount: true,
+            scheduleCount: true,
+            recalledSince: true,
+            lastRevisedOn: true,
+        },
+    });
+}
+
+async function readDay(userId: string, activityDate: Date) {
+    return prisma.userDailyActivity.findUniqueOrThrow({
+        where: { userId_activityDate: { userId, activityDate } },
+        select: { revisedCount: true, skippedCount: true, recalledCount: true },
+    });
+}
+
+afterAll(async () => {
+    // Removes whatever this run created, in the order the RESTRICT on topics needs.
+    await prisma.topic.deleteMany({ where: { category: { userId: { in: createdUserIds } } } });
+    await prisma.category.deleteMany({ where: { userId: { in: createdUserIds } } });
+    await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } });
+    await prisma.$disconnect();
+});
+
+describe('answers and recalled cards (database)', () => {
+    it('the first "I remember" of the day sets both dates and counts one recalled card', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const day = today();
+        const card = await readCard(entityId);
+        expect(card.lastRevisedOn).toEqual(day);
+        expect(card.recalledSince).toEqual(day);
+        expect(card.revisedCount).toBe(1);
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 1, skippedCount: 0, recalledCount: 1 });
+    });
+
+    it('a second "I remember" on the same day keeps the series and does not count the card again', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const day = today();
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toEqual(day);
+        expect(card.revisedCount).toBe(2);
+        expect(card.scheduleCount).toBe(2);
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 1 });
+    });
+
+    it('two parallel first "I remember" presses count one recalled card', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+
+        await Promise.all([
+            reviseEntity(auth, categoryId, topicId, entityId),
+            reviseEntity(auth, categoryId, topicId, entityId),
+        ]);
+
+        const card = await readCard(entityId);
+        expect(card.revisedCount).toBe(2);
+        expect(await readDay(userId, today())).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 1 });
+    });
+
+    it('"Not yet" ends the series and keeps the recalled card of the day', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        await skipEntity(auth, categoryId, topicId, entityId);
+
+        const day = today();
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toBeNull();
+        expect(card.lastRevisedOn).toEqual(day);
+        expect(card.skippedCount).toBe(1);
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 1, skippedCount: 1, recalledCount: 1 });
+    });
+
+    it('"I remember" after "Not yet" on the same day starts no series and counts no card', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        await reviseEntity(auth, categoryId, topicId, entityId);
+        await skipEntity(auth, categoryId, topicId, entityId);
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const day = today();
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toBeNull();
+        expect(card.lastRevisedOn).toEqual(day);
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 2, skippedCount: 1, recalledCount: 1 });
+    });
+
+    it('the next day gives a recalled card again and keeps an existing recalledSince', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        await reviseEntity(auth, categoryId, topicId, entityId);
+        // Pretend the series began two days ago and the last answer was yesterday, so the next press is the day's first.
+        const day = today();
+        const seriesStart = new Date(day.getTime() - 2 * DAY_MS);
+        await prisma.entity.update({
+            where: { id: entityId },
+            data: { recalledSince: seriesStart, lastRevisedOn: new Date(day.getTime() - DAY_MS) },
+        });
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const card = await readCard(entityId);
+        expect(card.lastRevisedOn).toEqual(day);
+        expect(card.recalledSince).toEqual(seriesStart);
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 2 });
+    });
+
+    it('a "Not yet" from an earlier timezone does not move the day back, so the card gives no second drop', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        const kiritimatiDay = resolveActivityDate('Pacific/Kiritimati');
+        await reviseEntity(auth, categoryId, topicId, entityId, 'Pacific/Kiritimati');
+        // Kiritimati is UTC+14 and Pago Pago UTC-11, 25 hours apart, so Pago Pago's day is always the earlier one.
+        await skipEntity(auth, categoryId, topicId, entityId, 'Pacific/Pago_Pago');
+
+        await reviseEntity(auth, categoryId, topicId, entityId, 'Pacific/Kiritimati');
+
+        const card = await readCard(entityId);
+        expect(card.lastRevisedOn).toEqual(kiritimatiDay);
+        expect(card.recalledSince).toBeNull();
+        expect(await readDay(userId, kiritimatiDay)).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 1 });
+    });
+
+    it('the Player batch marks a card answered today before and after its answer', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+        const input: PlayerBatchRequest = { scope: { type: 'topic', topicId }, excludeEntityIds: [], limit: 10 };
+
+        const before = await getPlayerBatch(auth, input);
+        expect(before.items.map((item) => [item.id, item.answeredToday])).toEqual([[entityId, false]]);
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const after = await getPlayerBatch(auth, input);
+        expect(after.items.map((item) => [item.id, item.answeredToday])).toEqual([[entityId, true]]);
+    });
+});

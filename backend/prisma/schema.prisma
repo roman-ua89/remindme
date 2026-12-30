@@ -61,6 +61,8 @@ model UserDailyActivity {
   activityDate DateTime @map("activity_date") @db.Date
   revisedCount Int      @default(0) @map("revised_count")
   skippedCount Int      @default(0) @map("skipped_count")
+  /// Cards recalled on this day: each card counts once, when its first answer of the day is Done; Skip never lowers it
+  recalledCount Int     @default(0) @map("recalled_count")
   /// Seconds the Player page was open on this day
   playerSeconds Int     @default(0) @map("player_seconds")
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -211,6 +213,10 @@ model Entity {
   skippedCount  Int              @default(0) @map("skipped_count")
   /// Player ordering: revisedCount + offset set at creation (min of topic, else category), so new cards join the current tier
   scheduleCount Int              @default(0) @map("schedule_count")
+  /// First day of the current series of "I remember" answers; null when there is none. Skip sets it back to null
+  recalledSince DateTime?        @map("recalled_since") @db.Date
+  /// Local day of the last answer (Done or Skip), moves forward only; a card counts as recalled once per day, when its first answer of that day is Done
+  lastRevisedOn DateTime?        @map("last_revised_on") @db.Date
   visibility    EntityVisibility @default(included)
   /// "Term first" switch: true = the Player shows the term and hides the blocks until "Show answer"; false = the whole card at once
   recallMode    Boolean          @default(true) @map("recall_mode")

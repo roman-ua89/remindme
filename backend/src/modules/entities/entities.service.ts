@@ -17,7 +17,12 @@ import type { BlockType, EntityBlock, EntityVisibility, Prisma } from '@prisma/c
 
 import type { AuthUser } from '../../middleware/auth.js';
 import { getEntityByIdForUser, getEntityForUser, getTopicForUser } from '../../lib/ownership.js';
-import { recordDailyActivity, resolveActivityDate } from '../../lib/daily-activity.js';
+import {
+    isAnsweredOnDay,
+    recordDailyActivity,
+    recordRecalledCard,
+    resolveActivityDate,
+} from '../../lib/daily-activity.js';
 import { badRequest } from '../../lib/errors.js';
 import { mediaUrl } from '../../lib/media-url.js';
 import { getPaginationSkip, toPaginatedResponse } from '../../lib/pagination.js';
@@ -164,7 +169,7 @@ async function loadEntityWithBlocks(entityId: string): Promise<Entity> {
     };
 }
 
-export async function loadEntitiesWithCategory(entityIds: string[]): Promise<PlayerBatchItem[]> {
+export async function loadEntitiesWithCategory(entityIds: string[], activityDate: Date): Promise<PlayerBatchItem[]> {
     if (entityIds.length === 0) {
         return [];
     }
@@ -193,6 +198,7 @@ export async function loadEntitiesWithCategory(entityIds: string[]): Promise<Pla
                 categoryId: entity.topic.categoryId,
                 categoryName: entity.topic.category.name,
                 topicName: entity.topic.name,
+                answeredToday: isAnsweredOnDay(entity.lastRevisedOn, activityDate),
                 blocks: entity.blocks.map((block) => toBlockResponse(block as BlockWithRows)),
             },
         ];
@@ -395,6 +401,14 @@ export async function deleteEntity(
     await deleteMediaAssetsIfUnreferenced(mediaAssetIds);
 }
 
+/**
+ * Matches the card only when it is not answered yet on the local day: never answered, or last answered on an earlier day.
+ * Done and Skip both use it, so lastRevisedOn only ever moves forward.
+ */
+function notAnsweredOnDayWhere(entityId: string, activityDate: Date): Prisma.EntityWhereInput {
+    return { id: entityId, OR: [{ lastRevisedOn: null }, { lastRevisedOn: { lt: activityDate } }] };
+}
+
 export async function reviseEntity(
     user: AuthUser,
     categoryId: string,
@@ -406,6 +420,20 @@ export async function reviseEntity(
     const activityDate = resolveActivityDate(timeZone);
 
     const entity = await prisma.$transaction(async (tx) => {
+        // Only the first answer of the local day counts as recalled. This conditional update is the claim: a parallel
+        // second press waits for the first commit, then finds lastRevisedOn already set to today and matches no row.
+        const claim = await tx.entity.updateMany({
+            where: notAnsweredOnDayWhere(entityId, activityDate),
+            data: { lastRevisedOn: activityDate },
+        });
+        if (claim.count === 1) {
+            await tx.entity.updateMany({
+                where: { id: entityId, recalledSince: null },
+                data: { recalledSince: activityDate },
+            });
+            await recordRecalledCard(tx, user.id, activityDate);
+        }
+
         const updated = await tx.entity.update({
             where: { id: entityId },
             data: { revisedCount: { increment: 1 }, scheduleCount: { increment: 1 } },
@@ -428,9 +456,16 @@ export async function skipEntity(
     const activityDate = resolveActivityDate(timeZone);
 
     const entity = await prisma.$transaction(async (tx) => {
+        // Skip ends the series and counts as answered today; the day's recalled cards (recalledCount) are never lowered.
+        // The day moves forward only: a "Not yet" from an earlier timezone must not pull lastRevisedOn back, or the card
+        // could give a second drop that day. So the claim is the same conditional update as reviseEntity's.
+        await tx.entity.updateMany({
+            where: notAnsweredOnDayWhere(entityId, activityDate),
+            data: { lastRevisedOn: activityDate },
+        });
         const updated = await tx.entity.update({
             where: { id: entityId },
-            data: { skippedCount: { increment: 1 } },
+            data: { skippedCount: { increment: 1 }, recalledSince: null },
         });
         await recordDailyActivity(tx, user.id, activityDate, 'skipped');
         return updated;

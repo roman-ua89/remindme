@@ -45,6 +45,24 @@ export async function recordDailyActivity(
     });
 }
 
+/** Counts one recalled card on the day; called only when a Done is the card's first answer of that local day (see reviseEntity). */
+export async function recordRecalledCard(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    activityDate: Date,
+): Promise<void> {
+    await tx.userDailyActivity.upsert({
+        where: { userId_activityDate: { userId, activityDate } },
+        create: { userId, activityDate, recalledCount: 1 },
+        update: { recalledCount: { increment: 1 } },
+    });
+}
+
+/** True when the card was last answered (Done or Skip) on the given local day or later. Never answered = false. */
+export function isAnsweredOnDay(lastRevisedOn: Date | null, activityDate: Date): boolean {
+    return lastRevisedOn !== null && lastRevisedOn >= activityDate;
+}
+
 /** Adds Player time to the day's row; increments (never overwrites) so concurrent tabs can't clobber each other. */
 export async function recordPlayerSeconds(
     client: Prisma.TransactionClient,

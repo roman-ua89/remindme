@@ -31,7 +31,7 @@ The app is [live](https://remindme-app-desktop.vercel.app), and the images are a
 ```mermaid
 flowchart LR
     A["Build<br/>Category → Topic → Card"] --> B["Revise<br/>in the Player"]
-    B --> C["Earn drops<br/>10 min = 1 drop"]
+    B --> C["Earn drops<br/>1 card recalled = 1 drop"]
     C --> D["Grow your tree<br/>6 levels"]
     D -.->|"come back tomorrow"| B
 ```
@@ -46,7 +46,7 @@ flowchart LR
 <td width="50%" valign="top" align="center">
 <a href="docs/images/home-user.png" target="_blank"><img src="docs/images/home-user.png" width="400" alt="Home, signed in" /></a><br />
 <b>Home, signed in</b><br />
-<sub>Your tree, today's drops, library totals and monthly activity charts.</sub>
+<sub>Your tree and its drops, library totals and monthly activity charts.</sub>
 </td>
 </tr>
 <tr>
@@ -139,7 +139,7 @@ Source: [docs/orchestrator.md](docs/orchestrator.md).
 - **Card constructor.** A card is a title plus up to 20 ordered blocks: rich text (TipTap), code (CodeMirror), image, list or link. Reorder blocks by drag and drop and preview before saving.
 - **Player.** Revise cards in small packs, least-revised first, with a timer and pack progress. The term comes first, and **Show answer** (`Space`) opens the rest. **I remember** and **Not yet** (keyboard: `2` / `1`) update each card's revision counts.
 - **Fair scheduling.** New cards join the current revision tier instead of jumping the queue.
-- **Progress.** Monthly **Daily activity** and **Revision time** charts, counted by your local day, plus a tree with six growth levels: time in the Player earns drops, missed days take them away.
+- **Progress.** Monthly **Daily activity** and **Revision time** charts, counted by your local day, plus a tree with six growth levels: each card you recall earns a drop, at most one per card per day, and the tree never shrinks.
 - **Visibility and markers.** Hide whole topics or single cards from the Player without deleting them.
 - **Accounts.** Cookie-based login with roles and permissions; admins can manage users.
 

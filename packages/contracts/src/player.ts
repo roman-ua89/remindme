@@ -27,6 +27,8 @@ export const playerBatchItemSchema = entitySchema.extend({
   categoryId: z.string().uuid(),
   categoryName: z.string(),
   topicName: z.string(),
+  /** True when the card was already answered (Done or Skip) on the local day of the request (X-Timezone). */
+  answeredToday: z.boolean(),
 })
 
 export const playerBatchResponseSchema = z.object({

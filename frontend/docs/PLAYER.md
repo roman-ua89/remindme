@@ -16,8 +16,8 @@ The Player (`/player`) is where the user revises information they already added.
 
 | Action | Database | Navigation |
 |--------|----------|------------|
-| **Done** | `revised_count + 1` | Next item in the current pack |
-| **Skip** | `skipped_count + 1` | Next item in the current pack |
+| **Done** | `revised_count + 1`; if it is the card's first answer of the local day, also `user_daily_activity.recalled_count + 1` (one drop) | Next item in the current pack |
+| **Skip** | `skipped_count + 1`; no drop; ends the card's series of **I remember** answers | Next item in the current pack |
 | **Stop** | No change for the current card | Home (`/`) |
 
 There is **no server session table**. The frontend holds the current pack and the ids shown in the current **round**.
@@ -90,7 +90,7 @@ A card has two states. `isAnswerHidden(session)` decides which one is on screen:
 | State         | When                                         | On screen                                                                                                                                                                                                           |
 | ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Answer hidden | Recall card with blocks, answer not open     | The title and `RecallPanel`: "Try to recall it first" and **Show answer**. The blocks are not rendered. **Not yet** and **I remember** are disabled, and the hint reads "The buttons work once you see the answer." |
-| Whole card    | Recall switch off, no blocks, or answer open | The title and all blocks, as before. Both buttons are on                                                                                                                                                            |
+| Whole card    | Recall switch off, no blocks, or answer open | The title and all blocks, as before. Both buttons are on. If the card was already answered today, the hint reads "You already answered this card today. It can give a new drop tomorrow." instead of the key hints                                                                                                                                                            |
 
 - `showAnswer(session)` sets `isAnswerShown` to `true`. It runs from **Show answer** or from Space.
 - `applyBatch` and `advanceAfterAction` set `isAnswerShown` back to `false`, so each new card starts hidden when it is a recall card.
@@ -127,11 +127,11 @@ Ignored with Ctrl, Cmd, Alt or Shift, on key repeat, while typing in a field, wh
 
 ```ts
 {
-  items: Array<Entity & { categoryId: string }>
+  items: Array<Entity & { categoryId: string; categoryName: string; topicName: string; answeredToday: boolean }>
 }
 ```
 
-Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can call the nested revise/skip routes without another lookup.
+Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can call the nested revise/skip routes without another lookup. `answeredToday` is true when the card was already answered (Done or Skip) on the local day of the request (`X-Timezone`).
 
 **Selection**
 
@@ -141,7 +141,7 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 4. Take rows with `schedule_count = minCount`, shuffle, take up to `limit` ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI.
+New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count.
 
 Done and Skip reuse existing endpoints:
 
@@ -209,10 +209,10 @@ flowchart TD
 The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) against a daily goal (`PLAYER_DAILY_GOAL_MINUTES`, 15/30/60, default 30; later a user setting). The timer turns green when the goal is reached; the Player keeps working.
 
 - **Start value:** `GET /activity/today` → `playerSeconds` for the user's local day (`X-Timezone`). Always refetched on mount; shows `--:--` until it loads (a failed load starts from 0).
-- **Counting:** wall-clock time while `/player` is mounted and the tab is visible (`document.visibilityState`); hidden time earns no drops (`utils/visible-time.ts`). Uses `Date.now()` deltas. Gaps over 2 min between ticks are treated as sleep / bfcache and not counted. A report that crosses a 10-minute mark invalidates the score query.
+- **Counting:** wall-clock time while `/player` is mounted and the tab is visible (`document.visibilityState`); hidden time is not counted (`utils/visible-time.ts`). Uses `Date.now()` deltas. Gaps over 2 min between ticks are treated as sleep / bfcache and not counted. Player time gives no drops, so reports do not refresh the score.
 - **Saving:** elapsed seconds are **added** server-side via `POST /activity/player-time` (`{ seconds: 1..300 }`) every 30 s, on unmount (Stop / navigation), and on `pagehide` (reload, tab close) using `fetch` keepalive. Worst-case loss is one interval (e.g. a browser crash). Several tabs add up instead of overwriting.
 - **Midnight:** when the local day changes the timer restarts from 0; up to one interval of pre-midnight time lands on the new day.
-- **Next-drop chip:** beside the timer, `NextDropChip` shows "Next drop in N min" to the next full 10 minutes, or "3/3 today" at the daily cap (`utils/next-drop.ts`, from the live timer and the score's `maxPerDay`). Rendered inside `PlayerTimer`, hidden until the timer and the score have loaded.
+- **Drops chip:** left of the timer, `DropsTodayChip` shows "N drops today" (`score.earnedToday`, the cards recalled today). `PlayerPage` renders it beside `PlayerTimer`, not inside it, and it stays hidden until the score has loaded. Done invalidates the activity queries, so the chip goes up by one after a drop.
 - The app header (`AppHeader` → `TodayPlayerTime`) shows today's saved total with the same look (static; refetched on each page mount, invalidated when leaving the Player). Markup is shared via `PlayerTimeDisplay`.
 - Home shows the history as the **Revision time** area chart (`features/activity/components/PlayerTimeChart.tsx`).
 
@@ -245,7 +245,6 @@ features/player/
   queries/use-mark-skip.ts          # skipped_count + 1
   hooks/use-player-timer.ts         # daily Player time: counts, reports to POST /activity/player-time
   utils/format-duration.ts          # MM:SS / H:MM:SS
-  utils/next-drop.ts                # minutes to the next drop, or the daily cap
   components/
     PlayerPage.tsx                  # session orchestration
     PlayerProgress.tsx              # pack Progress bar
@@ -257,7 +256,7 @@ features/player/
     PlayerDepleted.tsx              # empty scope
     PlayButton.tsx                  # list-row entry
     PlayerTimer.tsx                 # Player header timer (owns the ticking state)
-    NextDropChip.tsx                # "Next drop in N min" / "3/3 today" beside the timer
+    DropsTodayChip.tsx              # "N drops today" left of the timer
     PlayerTimeDisplay.tsx           # shared timer markup: icon, time, goal, green when reached
     TodayPlayerTime.tsx             # static today's total for AppHeader
 

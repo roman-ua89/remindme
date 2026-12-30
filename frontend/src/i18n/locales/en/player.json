@@ -9,7 +9,8 @@
         "skip": "Not yet",
         "done": "I remember",
         "shortcuts": "<kbd>1</kbd> not yet, <kbd>2</kbd> I remember",
-        "locked": "The buttons work once you see the answer."
+        "locked": "The buttons work once you see the answer.",
+        "answeredToday": "You already answered this card today. It can give a new drop tomorrow."
     },
     "recall": {
         "title": "Try to recall it first",
@@ -38,11 +39,8 @@
         "ofGoal": "of {{minutes}} min",
         "slashGoal": "/ {{minutes}} min"
     },
-    "nextDrop": {
-        "waiting": "Next drop in {{minutes}} min",
-        "capped": "{{max}}/{{max}} today",
-        "rule": "1 drop per {{minutes}} min of revision, up to {{max}} a day"
-    },
+    "dropsToday_one": "{{count}} drop today",
+    "dropsToday_other": "{{count}} drops today",
     "playButton": {
         "noCards": "Category must have at least one card"
     }

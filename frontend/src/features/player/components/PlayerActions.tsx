@@ -11,6 +11,8 @@ type PlayerActionsProps = {
     disabled?: boolean;
     /** The answer is still hidden: Done and Skip are off and the hint says why. */
     locked?: boolean;
+    /** The card was already answered today: the hint says a new drop is not due, in place of the keys. */
+    answeredToday?: boolean;
     /** Draws the onboarding ring around the Skip / Done pair (Tip 3). */
     isHighlighted?: boolean;
     /** Lets the page focus Done, e.g. after Tip 3's "Got it". */
@@ -19,7 +21,15 @@ type PlayerActionsProps = {
     onSkip: () => void;
 };
 
-export const PlayerActions = ({ disabled = false, locked = false, isHighlighted = false, doneButtonRef, onDone, onSkip }: PlayerActionsProps) => {
+export const PlayerActions = ({
+    disabled = false,
+    locked = false,
+    answeredToday = false,
+    isHighlighted = false,
+    doneButtonRef,
+    onDone,
+    onSkip,
+}: PlayerActionsProps) => {
     const { t } = useTranslation();
     const isOff = disabled || locked;
 
@@ -35,7 +45,13 @@ export const PlayerActions = ({ disabled = false, locked = false, isHighlighted 
                 </Button>
             </div>
             <p className='text-sm text-muted-foreground'>
-                {locked ? t('player.actions.locked') : <Trans i18nKey='player.actions.shortcuts' components={{ kbd: <Kbd /> }} />}
+                {locked ? (
+                    t('player.actions.locked')
+                ) : answeredToday ? (
+                    t('player.actions.answeredToday')
+                ) : (
+                    <Trans i18nKey='player.actions.shortcuts' components={{ kbd: <Kbd /> }} />
+                )}
             </p>
         </div>
     );
