@@ -3,8 +3,8 @@
         "eyebrow": "A few minutes a day",
         "title": "Remember what you've learned.",
         "subtitle": "Make your own cards, review them in short daily sessions, and watch your tree grow as your knowledge sticks.",
-        "createAccount": "Create a free account",
-        "createAccountHint": "Free. Takes about 30 seconds."
+        "createAccount": "Create an account",
+        "createAccountHint": "Takes about 30 seconds."
     },
     "howItWorks": {
         "eyebrow": "How it works",
@@ -23,7 +23,7 @@
             },
             "revise": {
                 "title": "Revise a few minutes a day",
-                "text": "Press Play. Cards come in short packs, least-revised first. Mark each Done or Skip.",
+                "text": "Press Play. Cards come in short packs, least-revised first.",
                 "imageAlt": "The Player showing one card with Skip and Done buttons below it."
             },
             "tree": {

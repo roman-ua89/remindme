@@ -240,6 +240,22 @@ The app has no analytics or event log today (see "Session history / event log" a
 
 ---
 
+## Card states on Home (for the future)
+
+> **Status: for the future.** Needs the card states first; they are not stored today. Rules, data and design: [docs/first-impression-research.md](../../docs/first-impression-research.md) (§5 and §9).
+
+For a logged-in user, Home shows how many of their cards are in each state:
+
+| Metric | Example | How to calculate |
+|--------|---------|------------------|
+| New (Нові) | 12 | cards that were never answered |
+| Learning (Вчу) | 43 | cards answered, but not yet memorized |
+| Memorized (Закріплено) | 32 | cards recalled over at least 7 days with no "Not yet" in between |
+
+Count the user's cards by `entities.memory_state` (planned column). Cards hidden from the Player are not counted.
+
+---
+
 ## Admin Overview metrics (for the future)
 
 > **Status: for the future.** Candidates only. The Overview built in task 72 ([ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md)) shows the design's 4 tiles: *Registered users*, *Active in last 7 days*, *Not verified yet* and *Cards total*; the rest stay ideas for **Account settings → Administration → Overview**.
