@@ -5,6 +5,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { PlayerBatchRequest } from '@remindme/contracts/player';
 
 import type { AuthUser } from '../../middleware/auth.js';
+import { resolveActivityDate } from '../../lib/daily-activity.js';
+import { addDays } from '../../lib/memory-state.js';
 import { prisma } from '../../lib/prisma.js';
 import { createEntity, setEntityVisibility } from '../entities/entities.service.js';
 import { getPlayerBatch } from './player.service.js';
@@ -42,6 +44,19 @@ async function createCard(auth: AuthUser, categoryId: string, topicId: string, t
     const card = await createEntity(auth, categoryId, topicId, { title, recallMode: true, blocks: [] });
 
     return card.id;
+}
+
+/** Sets the fields the Player order reads; the dates are local days as UTC-midnight Dates. */
+async function setMemory(
+    entityId: string,
+    memory: {
+        memoryState: 'learning' | 'memorized';
+        recalledSince: Date | null;
+        lastRevisedOn: Date | null;
+        nextOn: Date | null;
+    },
+): Promise<void> {
+    await prisma.entity.update({ where: { id: entityId }, data: memory });
 }
 
 function allScope(excludeEntityIds: string[] = []): PlayerBatchRequest {
@@ -109,5 +124,74 @@ describe('player batch, all scope (database)', () => {
         await createCategoryWithTopic(auth.id, 'Empty', 0);
 
         expect(await getPlayerBatch(auth, allScope())).toEqual({ items: [] });
+    });
+});
+
+describe('player batch, order of the pack (database)', () => {
+    it('with a limit of 3 picks the forgotten, the due and a new card over the cards not due yet', async () => {
+        const auth = await createUser();
+        const { categoryId, topicId } = await createCategoryWithTopic(auth.id, 'History', 0);
+        const today = resolveActivityDate('UTC');
+        const day = (offset: number) => addDays(today, offset);
+        const newOne = await createCard(auth, categoryId, topicId, 'New');
+        const forgotten = await createCard(auth, categoryId, topicId, 'Forgotten');
+        const due = await createCard(auth, categoryId, topicId, 'Due');
+        const notDueLearning = await createCard(auth, categoryId, topicId, 'Not due, learning');
+        const notDueMemorized = await createCard(auth, categoryId, topicId, 'Not due, memorized');
+        // "Not yet" yesterday: no series, due today.
+        await setMemory(forgotten, {
+            memoryState: 'learning',
+            recalledSince: null,
+            lastRevisedOn: day(-1),
+            nextOn: day(0),
+        });
+        // A series that is due today.
+        await setMemory(due, {
+            memoryState: 'learning',
+            recalledSince: day(-3),
+            lastRevisedOn: day(-1),
+            nextOn: day(0),
+        });
+        await setMemory(notDueLearning, {
+            memoryState: 'learning',
+            recalledSince: day(-1),
+            lastRevisedOn: day(-1),
+            nextOn: day(2),
+        });
+        await setMemory(notDueMemorized, {
+            memoryState: 'memorized',
+            recalledSince: day(-40),
+            lastRevisedOn: day(-10),
+            nextOn: day(30),
+        });
+
+        const batch = await getPlayerBatch(
+            auth,
+            { scope: { type: 'category', categoryId }, excludeEntityIds: [], limit: 3 },
+            'UTC',
+        );
+
+        expect(batch.items.map((item) => item.id).sort()).toEqual([forgotten, due, newOne].sort());
+    });
+
+    it('a single-card scope returns the card although its next_on is in the future', async () => {
+        const auth = await createUser();
+        const { categoryId, topicId } = await createCategoryWithTopic(auth.id, 'History', 0);
+        const card = await createCard(auth, categoryId, topicId, 'Memorized');
+        const today = resolveActivityDate('UTC');
+        await setMemory(card, {
+            memoryState: 'memorized',
+            recalledSince: addDays(today, -10),
+            lastRevisedOn: addDays(today, -1),
+            nextOn: addDays(today, 30),
+        });
+
+        const batch = await getPlayerBatch(
+            auth,
+            { scope: { type: 'entity', entityId: card }, excludeEntityIds: [], limit: 3 },
+            'UTC',
+        );
+
+        expect(batch.items.map((item) => item.id)).toEqual([card]);
     });
 });

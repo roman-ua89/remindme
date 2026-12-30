@@ -670,7 +670,7 @@ backend/
       categories/         # CRUD root of content tree
       topics/             # nested under category
       entities/           # nested under topic; blocks; revise/skip; first card (/entities/first)
-      player/             # POST /player/batch — min schedule_count sample; POST /player/opened — users.player_opened_at
+      player/             # POST /player/batch — pack order from lib/player-order.ts (pickPack); POST /player/opened — users.player_opened_at
       media/              # upload + serve files
       users/              # admin user management
       admin/              # GET /admin/overview — admin Overview numbers

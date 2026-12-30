@@ -218,7 +218,7 @@ model Entity {
   position      Int
   revisedCount  Int              @default(0) @map("revised_count")
   skippedCount  Int              @default(0) @map("skipped_count")
-  /// Player ordering: revisedCount + offset set at creation (min of topic, else category), so new cards join the current tier
+  /// Read by the category completion and to set a new card's own value, not by the Player order (lib/player-order.ts): revisedCount + offset set at creation (min of topic, else category)
   scheduleCount Int              @default(0) @map("schedule_count")
   /// First day of the current series of "I remember" answers; null when there is none. Skip sets it back to null
   recalledSince DateTime?        @map("recalled_since") @db.Date

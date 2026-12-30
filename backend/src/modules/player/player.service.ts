@@ -4,6 +4,7 @@ import type { Prisma } from '@prisma/client';
 import type { AuthUser } from '../../middleware/auth.js';
 import { resolveActivityDate } from '../../lib/daily-activity.js';
 import { getCategoryForUser, getEntityByIdForUser, getTopicByIdForUser } from '../../lib/ownership.js';
+import { pickPack, shuffle } from '../../lib/player-order.js';
 import { prisma } from '../../lib/prisma.js';
 import { loadEntitiesWithCategory } from '../entities/entities.service.js';
 
@@ -12,19 +13,6 @@ const MAX_PLAYER_BATCH_SIZE = 10;
 
 function clampLimit(limit: number): number {
     return Math.min(Math.max(1, limit), MAX_PLAYER_BATCH_SIZE);
-}
-
-function shuffleIds(ids: string[]): string[] {
-    const copy = [...ids];
-
-    for (let index = copy.length - 1; index > 0; index -= 1) {
-        const swapIndex = Math.floor(Math.random() * (index + 1));
-        const current = copy[index]!;
-        copy[index] = copy[swapIndex]!;
-        copy[swapIndex] = current;
-    }
-
-    return copy;
 }
 
 async function assertScopeOwnership(scope: PlayerApiScope, user: AuthUser): Promise<void> {
@@ -110,24 +98,19 @@ export async function getPlayerBatch(
         return { items: [] };
     }
 
-    const minResult = await prisma.entity.aggregate({
+    const cards = await prisma.entity.findMany({
         where,
-        _min: { scheduleCount: true },
-    });
-
-    if (minResult._min.scheduleCount === null) {
-        return { items: [] };
-    }
-
-    const candidates = await prisma.entity.findMany({
-        where: {
-            ...where,
-            scheduleCount: minResult._min.scheduleCount,
+        select: {
+            id: true,
+            memoryState: true,
+            recalledSince: true,
+            lastRevisedOn: true,
+            nextOn: true,
+            createdAt: true,
         },
-        select: { id: true },
     });
 
-    const pickedIds = shuffleIds(candidates.map((candidate) => candidate.id)).slice(0, clampLimit(input.limit));
+    const pickedIds = shuffle(pickPack(cards, activityDate, clampLimit(input.limit)));
 
     return {
         items: await loadEntitiesWithCategory(pickedIds, activityDate),

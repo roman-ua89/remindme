@@ -655,7 +655,7 @@ Revision flow — **Player** page at `/player` ([PRODUCT.md §3.5](PRODUCT.md), 
 
 ```
 features/player/
-  constants.ts                # PLAYER_BATCH_SIZE = 10
+  constants.ts                # PLAYER_BATCH_SIZE = 3
   api.ts                      # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
   types.ts                    # PlayerScope, PlayerSessionState, PlayerBatchItem
   queries/

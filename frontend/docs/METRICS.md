@@ -28,13 +28,13 @@ RemindMe is a **revision** tool (not a learning platform). Metrics should reinfo
 | Daily activity | `user_daily_activity`: revised, skipped and recalled per user per local day; shown as the **Daily activity** stacked bar chart on Home (month view) |
 | Time in Player | `user_daily_activity.player_seconds` per local day; live timer in the Player header vs a daily goal (15/30/60 min, default 30), and the **Revision time** area chart on Home (month view). See [PLAYER.md](PLAYER.md#71-daily-timer) |
 | Score (drops and level) | Worked out on each `GET /activity/score` request as the sum of `user_daily_activity.recalled_count` over all days: 1 drop per card recalled (at most one per card per local day), levels open at 0, 1, 10, 30, 70 and 150 drops, sun = `ceil(level / 2)`. Nothing decays. Not stored; shown on the Home tree panel (see [PRODUCT.md §3.3](PRODUCT.md)) |
-| Category round progress | `completion` on `GET /categories`: `floor(100 × included cards with scheduleCount > category min / included cards)`, i.e. progress through the current Player round (resets to 0% when a round completes); shown as **revised N%** on category rows |
+| Category round progress | `completion` on `GET /categories`: `floor(100 × included cards with scheduleCount > category min / included cards)`, i.e. the share of cards remembered more often than the least remembered one. It no longer follows the Player's packs, which do not read `schedule_count`, and step 7 of the plan ([first-impression-research.md §5.2](../../docs/first-impression-research.md)) replaces it with memory counts; shown as **revised N%** on category rows |
 | Library totals | Categories / topics / cards counted live by `GET /stats/library`, plus `includedEntitiesCount` (cards not hidden); shown as **Your library** on Home once the user has ever created a card (cached 1 day, invalidated by create/delete and by card or topic visibility changes) |
 | Session history / event log | **None** — Player session queue is client-side only |
 | Global aggregates | Only the daily rollup above; otherwise card-level counters |
 | Statistics page | **Removed** from product spec (see PRODUCT.md changelog) |
 
-Player scheduling already favors cards at **minimum** `revisedCount` in scope. Metrics about coverage and balance align naturally with this behavior.
+Player scheduling already favors cards that are new, forgotten or due in scope (see [PLAYER.md](PLAYER.md) §5). Metrics about coverage and balance align naturally with this behavior.
 
 ---
 
@@ -48,7 +48,7 @@ These need little or no new backend work.
 |--------|----------------|
 | **Revised at least once** — e.g. `12/18 cards revised` | Clear progress; empty states feel less discouraging |
 | **Never revised** — count at `revisedCount = 0` | Direct "start here" nudge |
-| **Behind the pack** — cards at minimum `revisedCount` in scope | Matches Player scheduling; tells users what the app will prioritize |
+| **Behind the pack** — cards due now (`next_on` on or before today) in scope | Matches Player scheduling; tells users what the app will prioritize |
 | **Most revised / least revised** card in a topic | Surfaces neglected vs well-maintained items |
 
 ### 2. Done vs skip signal
@@ -141,7 +141,7 @@ The global Statistics page was removed from the product spec. Metrics work bette
 | **Home** | Streak, "revise today", categories not touched in N days |
 | **Category / topic rows** | `X/Y revised`, never-revised count, optional mini progress bar |
 | **Card rows** | `revisedCount`, last revised, skip hint if high |
-| **Before Play** | "This session: ~N cards at minimum revision level" |
+| **Before Play** | "This session: ~N cards due or new" |
 | **Player completion** | Done / skip / duration — one screen, then Home |
 
 Avoid a dense dashboard early; contextual nudges usually beat charts for a personal revision app.
@@ -186,7 +186,7 @@ If implementing metrics incrementally, start with:
 5. **Post-session summary** on Player completion
 6. **Surface skip ratio** for cards with enough history
 
-This set gives progress tracking, habit reinforcement, and clear "what next?" — aligned with Done/Skip and min-pool scheduling.
+This set gives progress tracking, habit reinforcement, and clear "what next?" — aligned with Done/Skip and due-date scheduling.
 
 ---
 
@@ -317,7 +317,7 @@ All of these come from existing tables. Each is one SQL aggregate, so no new tra
 The strongest metrics for RemindMe are:
 
 - **Coverage** — how much of your library you've touched
-- **Balance** — what's lagging in the min-count pool
+- **Balance** — what's lagging behind its due date
 - **Recency** — what's going stale
 - **Consistency** — streaks, weekly totals, session summaries
 

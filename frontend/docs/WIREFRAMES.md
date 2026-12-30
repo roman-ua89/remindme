@@ -1061,7 +1061,7 @@ Answer hidden (recall card: **Term first** on and at least one block):
 | **Card** | 24px radius, soft shadow. Top row: muted `Category › Topic` line on the left, marker toggle (Needs edit / To remove) on the right. Then the title in Figtree 40px and the blocks. A marker change does not advance |
 | **Recall panel** | Replaces the blocks on a recall card (**Term first** on, at least one block) until the answer is open. Dashed blue panel with a lightbulb icon, the title "Try to recall it first", a short line, a **Show answer** button (solid blue `reveal`) and the hint "or press Space" with a key chip. The ring is on **Show answer** while Tip 3 is open |
 | **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; on the card's first answer of the local day it also counts one recalled card (one drop); advances to the next card in the pack. Off while the answer is hidden |
-| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count`; gives no drop and takes none away; ends the card's series of **I remember** answers; advances to the next card in the pack. Off while the answer is hidden |
+| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count`; gives no drop and takes none away; ends the card's series of **I remember** answers; the card is due tomorrow; advances to the next card in the pack. Off while the answer is hidden |
 | **Keyboard** | While the answer is hidden, `Space` opens it (not when focus is on a button or link); `1` and `2` do nothing. When it is open, `1` = Not yet and `2` = I remember. The hint line under the buttons reads "1 not yet, 2 I remember", with the digits as key chips; while the answer is hidden it reads "The buttons work once you see the answer." Once it is open, a card already answered today reads "You already answered this card today. It can give a new drop tomorrow." instead of the digits. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
 | **In-memory next** | The next card is already in the client pack queue: no extra request while playing |
 
@@ -1094,6 +1094,8 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 │           │ │ I remember       │  │ Not yet          │ │           │
 │           │ └──────────────────┘  └──────────────────┘ │           │
 │           │                                            │           │
+│           │ “Not yet” cards come back tomorrow.        │           │
+│           │                                            │           │
 │           │ [ Stop for today ]   [ → Next pack ]       │           │
 │           │                                            │           │
 │           └────────────────────────────────────────────┘           │
@@ -1105,6 +1107,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 | Element | Behavior |
 |---------|----------|
 | **I remember** and **Not yet** tiles | Green and blue; each shows how many cards in this pack were answered that way |
+| **“Not yet” line** | Under the tiles, only when at least one card was answered **Not yet**: “Not yet” cards come back tomorrow. |
 | **Stop for today** | Outline button; leaves the Player, like **Stop** |
 | **Next pack** | Green button with an arrow; fetches another pack (round reset if the scope was fully shown). It has the focus when the dialog opens, so a stray Space does not leave the Player |
 | **Stop** | Still available in the top bar |

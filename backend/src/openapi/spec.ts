@@ -269,7 +269,7 @@ export const openApiSpec = {
             post: {
                 tags: ['player'],
                 summary:
-                    'Return a shuffled batch of eligible cards at the minimum schedule_count; each item has answeredToday (last_revised_on is the X-Timezone local day or later)',
+                    'Return a shuffled batch of eligible cards, picked in this order: one place for the oldest new card (when the limit is above 1), then forgotten cards, cards due by next_on, more new cards, and the rest by nearest next_on; each item has answeredToday (last_revised_on is the X-Timezone local day or later)',
             },
         },
         '/player/opened': {
