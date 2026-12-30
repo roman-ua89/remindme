@@ -18,7 +18,7 @@ The Player (`/player`) is where the user revises information they already added.
 |--------|----------|------------|
 | **Done** | `revised_count + 1`; if it is the card's first answer of the local day, also `user_daily_activity.recalled_count + 1` (one drop) | Next item in the current pack |
 | **Skip** | `skipped_count + 1`; no drop; ends the card's series of **I remember** answers | Next item in the current pack |
-| **Stop** | No change for the current card | Home (`/`) |
+| **Stop** | No change for the current card | Internal `returnTo` if set; else Home (`/`) for `all`, else `/categories` |
 
 There is **no server session table**. The frontend holds the current pack and the ids shown in the current **round**.
 
@@ -28,7 +28,7 @@ There is **no server session table**. The frontend holds the current pack and th
 
 Think of the Player as dealing cards in **packs of 10**, always preferring “least revised.”
 
-1. Open Player with a **scope** (category, topic, or single card) from a Play button.
+1. Open Player with a **scope**: a category, topic or single card from a Play button, or `all`, which only the URL opens for now.
 2. Ask the backend for a pack: up to 10 random **full cards** that are still eligible, not already shown this round, and currently at the **lowest `schedule_count`** among what’s left (`revised_count` plus an offset set at creation — see below).
 3. Show `queue[0]` from memory. The next card is already in `queue[1]` — no extra fetch while playing.
 4. Done or Skip mutates that card, then drops it from the queue.
@@ -41,13 +41,14 @@ Skip does **not** raise `revised_count`, so skipped cards stay in the low pool a
 
 ## 3. Scope and entry
 
-`/player` requires exactly one search param:
+`/player` requires exactly one of four search params:
 
 | Play button on | Search param | Scope |
 |----------------|--------------|--------|
 | Category row (Home) | `?categoryId=` | All `included` cards in that category |
 | Topic row (Category detail) | `?topicId=` | All `included` cards in that topic |
 | Card row (Topic detail) | `?entityId=` | That card only (pack of 1 if eligible) |
+| None yet; Home's **Revise my cards** will open it (step 5c of [first-impression-research.md](../../docs/first-impression-research.md) §6) | `?scope=all` | Every `included` card of the signed-in user, across all categories, in the same order as the other scopes. Own cards only, also for a user with `content:manage_any` |
 
 Tapping a row name still opens detail. **Play** only starts the Player.
 
@@ -117,7 +118,7 @@ Ignored with Ctrl, Cmd, Alt or Shift, on key repeat, while typing in a field, wh
 
 ```ts
 {
-  scope: { type: 'category', categoryId } | { type: 'topic', topicId } | { type: 'entity', entityId }
+  scope: { type: 'category', categoryId } | { type: 'topic', topicId } | { type: 'entity', entityId } | { type: 'all' }
   excludeEntityIds: string[] // default []
   limit: number               // client sends 10; server clamps to 10
 }
@@ -135,7 +136,7 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 
 **Selection**
 
-1. Resolve ownership of the scope (category / topic / card belongs to the user).
+1. Resolve ownership of the scope (category / topic / card belongs to the user). `all` has nothing to resolve: its filter in step 2 keeps the user's own cards.
 2. Filter eligible rows: in scope, `visibility = included`, id not in `excludeEntityIds`.
 3. Compute `minCount = MIN(schedule_count)` on that set.
 4. Take rows with `schedule_count = minCount`, shuffle, take up to `limit` ids.
@@ -176,7 +177,7 @@ flowchart TD
   left -->|no| show
   left -->|yes| modal[Pack finished dialog]
   modal -->|Next pack| fetchContinue[POST batch with shownIds]
-  modal -->|Stop for today| home["Leave to returnTo or /categories"]
+  modal -->|Stop for today| home["Leave to returnTo, else Home (all scope) or /categories"]
   fetchContinue --> hasItems{items length 0?}
   hasItems -->|no| show
   hasItems -->|yes round complete| reset[Clear shownEntityIds]
@@ -198,7 +199,7 @@ flowchart TD
 | Empty scope on open | First fetch is `[]` with empty shown ids → depleted |
 | 20 cards, 10 + 10 then `[]` | Round reset; skipped cards are eligible again |
 | Single-card scope | Pack of 1; continue with exclude → `[]` → reset → same card again |
-| **Stop** mid-card | Home immediately; current counters unchanged |
+| **Stop** mid-card | Leaves at once: to `returnTo`, else Home for `all`, else `/categories`; current counters unchanged |
 | Batch size from profile | Not implemented — named constant + server clamp only |
 | Category Play on empty live categories | Play enablement still uses demo counts in some list rows — follow-up |
 

@@ -250,7 +250,7 @@ In the interface the Player is called **Revision** (Повторення), its a
 
 **Layout**
 
-- **Top bar:** the **Revision** heading, a drops chip ("4 drops today", the cards recalled today) left of the timer ring (time in Player today against the 30-minute goal), and **Stop**. Stop exits the Player immediately and returns to the page it was opened from (an internal `returnTo` path), or to **Categories** when there is none. Does not change counters for the current card.
+- **Top bar:** the **Revision** heading, a drops chip ("4 drops today", the cards recalled today) left of the timer ring (time in Player today against the 30-minute goal), and **Stop**. Stop exits the Player immediately and returns to the page it was opened from (an internal `returnTo` path). Without one, it goes to **Home** for the `all` scope and to **Categories** for the others. Does not change counters for the current card.
 - **Progress:** A segmented bar under the top bar (`completed of total` plus how many are left in this pack).
 - **Center — card preview:** Read-only render of the current card in a panel. The top row has the muted **Category › Topic** line on the left and the marker toggle (**Needs edit** / **To remove**) on the right. Under it come the title and the blocks in sequence. On a recall card the blocks are replaced by a panel until **Show answer** is pressed (see Behavior).
 - **Bottom — actions:** **Not yet** (secondary, left) and **I remember** (positive, right) below the preview, with one hint line under them: "**1** not yet, **2** I remember", with the numbers as key chips. While the answer is hidden both buttons are off and the hint reads "The buttons work once you see the answer." Once the answer is open, a card already answered today shows the hint "You already answered this card today. It can give a new drop tomorrow." instead of the key chips.
@@ -273,8 +273,9 @@ In the interface the Player is called **Revision** (Повторення), its a
 | Categories list | Each category row | All cards in that category (across topics) |
 | Category detail (topics list) | Each topic row | All cards in that topic |
 | Topic detail (cards list) | Each card row | That card only (packs of 1; continues after a round reset) |
+| Home | None yet: **Revise my cards** will open `/player?scope=all` (step 5c of [first-impression-research.md](../../docs/first-impression-research.md) §6) | All cards of the user, across categories, in the same order as the other scopes. Own cards only, also for a user with `content:manage_any` |
 
-Tapping a row name still navigates to detail; **Play** navigates to `/player` with the scope encoded in route search params (`categoryId`, `topicId`, or `entityId`).
+Tapping a row name still navigates to detail; **Play** navigates to `/player` with the scope encoded in route search params (`categoryId`, `topicId`, or `entityId`). The scope of all cards is `scope=all`.
 
 **Scheduling**
 
@@ -366,7 +367,7 @@ Notes:
 
 **Stop at any time**
 
-1. **Stop** (top of Player) → return to the page the Player was opened from, or **Categories** when there is none, immediately; current card counters are unchanged
+1. **Stop** (top of Player) → return to the page the Player was opened from, or, when there is none, **Home** for the `all` scope and **Categories** for the others, immediately; current card counters are unchanged
 
 ---
 

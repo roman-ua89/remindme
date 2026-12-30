@@ -94,7 +94,7 @@ Persist simple session records (`player_session_start`, `player_session_complete
 | **Sessions completed** (vs started) | Shows follow-through |
 | **Cards per session** (done + skip) | "You revised 7 items today" — instant win |
 | **Session completion rate** | Many Stop clicks → sessions may feel too long |
-| **Scope breakdown** — category vs topic vs single card | Shows how people use the product |
+| **Scope breakdown** — category vs topic vs single card vs all cards | Shows how people use the product |
 
 **Post-session summary** (lightweight completion panel on `/player`, not a full Statistics page):
 
@@ -203,13 +203,13 @@ This set gives progress tracking, habit reinforcement, and clear "what next?" �
 
 | Event | Notes |
 |-------|-------|
-| `player_session_start` | scope: categoryId / topicId / entityId |
+| `player_session_start` | scope: categoryId / topicId / entityId / all |
 | `player_session_complete` | cards shown, done vs skip counts, duration |
 | `player_stop` | early exit; no counter change for current card |
 | `entity_done` | maps to `revisedCount + 1` |
 | `entity_skip` | maps to `skippedCount + 1` |
 
-Include scope metadata (`categoryId`, `topicId`, `entityId`, session size, position in queue) for analytics and UI.
+Include scope metadata (`categoryId`, `topicId`, `entityId`, `scope=all`, session size, position in queue) for analytics and UI.
 
 ---
 

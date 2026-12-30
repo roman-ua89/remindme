@@ -226,7 +226,7 @@ Belongs to exactly one topic. Title is not a constructor block and does not coun
 
 **Revision fields (Player UI):**
 
-Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses these fields within a scope (category, topic, or single card):
+Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses these fields within a scope (category, topic, single card, or `all`, which is every card of the user):
 
 - **Eligibility:** only `visibility = included` cards enter a Player pack.
 - **Pack contents:** random sample (up to 10) from cards at the **minimum** `schedule_count` among eligible rows not in the client’s `shownEntityIds` for the current round.

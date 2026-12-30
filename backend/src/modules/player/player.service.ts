@@ -37,10 +37,18 @@ async function assertScopeOwnership(scope: PlayerApiScope, user: AuthUser): Prom
             return;
         case 'entity':
             await getEntityByIdForUser(scope.entityId, user);
+            return;
+        case 'all':
+            // Nothing to check: buildEligibleWhere limits this scope to the user's own cards.
+            return;
     }
 }
 
-function buildEligibleWhere(scope: PlayerApiScope, excludeEntityIds: string[]): Prisma.EntityWhereInput | null {
+function buildEligibleWhere(
+    scope: PlayerApiScope,
+    excludeEntityIds: string[],
+    userId: string,
+): Prisma.EntityWhereInput | null {
     const visibilityFilter = { visibility: 'included' as const };
 
     if (scope.type === 'entity') {
@@ -61,6 +69,15 @@ function buildEligibleWhere(scope: PlayerApiScope, excludeEntityIds: string[]): 
             ...visibilityFilter,
             ...excludeFilter,
             topic: { categoryId: scope.categoryId },
+        };
+    }
+
+    if (scope.type === 'all') {
+        // Own cards only, also for a user with content:manage_any.
+        return {
+            ...visibilityFilter,
+            ...excludeFilter,
+            topic: { category: { userId } },
         };
     }
 
@@ -88,7 +105,7 @@ export async function getPlayerBatch(
     await assertScopeOwnership(input.scope, user);
     const activityDate = resolveActivityDate(timeZone);
 
-    const where = buildEligibleWhere(input.scope, input.excludeEntityIds);
+    const where = buildEligibleWhere(input.scope, input.excludeEntityIds, user.id);
     if (!where) {
         return { items: [] };
     }

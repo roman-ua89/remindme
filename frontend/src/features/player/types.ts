@@ -18,7 +18,12 @@ export type PlayerEntityScope = {
     preview?: boolean;
 };
 
-export type PlayerScope = PlayerCategoryScope | PlayerTopicScope | PlayerEntityScope;
+/** Every included card of the signed-in user (`/player?scope=all`). */
+export type PlayerAllScope = {
+    type: 'all';
+};
+
+export type PlayerScope = PlayerCategoryScope | PlayerTopicScope | PlayerEntityScope | PlayerAllScope;
 
 export type PlayerSessionStatus = 'loading' | 'playing' | 'batchComplete' | 'depleted' | 'error';
 

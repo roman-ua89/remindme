@@ -77,6 +77,10 @@ describe('playerBatchRequestSchema', () => {
         expect(playerBatchRequestSchema.safeParse(request(101)).success).toBe(false);
     });
 
+    it('accepts the all scope, every card of the user', () => {
+        expect(playerBatchRequestSchema.safeParse({ scope: { type: 'all' }, limit: 3 }).success).toBe(true);
+    });
+
     it('rejects scopes with an unknown type', () => {
         expect(playerBatchRequestSchema.safeParse({ scope: { type: 'library', categoryId: CATEGORY_ID }, limit: 3 }).success).toBe(false);
     });

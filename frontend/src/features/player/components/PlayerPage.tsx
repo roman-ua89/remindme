@@ -78,7 +78,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             navigate({ href: returnTo });
             return;
         }
-        navigate({ to: '/categories' });
+        navigate({ to: scope.type === 'all' ? '/' : '/categories' });
     }
 
     function loadBatch(shownEntityIds: string[]) {

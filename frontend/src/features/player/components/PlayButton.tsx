@@ -23,6 +23,8 @@ function toPlayerSearch(scope: PlayerScope) {
             return { topicId: scope.topicId };
         case 'entity':
             return { entityId: scope.entityId };
+        case 'all':
+            return { scope: 'all' as const };
     }
 }
 

@@ -13,6 +13,8 @@ export function toPlayerApiScope(scope: PlayerScope): PlayerApiScope {
             return { type: 'topic', topicId: scope.topicId };
         case 'entity':
             return { type: 'entity', entityId: scope.entityId };
+        case 'all':
+            return { type: 'all' };
     }
 }
 

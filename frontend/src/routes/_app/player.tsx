@@ -9,15 +9,16 @@ const playerSearchSchema = z
         categoryId: z.string().optional(),
         topicId: z.string().optional(),
         entityId: z.string().optional(),
+        scope: z.literal('all').optional(),
         preview: z.string().optional(),
         returnTo: z.string().optional(),
     })
     .refine(
         (search) => {
-            const count = [search.categoryId, search.topicId, search.entityId].filter(Boolean).length;
+            const count = [search.categoryId, search.topicId, search.entityId, search.scope].filter(Boolean).length;
             return count === 1;
         },
-        { message: 'Exactly one of categoryId, topicId, or entityId is required' },
+        { message: 'Exactly one of categoryId, topicId, entityId, or scope is required' },
     );
 
 export const Route = createFileRoute('/_app/player')({
@@ -35,6 +36,9 @@ function toPlayerScope(search: z.infer<typeof playerSearchSchema>): PlayerScope 
     if (search.entityId) {
         return { type: 'entity', entityId: search.entityId };
     }
+    if (search.scope === 'all') {
+        return { type: 'all' };
+    }
     if (search.entityId && search.preview) {
         return { type: 'entity', entityId: search.entityId, preview: true };
     }
@@ -49,7 +53,8 @@ function PlayerRoute() {
         throw redirect({ to: '/categories' });
     }
 
-    const scopeKey = scope.type === 'category' ? scope.categoryId : scope.type === 'topic' ? scope.topicId : scope.entityId;
+    const scopeKey =
+        scope.type === 'all' ? 'all' : scope.type === 'category' ? scope.categoryId : scope.type === 'topic' ? scope.topicId : scope.entityId;
 
     return <PlayerPage key={scopeKey} scope={scope} returnTo={search.returnTo} />;
 }

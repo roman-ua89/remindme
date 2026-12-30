@@ -990,7 +990,7 @@ Answer hidden (recall card: **Term first** on and at least one block):
 |---------|----------|
 | **Timer** | Pill with a blue progress ring: Player time today against the 30-minute daily goal. Shows `--:--` until today's total has loaded |
 | **Drops chip** | Pill left of the timer with a droplet icon: "{earned} drops today" (the cards recalled today). Hidden until the score has loaded |
-| **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
+| **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from or, when there is none, Home for the `all` scope and Categories for the others; does not change the counters for the current card |
 | **Tip panel** | Green "How revision works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
 | **Card** | 24px radius, soft shadow. Top row: muted `Category › Topic` line on the left, marker toggle (Needs edit / To remove) on the right. Then the title in Figtree 40px and the blocks. A marker change does not advance |
@@ -1083,7 +1083,7 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Account settings: Delete account (§4b) | `/account/delete` | App |
 | Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
 | Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
-| Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId`) | Own top bar, no app header |
+| Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId` \| `?scope=all`) | Own top bar, no app header |
 | Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
 | Card constructor (modal, not built) | — (§7.2) | Dialog |
 | Add category popover | — (overlay on Categories) | Popover |
