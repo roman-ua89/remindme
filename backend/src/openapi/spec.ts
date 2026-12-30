@@ -204,14 +204,14 @@ export const openApiSpec = {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark card as revised (Player "I remember"); also increments revised_count and user_daily_activity for the X-Timezone local day. A revise gives a recalled card only when it is the first answer of that day for this card: it then sets last_revised_on, starts recalled_since if null, and adds 1 to recalled_count',
+                    'Mark card as revised (Player "I remember"); also increments revised_count and user_daily_activity for the X-Timezone local day. A revise gives a recalled card only when it is the first answer of that day for this card: it then sets last_revised_on, starts recalled_since if null, adds 1 to recalled_count, and sets memory_state (learning, or memorized when the series is 7 days or longer) and next_on (series day 3 or 7, or today + 30 when memorized). A second revise that day changes none of these',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/skip': {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark card as skipped (Player "Not yet"); also increments skipped_count and user_daily_activity for the X-Timezone local day. Sets last_revised_on, clears recalled_since; recalled_count is never lowered',
+                    'Mark card as skipped (Player "Not yet"); also increments skipped_count and user_daily_activity for the X-Timezone local day. Sets last_revised_on, clears recalled_since, sets memory_state to learning and next_on to the day after last_revised_on; recalled_count is never lowered',
             },
         },
         '/activity/daily': {

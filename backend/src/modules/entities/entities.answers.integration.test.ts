@@ -42,6 +42,10 @@ function today(): Date {
     return resolveActivityDate(undefined);
 }
 
+function addDays(day: Date, days: number): Date {
+    return new Date(day.getTime() + days * DAY_MS);
+}
+
 async function readCard(entityId: string) {
     return prisma.entity.findUniqueOrThrow({
         where: { id: entityId },
@@ -51,6 +55,8 @@ async function readCard(entityId: string) {
             scheduleCount: true,
             recalledSince: true,
             lastRevisedOn: true,
+            memoryState: true,
+            nextOn: true,
         },
     });
 }
@@ -71,6 +77,17 @@ afterAll(async () => {
 });
 
 describe('answers and recalled cards (database)', () => {
+    it('a new card is New, with no series and no next day', async () => {
+        const { entityId } = await setUpCard();
+
+        expect(await readCard(entityId)).toMatchObject({
+            memoryState: 'new',
+            recalledSince: null,
+            lastRevisedOn: null,
+            nextOn: null,
+        });
+    });
+
     it('the first "I remember" of the day sets both dates and counts one recalled card', async () => {
         const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
 
@@ -81,6 +98,9 @@ describe('answers and recalled cards (database)', () => {
         expect(card.lastRevisedOn).toEqual(day);
         expect(card.recalledSince).toEqual(day);
         expect(card.revisedCount).toBe(1);
+        // A series of 0 days: Learning, due on its day 3.
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(day, 3));
         expect(await readDay(userId, day)).toEqual({ revisedCount: 1, skippedCount: 0, recalledCount: 1 });
     });
 
@@ -95,7 +115,63 @@ describe('answers and recalled cards (database)', () => {
         expect(card.recalledSince).toEqual(day);
         expect(card.revisedCount).toBe(2);
         expect(card.scheduleCount).toBe(2);
+        // The same day again changes neither the state nor the next day.
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(day, 3));
         expect(await readDay(userId, day)).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 1 });
+    });
+
+    it('a series of 3 days is Learning, due on its day 7', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+        const day = today();
+        const seriesStart = addDays(day, -3);
+        await prisma.entity.update({
+            where: { id: entityId },
+            data: { recalledSince: seriesStart, lastRevisedOn: addDays(day, -1) },
+        });
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toEqual(seriesStart);
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(seriesStart, 7));
+    });
+
+    it('a series of 7 days is Memorized, due 30 days from today', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+        const day = today();
+        const seriesStart = addDays(day, -7);
+        await prisma.entity.update({
+            where: { id: entityId },
+            data: { recalledSince: seriesStart, lastRevisedOn: addDays(day, -1) },
+        });
+
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toEqual(seriesStart);
+        expect(card.memoryState).toBe('memorized');
+        expect(card.nextOn).toEqual(addDays(day, 30));
+    });
+
+    it('"Not yet" after a memorized card makes it Learning, due the next day', async () => {
+        const { auth, userId, categoryId, topicId, entityId } = await setUpCard();
+        const day = today();
+        await prisma.entity.update({
+            where: { id: entityId },
+            data: { recalledSince: addDays(day, -7), lastRevisedOn: addDays(day, -1) },
+        });
+        await reviseEntity(auth, categoryId, topicId, entityId);
+        expect((await readCard(entityId)).memoryState).toBe('memorized');
+
+        await skipEntity(auth, categoryId, topicId, entityId);
+
+        const card = await readCard(entityId);
+        expect(card.recalledSince).toBeNull();
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(day, 1));
+        expect(await readDay(userId, day)).toEqual({ revisedCount: 1, skippedCount: 1, recalledCount: 1 });
     });
 
     it('two parallel first "I remember" presses count one recalled card', async () => {
@@ -122,6 +198,8 @@ describe('answers and recalled cards (database)', () => {
         expect(card.recalledSince).toBeNull();
         expect(card.lastRevisedOn).toEqual(day);
         expect(card.skippedCount).toBe(1);
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(day, 1));
         expect(await readDay(userId, day)).toEqual({ revisedCount: 1, skippedCount: 1, recalledCount: 1 });
     });
 
@@ -136,6 +214,9 @@ describe('answers and recalled cards (database)', () => {
         const card = await readCard(entityId);
         expect(card.recalledSince).toBeNull();
         expect(card.lastRevisedOn).toEqual(day);
+        // The answer after "Not yet" changes nothing: the card stays Learning, due tomorrow.
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(day, 1));
         expect(await readDay(userId, day)).toEqual({ revisedCount: 2, skippedCount: 1, recalledCount: 1 });
     });
 
@@ -164,12 +245,16 @@ describe('answers and recalled cards (database)', () => {
         await reviseEntity(auth, categoryId, topicId, entityId, 'Pacific/Kiritimati');
         // Kiritimati is UTC+14 and Pago Pago UTC-11, 25 hours apart, so Pago Pago's day is always the earlier one.
         await skipEntity(auth, categoryId, topicId, entityId, 'Pacific/Pago_Pago');
+        // The "Not yet" from the earlier zone keeps the day Kiritimati set, so the next day is the one after it.
+        expect((await readCard(entityId)).nextOn).toEqual(addDays(kiritimatiDay, 1));
 
         await reviseEntity(auth, categoryId, topicId, entityId, 'Pacific/Kiritimati');
 
         const card = await readCard(entityId);
         expect(card.lastRevisedOn).toEqual(kiritimatiDay);
         expect(card.recalledSince).toBeNull();
+        expect(card.memoryState).toBe('learning');
+        expect(card.nextOn).toEqual(addDays(kiritimatiDay, 1));
         expect(await readDay(userId, kiritimatiDay)).toEqual({ revisedCount: 2, skippedCount: 0, recalledCount: 1 });
     });
 

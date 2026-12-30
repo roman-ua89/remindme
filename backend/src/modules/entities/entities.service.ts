@@ -27,6 +27,7 @@ import {
     resolveActivityDate,
 } from '../../lib/daily-activity.js';
 import { badRequest } from '../../lib/errors.js';
+import { memoryAfterRecall, memoryAfterSkip } from '../../lib/memory-state.js';
 import { mediaUrl } from '../../lib/media-url.js';
 import { getPaginationSkip, toPaginatedResponse } from '../../lib/pagination.js';
 import { textContainsFilter } from '../../lib/search.js';
@@ -513,9 +514,16 @@ export async function reviseEntity(
             data: { lastRevisedOn: activityDate },
         });
         if (claim.count === 1) {
-            await tx.entity.updateMany({
-                where: { id: entityId, recalledSince: null },
-                data: { recalledSince: activityDate },
+            // Read after the claim, in the same transaction: a card with no series starts one today.
+            const { recalledSince } = await tx.entity.findUniqueOrThrow({
+                where: { id: entityId },
+                select: { recalledSince: true },
+            });
+            const seriesStart = recalledSince ?? activityDate;
+            const memory = memoryAfterRecall(seriesStart, activityDate);
+            await tx.entity.update({
+                where: { id: entityId },
+                data: { recalledSince: seriesStart, memoryState: memory.memoryState, nextOn: memory.nextOn },
             });
             await recordRecalledCard(tx, user.id, activityDate);
         }
@@ -549,9 +557,20 @@ export async function skipEntity(
             where: notAnsweredOnDayWhere(entityId, activityDate),
             data: { lastRevisedOn: activityDate },
         });
+        // Read after the claim, so an earlier timezone cannot move the due day back: it is the stored last answer + 1.
+        const { lastRevisedOn } = await tx.entity.findUniqueOrThrow({
+            where: { id: entityId },
+            select: { lastRevisedOn: true },
+        });
+        const memory = memoryAfterSkip(lastRevisedOn ?? activityDate);
         const updated = await tx.entity.update({
             where: { id: entityId },
-            data: { skippedCount: { increment: 1 }, recalledSince: null },
+            data: {
+                skippedCount: { increment: 1 },
+                recalledSince: null,
+                memoryState: memory.memoryState,
+                nextOn: memory.nextOn,
+            },
         });
         await recordDailyActivity(tx, user.id, activityDate, 'skipped');
         return updated;

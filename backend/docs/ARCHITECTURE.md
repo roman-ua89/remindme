@@ -302,6 +302,8 @@ erDiagram
         int scheduleCount
         date recalledSince
         date lastRevisedOn
+        enum memoryState
+        date nextOn
     }
     EntityBlock {
         uuid id

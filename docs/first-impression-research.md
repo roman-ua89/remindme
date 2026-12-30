@@ -401,7 +401,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 5a | The "all my cards" scope: API, `/player?scope=all`, and Home as the page to return to (§5.5). No button leads to it yet | 1 |
 | ✅ 2026-12-30 | 5b | Home state A: the example card with its switch and the panel around it, no charts (§3.1) | 2b, 4 |
 | ✅ 2026-12-30 | 5c | Home state B: the tree panel with two buttons, no charts; the header timer hidden in A and B on every page (§3.1) | 3, 4, 5a |
-| ⬜ | 6a | Card states on the server: `memory_state` and `next_on`, what each answer changes, existing cards (§5.1, §5.5). Nothing new on the screen | 3 |
+| ✅ 2026-12-30 | 6a | Card states on the server: `memory_state` and `next_on`, what each answer changes, existing cards (§5.1, §5.5). Nothing new on the screen | 3 |
 | ⬜ | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |
 | ⬜ | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away | 6b |
 | ⬜ | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |

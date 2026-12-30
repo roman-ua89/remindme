@@ -16,8 +16,8 @@ The Player (`/player`) is where the user revises information they already added.
 
 | Action | Database | Navigation |
 |--------|----------|------------|
-| **Done** | `revised_count + 1`; if it is the card's first answer of the local day, also `user_daily_activity.recalled_count + 1` (one drop) | Next item in the current pack |
-| **Skip** | `skipped_count + 1`; no drop; ends the card's series of **I remember** answers | Next item in the current pack |
+| **Done** | `revised_count + 1`; if it is the card's first answer of the local day, also `user_daily_activity.recalled_count + 1` (one drop), and `memory_state` and `next_on` are set from the length of the series | Next item in the current pack |
+| **Skip** | `skipped_count + 1`; no drop; ends the card's series of **I remember** answers; `memory_state` = `learning`, `next_on` = the next day | Next item in the current pack |
 | **Stop** | No change for the current card | Internal `returnTo` if set; else Home (`/`) for `all`, else `/categories` |
 
 There is **no server session table**. The frontend holds the current pack and the ids shown in the current **round**.
@@ -142,7 +142,7 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 4. Take rows with `schedule_count = minCount`, shuffle, take up to `limit` ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count.
+New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)); the pack order does not use them yet.
 
 Done and Skip reuse existing endpoints:
 
