@@ -25,7 +25,7 @@ RemindMe is a **revision** tool (not a learning platform). Metrics should reinfo
 | `revisedCount` per card | Stored in DB; shown on card rows as `{count} revised` |
 | `skippedCount` per card | Stored in DB; **not shown in UI** |
 | Daily activity | `user_daily_activity`: revised/skipped per user per local day; shown as the **Daily activity** stacked bar chart on Home (month view) |
-| Time in Player | `user_daily_activity.player_seconds` per local day; live timer in the Player header vs a daily goal (15/30/60 min, default 30), and the **Time in Player** area chart on Home (month view). See [PLAYER.md](PLAYER.md#71-daily-timer) |
+| Time in Player | `user_daily_activity.player_seconds` per local day; live timer in the Player header vs a daily goal (15/30/60 min, default 30), and the **Revision time** area chart on Home (month view). See [PLAYER.md](PLAYER.md#71-daily-timer) |
 | Score (drops and level) | Worked out on each `GET /activity/score` request from `user_daily_activity.player_seconds`: 1 drop per full 10 minutes in the Player (up to 3 a day), 3 drops per level up to level 6, 1 drop lost per idle day. Not stored; shown on the Home tree panel (see [PRODUCT.md §3.3](PRODUCT.md)) |
 | Category round progress | `completion` on `GET /categories`: `floor(100 × included cards with scheduleCount > category min / included cards)`, i.e. progress through the current Player round (resets to 0% when a round completes); shown as **revised N%** on category rows |
 | Library totals | Categories / topics / cards counted live by `GET /stats/library`; shown as **Your library** on Home (cached 1 day, invalidated by create/delete) |

@@ -13,7 +13,7 @@
         "current": "current step",
         "upcoming": "not started"
     },
-    "playName": "Play",
+    "playName": "Revise",
     "tip1": {
         "home": {
             "body": "<bold>Welcome! Let’s plant your first card.</bold> Everything in RemindMe lives in categories: the big subjects you want to remember. Start by creating one.",
@@ -35,24 +35,24 @@
     "tip2": {
         "lead": "Now you have something to revise.",
         "home": {
-            "body": "Press <play>▶</play> next to a category, a topic or a card to revise it in the Player.",
+            "body": "Press <play>▶</play> next to a category, a topic or a card to revise it.",
             "link": "Open my categories"
         },
         "categories": {
-            "body": "Press <play>▶</play> next to a category to revise all its cards in the Player. The same button works on a topic or a single card."
+            "body": "Press <play>▶</play> next to a category to revise all its cards. The same button works on a topic or a single card."
         },
         "topics": {
-            "body": "Press <play>▶</play> next to a topic to revise all its cards in the Player. The same button works on a category or a single card."
+            "body": "Press <play>▶</play> next to a topic to revise all its cards. The same button works on a category or a single card."
         },
         "entities": {
-            "body": "Press <play>▶</play> next to it to revise it in the Player. The same button on a category or a topic starts the Player with all the cards inside it."
+            "body": "Press <play>▶</play> next to it to revise it. The same button on a category or a topic revises all the cards inside it."
         },
         "constructor": {
-            "body": "Save this card, then press <play>▶</play> next to any card, topic or category to revise it in the Player."
+            "body": "Save this card, then press <play>▶</play> next to any card, topic or category to revise it."
         }
     },
     "playerTip": {
-        "title": "How the Player works",
-        "body": "<bold>This is the Player.</bold> Read the card and try to recall it. Press <bold>Done</bold> if you remembered it, <bold>Skip</bold> if not: skipped cards come back sooner. <bold>Stop</bold> ends the session."
+        "title": "How revision works",
+        "body": "<bold>This is Revision.</bold> Read the card and try to recall it. Press <bold>I remember</bold> if you remembered it, <bold>Not yet</bold> if not: those cards come back sooner. <bold>Stop</bold> ends the session."
     }
 }

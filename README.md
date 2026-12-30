@@ -137,9 +137,9 @@ Source: [docs/orchestrator.md](docs/orchestrator.md).
 
 - **Your own hierarchy.** Organise knowledge as **Category → Topic → Card**, with search and pagination on every list.
 - **Card constructor.** A card is a title plus up to 20 ordered blocks: rich text (TipTap), code (CodeMirror), image, list or link. Reorder blocks by drag and drop and preview before saving.
-- **Player.** Revise cards in small packs, least-revised first, with a timer and pack progress. **Done** and **Skip** (keyboard: `D` / `S`) update each card's revision counts.
+- **Player.** Revise cards in small packs, least-revised first, with a timer and pack progress. **I remember** and **Not yet** (keyboard: `D` / `S`) update each card's revision counts.
 - **Fair scheduling.** New cards join the current revision tier instead of jumping the queue.
-- **Progress.** Monthly **Daily activity** and **Time in Player** charts, counted by your local day, plus a tree with six growth levels: time in the Player earns drops, missed days take them away.
+- **Progress.** Monthly **Daily activity** and **Revision time** charts, counted by your local day, plus a tree with six growth levels: time in the Player earns drops, missed days take them away.
 - **Visibility and markers.** Hide whole topics or single cards from the Player without deleting them.
 - **Accounts.** Cookie-based login with roles and permissions; admins can manage users.
 

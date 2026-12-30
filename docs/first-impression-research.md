@@ -392,7 +392,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 
 | Done | Step | Content | Needs |
 |------|------|---------|-------|
-| ⬜ | 1 | Words and example names (§3.3) | – |
+| ✅ 2026-12-30 | 1 | Words and example names (§3.3) | – |
 | ⬜ | 2a | Constructor: labels, hints and the "Term first" switch (§3.5, table "Constructor"), with the `recall_mode` column in the database and the API (§5.5). The Player does not use it yet | 1 |
 | ⬜ | 2b | Player: term first, then the answer: panel, buttons, hints, keys, focus, cards without blocks, cards with the switch off (§3.4 up to "Pack finished"). The hint for a card already answered today comes in step 3 | 2a |
 | ⬜ | 2c | Player: the "Pack finished" dialog with its two numbers, and Tip 3 (§3.4), both without "tomorrow" | 2b |

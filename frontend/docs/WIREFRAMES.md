@@ -55,7 +55,7 @@ export function PageContainer({ children }: { children: React.ReactNode }) {
 |--------|---------|-------|
 | **Auth layout** | Reset password, Verify email (sign in, create account and forgot password are one dialog on Home) | No app nav; centered panel inside viewport |
 | **App layout** | Home, Categories, Category detail, Topic detail, Card constructor (full page) | Header + `PageContainer` + page body |
-| **Player** | Player (`/player`) | Own top bar (Player heading, timer, next-drop chip, Stop); no app header |
+| **Player** | Player (`/player`) | Own top bar (Revision heading, timer, next-drop chip, Stop); no app header |
 
 ```mermaid
 flowchart TB
@@ -387,17 +387,17 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 │ │ (tree) (can)    Your tree · Sapling   [ Open my categories ] │   │
 │ │              (drop) 7 drops                                  │   │
 │ │              1 / 3 today                                     │   │
-│ │              Every 10 minutes in the Player earns 1 drop,    │   │
+│ │              Every 10 minutes of revision earns 1 drop,      │   │
 │ │              up to 3 a day.                                  │   │
 │ │              4 categories · 12 topics · 87 cards             │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────┐  ┌──────────────────────────────┐ │
-│ │ DAILY ACTIVITY  ‹ Nov 2026 › │  │ TIME IN PLAYER               │ │
-│ │ 42 revised · 8 skipped       │  │ total for the month          │ │
+│ │ DAILY ACTIVITY  ‹ Nov 2026 › │  │ REVISION TIME                │ │
+│ │ 42 recalled · 8 not yet      │  │ total for the month          │ │
 │ │                              │  │ average per active day       │ │
 │ │ ▂ ▅ ▇ ▃ ▆ ▂ ▅ ▇ ▃ ▂          │  │                              │ │
-│ │ skipped below, revised above │  │ area chart, dashed goal line │ │
+│ │ not yet below, recalled above│  │ area chart, dashed goal line │ │
 │ │                              │  │                              │ │
 │ └──────────────────────────────┘  └──────────────────────────────┘ │
 │                                                                    │
@@ -406,11 +406,11 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 | Element | Behavior |
 |---------|----------|
-| **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops"), today's earned drops ("{earned} / 3 today") and a line under them: "Every 10 minutes in the Player earns 1 drop, up to 3 a day." until the daily cap is reached, or "You've reached today's limit of 3 drops. Come back tomorrow for more." once it is. The "Your tree shrank by a stage" line shows when decay has lowered the tree by a stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
+| **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops"), today's earned drops ("{earned} / 3 today") and a line under them: "Every 10 minutes of revision earns 1 drop, up to 3 a day." until the daily cap is reached, or "You've reached today's limit of 3 drops. Come back tomorrow for more." once it is. The "Your tree shrank by a stage" line shows when decay has lowered the tree by a stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
 | **Library counts** | Categories, topics and cards from the API, inline with thin dividers; an em dash while loading |
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
-| **Daily activity** | Left chart panel. Headline: revised and skipped totals for the month on screen. Stacked bars per day: skipped at the bottom, revised on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
-| **Time in Player** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
+| **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
+| **Revision time** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
 | **First-run tip** | Getting started or Ready to revise panel (§2.2), first under the header, above the tree panel, while it applies |
 
 The two chart panels sit side by side from 768px wide.
@@ -681,7 +681,7 @@ Lists cards (shown by **Title**) in one topic.
 | **Search** | Field above the list (`ListSearchInput`) |
 | Card row | Title links to the Card constructor (`…/entities/$entityId`). Meta line: `Created {date}`, then `· Edited {date}` after a save (dates as d-MM-yyyy) |
 | **N revised** | `revised_count`, muted, before the visibility switch |
-| **Visibility switch** | "Shown in the Player" when on, "Hidden from the Player" when off. When off, the row is dashed (hidden) |
+| **Visibility switch** | "Included in revision" when on, "Not included in revision" when off. When off, the row is dashed (hidden) |
 | Markers | Dots for Needs edit and To remove; a grey dot when hidden |
 | **Play** | `/player?entityId=…` (a pack of one card) |
 | **Edit** | Pencil button → Card constructor page |
@@ -731,25 +731,25 @@ While a first-run tip applies (§2.2), a tip panel sits under the header row, ab
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
 │ Home › … › Topic: Verbs › Card: Present Simple [ Back ] [ Save ]   │
 ├────────────────────────────────────────────────────────────────────┤
-│ ┌─ Content ──────────────────────────────┐  ┌─ Templates ────────┐ │
-│ │  Title *                               │  │ Shown in the Player│ │
-│ │  [ Present Simple ]                    │  │ [ on ]             │ │
-│ │                                        │  │                    │ │
-│ │  Text block                            │  │ Add a block        │ │
-│ │  (TipTap rich text)                    │  │ Hover to preview,  │ │
-│ │                                        │  │ click to add.      │ │
-│ │  Code block                            │  │                    │ │
-│ │  (CodeMirror, JavaScript / TypeScript) │  │ [ Text ]           │ │
-│ │                                        │  │ [ Code ]           │ │
-│ └────────────────────────────────────────┘  │ [ Image ]          │ │
-│                                             │ [ List ]           │ │
-│                                             │ [ Link ]           │ │
-│                                             │                    │ │
-│                                             │ Blocks 2 / 20      │ │
-│                                             │ ▓▓▓▓▓▓▓▓░░░░░░░░░░ │ │
-│                                             │                    │ │
-│                                             │ [ Preview ]        │ │
-│                                             └────────────────────┘ │
+│ ┌─ Content ──────────────────────────────┐ ┌─ Templates ─────────┐ │
+│ │  Title *                               │ │ Included in revision│ │
+│ │  [ Present Simple ]                    │ │ [ on ]              │ │
+│ │                                        │ │                     │ │
+│ │  Text block                            │ │ Add a block         │ │
+│ │  (TipTap rich text)                    │ │ Hover to preview,   │ │
+│ │                                        │ │ click to add.       │ │
+│ │  Code block                            │ │                     │ │
+│ │  (CodeMirror, JavaScript / TypeScript) │ │ [ Text ]            │ │
+│ │                                        │ │ [ Code ]            │ │
+│ └────────────────────────────────────────┘ │ [ Image ]           │ │
+│                                            │ [ List ]            │ │
+│                                            │ [ Link ]            │ │
+│                                            │                     │ │
+│                                            │ Blocks 2 / 20       │ │
+│                                            │ ▓▓▓▓▓▓▓▓░░░░░░░░░░  │ │
+│                                            │                     │ │
+│                                            │ [ Preview ]         │ │
+│                                            └─────────────────────┘ │
 │                                                                    │
 │  [ Delete this card ]                                              │
 └────────────────────────────────────────────────────────────────────┘
@@ -758,7 +758,7 @@ While a first-run tip applies (§2.2), a tip panel sits under the header row, ab
 | Panel | Contents |
 |-------|----------|
 | **Left — Content** | Title field (required, up to 75 symbols); in edit mode the marker toggle (Needs edit / To remove) sits beside it. Blocks follow in order |
-| **Right — Templates** | In edit mode: **Shown in the Player** switch and a divider. Then **Add a block** with the hint "Hover to preview, click to add.", the five templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
+| **Right — Templates** | In edit mode: **Included in revision** switch and a divider. Then **Add a block** with the hint "Hover to preview, click to add.", the five templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
 
 The panel is a plain surface. Each template is a button with a coloured icon tile (Text grey, Code lavender, List green, Link blue; Image is hidden in the MVP, though existing image blocks still open and save), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
 
@@ -919,13 +919,13 @@ Title is optional (hidden when empty). The whole panel is a link: it opens the U
 
 ## 8. Player — `/player`
 
-Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Player heading, daily timer, next-drop chip and Stop) and no app header; the card shows a muted Category › Topic line above the title. It is an immersive revision mode.
+Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Revision heading, daily timer, next-drop chip and Stop) and no app header; the card shows a muted Category › Topic line above the title. It is an immersive revision mode.
 
 ### 8.1 Active session
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  Player                            (◔) 12:40 of 30 min   [ Stop ]  │
+│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  2 of 3                                       1 left in this pack  │
 │  ██████████████████ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ░░░░░░░░░░░░░░░░░░              │
@@ -942,8 +942,8 @@ Revision page. Shows one card at a time as a read-only preview. The Player has i
 │ │  She works    in London                                    │     │
 │ └────────────────────────────────────────────────────────────┘     │
 │                                                                    │
-│                      [ Skip ]        [ Done ]                      │
-│                   Press D for Done or S for Skip                   │
+│                 [ Not yet ]        [ I remember ]                  │
+│              Press D if you remember or S if not yet               │
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -953,12 +953,12 @@ Revision page. Shows one card at a time as a read-only preview. The Player has i
 | **Timer** | Pill with a blue progress ring: Player time today against the 30-minute daily goal. Shows `--:--` until today's total has loaded |
 | **Next-drop chip** | Pill beside the timer with a droplet icon: "Next drop in N min" (minutes to the next full 10 minutes of Player time today), or "{maxPerDay}/{maxPerDay} today" once the daily cap is reached. Hidden until today's total and the score have loaded |
 | **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
-| **Tip panel** | Green "How the Player works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
+| **Tip panel** | Green "How revision works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
 | **Card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Figtree 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
-| **Done** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack |
-| **Skip** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack |
-| **Keyboard** | `D` = Done, `S` = Skip. The hint line under the buttons reads "Press D for Done or S for Skip", with the letters as key chips. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
+| **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack |
+| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack |
+| **Keyboard** | `D` = Done, `S` = Skip. The hint line under the buttons reads "Press D if you remember or S if not yet", with the letters as key chips. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
 | **In-memory next** | The next card is already in the client pack queue: no extra request while playing |
 
 Block previews on the card (same render as the constructor preview):
@@ -977,7 +977,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  Player                            (◔) 12:40 of 30 min   [ Stop ]  │
+│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │                                                                    │

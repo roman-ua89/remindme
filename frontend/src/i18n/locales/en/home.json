@@ -23,7 +23,7 @@
             },
             "revise": {
                 "title": "Revise a few minutes a day",
-                "text": "Press Play. Cards come in short packs, least-revised first.",
+                "text": "Press Revise (▶). Cards come in short packs, least-revised first.",
                 "imageAlt": "The Player showing one card with Skip and Done buttons below it."
             },
             "tree": {
@@ -47,11 +47,11 @@
         "drops_one": "{{count}} drop",
         "drops_other": "{{count}} drops",
         "todayProgress": "{{earned}} / {{max}} today",
-        "earnHint_one": "Every {{minutes}} minutes in the Player earns 1 drop, up to {{count}} drop a day.",
-        "earnHint_other": "Every {{minutes}} minutes in the Player earns 1 drop, up to {{count}} drops a day.",
+        "earnHint_one": "Every {{minutes}} minutes of revision earns 1 drop, up to {{count}} drop a day.",
+        "earnHint_other": "Every {{minutes}} minutes of revision earns 1 drop, up to {{count}} drops a day.",
         "limitReached_one": "You've reached today's limit of {{count}} drop. Come back tomorrow for more.",
         "limitReached_other": "You've reached today's limit of {{count}} drops. Come back tomorrow for more.",
-        "levelLost": "Your tree shrank by a stage — {{minutes}} minutes in the Player grows it back.",
+        "levelLost": "Your tree shrank by a stage — {{minutes}} minutes of revision grows it back.",
         "openCategories": "Open my categories"
     },
     "library": {

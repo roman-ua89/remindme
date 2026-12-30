@@ -188,18 +188,18 @@ The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) agains
 - **Midnight:** when the local day changes the timer restarts from 0; up to one interval of pre-midnight time lands on the new day.
 - **Next-drop chip:** beside the timer, `NextDropChip` shows "Next drop in N min" to the next full 10 minutes, or "3/3 today" at the daily cap (`utils/next-drop.ts`, from the live timer and the score's `maxPerDay`). Rendered inside `PlayerTimer`, hidden until the timer and the score have loaded.
 - The app header (`AppHeader` → `TodayPlayerTime`) shows today's saved total with the same look (static; refetched on each page mount, invalidated when leaving the Player). Markup is shared via `PlayerTimeDisplay`.
-- Home shows the history as the **Time in Player** area chart (`features/activity/components/PlayerTimeChart.tsx`).
+- Home shows the history as the **Revision time** area chart (`features/activity/components/PlayerTimeChart.tsx`).
 
 ---
 
 ## 7.2 First-visit tip
 
-The first Player visit shows **How the Player works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the panel is `features/onboarding/components/PlayerTip.tsx`.
+The first Player visit shows **How revision works** (Tip 3, [PRODUCT.md §3.6](PRODUCT.md)). `PlayerPage` owns the show / hide state; the panel is `features/onboarding/components/PlayerTip.tsx`.
 
 - **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData` (which also hides Tip 2 in this tab) and sends `POST /player/opened`. A failed read shows no tip. A failed `POST` is ignored: the server flag stays `false`, so the next visit shows the tip again.
 - **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.
 - **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the batch-complete dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
-- **Hidden by "Got it"** (focus moves to **Done**, or to the next focusable element when Done is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
+- **Hidden by "Got it"** (focus moves to **I remember**, or to the next focusable element when I remember is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
 - **Keyboard:** the tip never takes focus, and **D** / **S** keep working while it is open. `PlayerActions` is highlighted (`isHighlighted`) while the tip shows and exposes **Done** through `doneButtonRef`.
 
 ---
@@ -232,7 +232,7 @@ features/player/
     TodayPlayerTime.tsx             # static today's total for AppHeader
 
 features/onboarding/components/
-  PlayerTip.tsx                     # Tip 3 ("How the Player works"), rendered by PlayerPage
+  PlayerTip.tsx                     # Tip 3 ("How revision works"), rendered by PlayerPage
 ```
 
 Route `src/routes/_app/player.tsx` stays thin: validate search params and render `PlayerPage`.

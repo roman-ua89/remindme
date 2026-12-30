@@ -1,12 +1,12 @@
 {
     "daily": {
         "title": "Daily activity",
-        "revised": "Revised",
-        "skipped": "Skipped",
-        "summary": "revised · {{skipped}} skipped"
+        "revised": "Recalled",
+        "skipped": "Not yet",
+        "summary": "recalled · {{skipped}} not yet"
     },
     "playerTime": {
-        "title": "Time in Player",
+        "title": "Revision time",
         "average": "average {{duration}} per active day",
         "goal": "Goal {{minutes}} min",
         "unit": "m",

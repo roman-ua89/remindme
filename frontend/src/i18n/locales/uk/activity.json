@@ -1,12 +1,12 @@
 {
     "daily": {
         "title": "Щоденна активність",
-        "revised": "Повторено",
-        "skipped": "Пропущено",
-        "summary": "повторено · пропущено: {{skipped}}"
+        "revised": "Згадано",
+        "skipped": "Ще ні",
+        "summary": "згадано · ще ні: {{skipped}}"
     },
     "playerTime": {
-        "title": "Час у Плеєрі",
+        "title": "Час повторення",
         "average": "в середньому {{duration}} за активний день",
         "goal": "Ціль: {{minutes}} хв",
         "unit": "хв",
