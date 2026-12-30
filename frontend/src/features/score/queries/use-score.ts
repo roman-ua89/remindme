@@ -7,7 +7,7 @@ type UseScoreOptions = {
     enabled?: boolean;
 };
 
-/** The logged-in user's score. Refetched on every mount because Player time changes it between visits. */
+/** The logged-in user's score. Refetched on every mount because cards recalled in the Player change it between visits. */
 export function useScore({ enabled = true }: UseScoreOptions = {}) {
     return useQuery({
         queryKey: queryKeys.activity.score,

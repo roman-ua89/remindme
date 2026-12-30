@@ -275,6 +275,7 @@ erDiagram
     EntityBlock ||--o{ ListBlockRow : "if list type"
     EntityBlock }o--o| MediaAsset : "if image type"
     User ||--o{ MediaAsset : uploads
+    User ||--o{ UserDailyActivity : "one row per local day"
 
     User {
         uuid id
@@ -298,6 +299,8 @@ erDiagram
         string title
         int revisedCount
         int scheduleCount
+        date recalledSince
+        date lastRevisedOn
     }
     EntityBlock {
         uuid id
@@ -308,6 +311,11 @@ erDiagram
         uuid id
         string storageKey
         string mimeType
+    }
+    UserDailyActivity {
+        uuid userId
+        date activityDate
+        int recalledCount
     }
 ```
 

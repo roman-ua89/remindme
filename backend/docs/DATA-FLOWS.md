@@ -683,13 +683,31 @@ UPDATE entities SET title = '<title>', recall_mode = <true|false>, edited_at = n
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/revise`
 - **Header:** `X-Timezone` (IANA, e.g. `Europe/Kyiv`; set by the frontend Axios client). Missing/invalid → UTC.
 - **Transaction:** yes (`prisma.$transaction`)
+- **Behavior:** "I remember" counts as a recalled card only once per card per local day. A Done claims the card for today by setting `last_revised_on`, but only where it is null or an earlier day, so a Done after an earlier Done or Skip that day matches no row and gives no drop. Only a successful claim sets `recalled_since` (where null) and adds 1 to the day's `recalled_count`. Every press still counts in `revised_count` and `schedule_count`.
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
+| `entities` | UPDATE (claim) | `last_revised_on` = local day, where it is null or earlier |
+| `entities` | UPDATE (after a successful claim) | `recalled_since` = local day, where it is null |
+| `user_daily_activity` | UPSERT (after a successful claim) | `recalled_count` (increment by 1) for (`req.user.id`, user's local date) |
 | `entities` | UPDATE | `revised_count`, `schedule_count` (increment by 1) |
 | `user_daily_activity` | UPSERT | `revised_count` (increment by 1) for (`req.user.id`, user's local date) — [lib/daily-activity.ts](../src/lib/daily-activity.ts) |
 
 ```sql
+-- 1. Claim the card for today; updates no row if it was already answered today (Done or Skip)
+UPDATE entities SET last_revised_on = '<local_yyyy_mm_dd>', updated_at = now()
+WHERE id = '<entity_id>' AND (last_revised_on IS NULL OR last_revised_on < '<local_yyyy_mm_dd>');
+
+-- 2. Only if step 1 updated one row
+UPDATE entities SET recalled_since = '<local_yyyy_mm_dd>', updated_at = now()
+WHERE id = '<entity_id>' AND recalled_since IS NULL;
+
+INSERT INTO user_daily_activity (user_id, activity_date, recalled_count, updated_at)
+VALUES ('<user_id>', '<local_yyyy_mm_dd>', 1, now())
+ON CONFLICT (user_id, activity_date)
+DO UPDATE SET recalled_count = user_daily_activity.recalled_count + 1, updated_at = now();
+
+-- 3. Every press
 UPDATE entities SET revised_count = revised_count + 1, schedule_count = schedule_count + 1, updated_at = now()
 WHERE id = '<entity_id>';
 
@@ -707,10 +725,12 @@ DO UPDATE SET revised_count = user_daily_activity.revised_count + 1, updated_at 
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/skip`
 - **Header:** `X-Timezone` (same as revise)
 - **Transaction:** yes (`prisma.$transaction`)
+- **Behavior:** "Not yet" ends the series and counts as the card's answer for today, so a later "I remember" that day gives no drop. It never gives a drop and never lowers `recalled_count`.
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `entities` | UPDATE | `skipped_count` (increment by 1) |
+| `entities` | UPDATE (claim) | `last_revised_on` = local day, where it is null or earlier (moves forward only) |
+| `entities` | UPDATE | `skipped_count` (increment by 1), `recalled_since` = NULL |
 | `user_daily_activity` | UPSERT | `skipped_count` (increment by 1) for (`req.user.id`, user's local date) |
 
 ---
@@ -758,12 +778,13 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE id = $2;
 
 - **Service:** `getPlayerBatch()` — [player.service.ts](../src/modules/player/player.service.ts)
 - **Route:** `POST /api/v1/player/batch`
+- **Header:** `X-Timezone` (sets the local day for `answeredToday`; missing/invalid → UTC)
 - **Transaction:** no
-- **Behavior:** ownership check on scope; eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. See [PLAYER.md](../../frontend/docs/PLAYER.md).
+- **Behavior:** ownership check on scope; eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. Each card gets `answeredToday`: true when its `last_revised_on` is the request's local day or later (later only after a move to an earlier timezone), that is, a Done or Skip already happened today. See [PLAYER.md](../../frontend/docs/PLAYER.md).
 
 | Table | Operation | Notes |
 |-------|-----------|-------|
-| `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load |
+| `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load (`last_revised_on` for `answeredToday`) |
 
 ---
 
@@ -823,18 +844,20 @@ WHERE user_id = '<user_id>' ORDER BY activity_date LIMIT 1;  -- firstActivityDat
 
 - **Service:** `getScore()` — [activity.service.ts](../src/modules/activity/activity.service.ts) → `computeScore()` in [lib/score.ts](../src/lib/score.ts)
 - **Route:** `GET /api/v1/activity/score`
-- **Header:** `X-Timezone` (sets today's local day: it gives `earnedToday`, never decays, and ends the walk of past days; missing/invalid → UTC)
+- **Header:** `X-Timezone` (sets today's local day for `earnedToday`; missing/invalid → UTC)
 - **Transaction:** no
-- **Behavior:** read-only. Loads the user's `player_seconds` rows from `SCORE_LAUNCH_DATE` on (earlier rows are ignored), ordered by day, and derives the drops, level and decay on every request. Decay starts at the first of those days with `player_seconds > 0`, so a user who never opened the Player has nothing to decay. Nothing is stored or cached, so there is no total to keep in sync.
+- **Behavior:** read-only. `totalDrops` is the sum of `recalled_count` over all the user's days, and `earnedToday` is today's `recalled_count`. `computeScore()` derives the level, tree stage and sun gradation from `totalDrops`. Nothing is subtracted, and Player time adds nothing. Nothing is stored or cached, so there is no total to keep in sync.
 
 | Table | Operation | Notes |
 |-------|-----------|-------|
-| `user_daily_activity` | READ | `activity_date`, `player_seconds` only; `activity_date >= SCORE_LAUNCH_DATE`, ascending |
+| `user_daily_activity` | READ | `SUM(recalled_count)` over all the user's rows, and the row for the local day |
 
 ```sql
-SELECT activity_date, player_seconds FROM user_daily_activity
-WHERE user_id = '<user_id>' AND activity_date >= '2026-11-25'
-ORDER BY activity_date;
+SELECT COALESCE(SUM(recalled_count), 0) AS total_drops FROM user_daily_activity
+WHERE user_id = '<user_id>';
+
+SELECT recalled_count FROM user_daily_activity
+WHERE user_id = '<user_id>' AND activity_date = '<local_yyyy_mm_dd>';
 ```
 
 #### Record Player time
@@ -1219,6 +1242,8 @@ Every column across all 17 tables, and how the application uses it today.
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
 | `schedule_count` | ✅ ⬆ | Initial value on createEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
+| `recalled_since` | ✅ | reviseEntity sets it to the local day where null (after a successful claim); skipEntity sets it to NULL. Not in any DTO |
+| `last_revised_on` | ✅ 👁 | reviseEntity claims it for the local day; skipEntity moves it to the local day only where it is null or earlier. `answeredToday` in `POST /player/batch` is derived from it |
 | `visibility` | ✅ 👁 | updateEntity, setEntityVisibility, setTopicVisibility; default `included` on create |
 | `recall_mode` | ✅ 👁 | createEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player reads it: `true` hides the blocks until "Show answer" |
 | `created_at` | ⚙ 👁 | |
@@ -1232,6 +1257,7 @@ Every column across all 17 tables, and how the application uses it today.
 | `activity_date` | ✅ 👁 | PK part; `DATE` in the user's local timezone (`X-Timezone`) |
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
+| `recalled_count` | ⬆ 👁 | reviseEntity only, once per card per local day (after a successful claim); read by getScore. skipEntity never lowers it |
 | `updated_at` | ⚙ | Auto on UPSERT |
 
 Future per-day metrics: add counter columns (default `0`) and increment them in `recordDailyActivity`.

@@ -1,4 +1,3 @@
-import { SECONDS_PER_DROP } from '@remindme/contracts/score';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 
@@ -10,7 +9,6 @@ import { Button } from '@/components/ui/button';
 import { LibraryStats } from '@/features/home/components/LibraryStats';
 import { getTreeStage } from '@/features/score/get-tree-stage';
 import { useScore } from '@/features/score/queries/use-score';
-import type { ScoreResponse } from '@/features/score/types';
 
 type StageKey = 'sprout' | 'seedling' | 'sapling' | 'leaves' | 'blossom' | 'apples';
 
@@ -23,31 +21,8 @@ const STAGE_KEYS: Record<TreeStage, StageKey> = {
     6: 'apples',
 };
 
-const MINUTES_PER_DROP = SECONDS_PER_DROP / 60;
-
-type ScoreNotesProps = {
-    score: ScoreResponse;
-};
-
-/** Today's earned drops, the next step for the rest of today, and the shrink hint when decay lowered the tree by a stage. */
-const ScoreNotes = ({ score }: ScoreNotesProps) => {
-    const { t } = useTranslation();
-
-    return (
-        <>
-            <p className='text-[15px] text-muted-foreground'>{t('home.tree.todayProgress', { earned: score.earnedToday, max: score.maxPerDay })}</p>
-            <p className='text-[15px] text-muted-foreground'>
-                {score.earnedToday < score.maxPerDay
-                    ? t('home.tree.earnHint', { count: score.maxPerDay, minutes: MINUTES_PER_DROP })
-                    : t('home.tree.limitReached', { count: score.maxPerDay })}
-            </p>
-            {score.levelLost && <p className='text-[15px] text-primary-hover'>{t('home.tree.levelLost', { minutes: MINUTES_PER_DROP })}</p>}
-        </>
-    );
-};
-
 /**
- * Logged-in Home: the tree for the user's score, its drops, today's earned drops, the library stats and the way to the categories.
+ * Logged-in Home: the tree for the user's score, its drops and the rule for them, the library stats and the way to the categories.
  * Until the score loads, the tree slot stays empty and the numbers show a dash, so no random or stale values flash in.
  * Below `lg` the CTA moves under the text column, so the text keeps its width at 768px.
  */
@@ -76,7 +51,7 @@ export const TreeCard = () => {
                         <DropIcon />
                         {score ? t('home.tree.drops', { count: score.totalDrops }) : '—'}
                     </p>
-                    {score && <ScoreNotes score={score} />}
+                    <p className='text-[15px] text-muted-foreground'>{t('home.tree.dropRule')}</p>
                 </div>
                 <LibraryStats />
             </div>

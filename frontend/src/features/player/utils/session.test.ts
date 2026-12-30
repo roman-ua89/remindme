@@ -48,6 +48,7 @@ function makeItem(id: string): PlayerBatchItem {
         categoryId: CATEGORY_ID,
         categoryName: 'Biology',
         topicName: 'Cells',
+        answeredToday: false,
     };
 }
 

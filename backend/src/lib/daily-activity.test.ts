@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveActivityDate } from './daily-activity.js';
+import { isAnsweredOnDay, resolveActivityDate } from './daily-activity.js';
 
 // 2026-11-15 23:30 UTC: still 15 Nov in UTC and New York (UTC-5 after DST ends), already 16 Nov in Kyiv (UTC+2 in November).
 const LATE_UTC = new Date('2026-11-15T23:30:00.000Z');
@@ -41,5 +41,21 @@ describe('resolveActivityDate', () => {
         vi.setSystemTime(LATE_UTC);
 
         expect(resolveActivityDate('Europe/Kyiv').toISOString()).toBe('2026-11-16T00:00:00.000Z');
+    });
+});
+
+describe('isAnsweredOnDay', () => {
+    const TODAY = new Date('2026-11-16T00:00:00.000Z');
+
+    it('is false for a card that was never answered', () => {
+        expect(isAnsweredOnDay(null, TODAY)).toBe(false);
+    });
+
+    it('is true when the last answer was on the same local day', () => {
+        expect(isAnsweredOnDay(new Date('2026-11-16T00:00:00.000Z'), TODAY)).toBe(true);
+    });
+
+    it('is false when the last answer was on an earlier local day', () => {
+        expect(isAnsweredOnDay(new Date('2026-11-15T00:00:00.000Z'), TODAY)).toBe(false);
     });
 });

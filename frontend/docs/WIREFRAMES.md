@@ -55,7 +55,7 @@ export function PageContainer({ children }: { children: React.ReactNode }) {
 |--------|---------|-------|
 | **Auth layout** | Reset password, Verify email (sign in, create account and forgot password are one dialog on Home) | No app nav; centered panel inside viewport |
 | **App layout** | Home, Categories, Category detail, Topic detail, Card constructor (full page) | Header + `PageContainer` + page body |
-| **Player** | Player (`/player`) | Own top bar (Revision heading, timer, next-drop chip, Stop); no app header |
+| **Player** | Player (`/player`) | Own top bar (Revision heading, drops-today chip, timer, Stop); no app header |
 
 ```mermaid
 flowchart TB
@@ -386,9 +386,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 │ ┌──────────────────────────────────────────────────────────────┐   │
 │ │ (tree) (can)    Your tree · Sapling   [ Open my categories ] │   │
 │ │              (drop) 7 drops                                  │   │
-│ │              1 / 3 today                                     │   │
-│ │              Every 10 minutes of revision earns 1 drop,      │   │
-│ │              up to 3 a day.                                  │   │
+│ │              Each card you recall today gives 1 drop.        │   │
 │ │              4 categories · 12 topics · 87 cards             │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
@@ -406,7 +404,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 | Element | Behavior |
 |---------|----------|
-| **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops"), today's earned drops ("{earned} / 3 today") and a line under them: "Every 10 minutes of revision earns 1 drop, up to 3 a day." until the daily cap is reached, or "You've reached today's limit of 3 drops. Come back tomorrow for more." once it is. The "Your tree shrank by a stage" line shows when decay has lowered the tree by a stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
+| **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops") and a line under them: "Each card you recall today gives 1 drop." The tree never shrinks, so there is no line about a lower stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
 | **Library counts** | Categories, topics and cards from the API, inline with thin dividers; an em dash while loading |
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
 | **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
@@ -924,7 +922,7 @@ Title is optional (hidden when empty). The whole panel is a link: it opens the U
 
 ## 8. Player — `/player`
 
-Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Revision heading, daily timer, next-drop chip and Stop) and no app header; the card's top row shows a muted Category › Topic line and the marker toggle. On a recall card the blocks stay hidden until **Show answer** is pressed. It is an immersive revision mode.
+Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Revision heading, drops-today chip, daily timer and Stop) and no app header; the card's top row shows a muted Category › Topic line and the marker toggle. On a recall card the blocks stay hidden until **Show answer** is pressed. It is an immersive revision mode.
 
 ### 8.1 Active session
 
@@ -932,7 +930,7 @@ Answer open, or a card without recall:
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
+│  Revision   (drop) 4 drops today   (◔) 12:40 of 30 min   [ Stop ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  2 of 3                                       1 left in this pack  │
 │  ██████████████████ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ░░░░░░░░░░░░░░░░░░              │
@@ -960,7 +958,7 @@ Answer hidden (recall card: **Term first** on and at least one block):
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
+│  Revision   (drop) 4 drops today   (◔) 12:40 of 30 min   [ Stop ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │  2 of 3                                       1 left in this pack  │
 │  ██████████████████ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ░░░░░░░░░░░░░░░░░░              │
@@ -988,15 +986,15 @@ Answer hidden (recall card: **Term first** on and at least one block):
 | Element | Behavior |
 |---------|----------|
 | **Timer** | Pill with a blue progress ring: Player time today against the 30-minute daily goal. Shows `--:--` until today's total has loaded |
-| **Next-drop chip** | Pill beside the timer with a droplet icon: "Next drop in N min" (minutes to the next full 10 minutes of Player time today), or "{maxPerDay}/{maxPerDay} today" once the daily cap is reached. Hidden until today's total and the score have loaded |
+| **Drops chip** | Pill left of the timer with a droplet icon: "{earned} drops today" (the cards recalled today). Hidden until the score has loaded |
 | **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
 | **Tip panel** | Green "How revision works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
 | **Card** | 24px radius, soft shadow. Top row: muted `Category › Topic` line on the left, marker toggle (Needs edit / To remove) on the right. Then the title in Figtree 40px and the blocks. A marker change does not advance |
 | **Recall panel** | Replaces the blocks on a recall card (**Term first** on, at least one block) until the answer is open. Dashed blue panel with a lightbulb icon, the title "Try to recall it first", a short line, a **Show answer** button (solid blue `reveal`) and the hint "or press Space" with a key chip. The ring is on **Show answer** while Tip 3 is open |
-| **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack. Off while the answer is hidden |
-| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack. Off while the answer is hidden |
-| **Keyboard** | While the answer is hidden, `Space` opens it (not when focus is on a button or link); `1` and `2` do nothing. When it is open, `1` = Not yet and `2` = I remember. The hint line under the buttons reads "1 not yet, 2 I remember", with the digits as key chips; while the answer is hidden it reads "The buttons work once you see the answer." Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
+| **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; on the card's first answer of the local day it also counts one recalled card (one drop); advances to the next card in the pack. Off while the answer is hidden |
+| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count`; gives no drop and takes none away; ends the card's series of **I remember** answers; advances to the next card in the pack. Off while the answer is hidden |
+| **Keyboard** | While the answer is hidden, `Space` opens it (not when focus is on a button or link); `1` and `2` do nothing. When it is open, `1` = Not yet and `2` = I remember. The hint line under the buttons reads "1 not yet, 2 I remember", with the digits as key chips; while the answer is hidden it reads "The buttons work once you see the answer." Once it is open, a card already answered today reads "You already answered this card today. It can give a new drop tomorrow." instead of the digits. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
 | **In-memory next** | The next card is already in the client pack queue: no extra request while playing |
 
 Block previews on the card (same render as the constructor preview):
@@ -1015,7 +1013,7 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
-│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
+│  Revision   (drop) 4 drops today   (◔) 12:40 of 30 min   [ Stop ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │                                                                    │

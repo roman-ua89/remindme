@@ -4,7 +4,7 @@ import type { ScoreResponse } from '@remindme/contracts/score';
 import type { AuthUser } from '../../middleware/auth.js';
 import { recordPlayerSeconds, resolveActivityDate } from '../../lib/daily-activity.js';
 import { prisma } from '../../lib/prisma.js';
-import { computeScore, SCORE_LAUNCH_DATE } from '../../lib/score.js';
+import { computeScore } from '../../lib/score.js';
 
 const dailyActivitySelect = {
     activityDate: true,
@@ -64,13 +64,19 @@ export async function getTodayActivity(user: AuthUser, timeZone: string | undefi
 }
 
 export async function getScore(user: AuthUser, timeZone: string | undefined): Promise<ScoreResponse> {
-    const rows = await prisma.userDailyActivity.findMany({
-        where: { userId: user.id, activityDate: { gte: new Date(`${SCORE_LAUNCH_DATE}T00:00:00.000Z`) } },
-        orderBy: { activityDate: 'asc' },
-        select: { activityDate: true, playerSeconds: true },
-    });
+    const activityDate = resolveActivityDate(timeZone);
+    const [total, today] = await Promise.all([
+        prisma.userDailyActivity.aggregate({
+            where: { userId: user.id },
+            _sum: { recalledCount: true },
+        }),
+        prisma.userDailyActivity.findUnique({
+            where: { userId_activityDate: { userId: user.id, activityDate } },
+            select: { recalledCount: true },
+        }),
+    ]);
 
-    return computeScore(rows, resolveActivityDate(timeZone));
+    return computeScore(total._sum.recalledCount ?? 0, today?.recalledCount ?? 0);
 }
 
 export async function recordPlayerTime(

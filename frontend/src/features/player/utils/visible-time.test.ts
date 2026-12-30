@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { countGapMs, crossesDropMark } from '@/features/player/utils/visible-time';
+import { countGapMs } from '@/features/player/utils/visible-time';
 
 describe('countGapMs', () => {
     it('counts a gap spent with the tab visible', () => {
@@ -25,16 +25,5 @@ describe('countGapMs', () => {
         const visibility = [...Array.from({ length: 20 }, () => true), ...Array.from({ length: 60 }, () => false)];
         const counted = visibility.reduce((sum, isVisible) => sum + countGapMs(1_000, isVisible), 0);
         expect(counted).toBe(20_000);
-    });
-});
-
-describe('crossesDropMark', () => {
-    it.each([
-        [100, 130, false],
-        [590, 610, true],
-        [700, 720, false],
-        [0, 1200, true],
-    ])('from %i to %i s crosses a drop: %s', (before, after, expected) => {
-        expect(crossesDropMark(before, after)).toBe(expected);
     });
 });

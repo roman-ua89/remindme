@@ -10,6 +10,7 @@ import { useSetEntityMarker } from '@/features/entities/queries/use-set-entity-m
 import type { EntityMarker } from '@/features/entities/types';
 import { PlayerTip } from '@/features/onboarding/components/PlayerTip';
 import { findNextFocusable } from '@/features/onboarding/utils/find-next-focusable';
+import { DropsTodayChip } from '@/features/player/components/DropsTodayChip';
 import { PlayerActions } from '@/features/player/components/PlayerActions';
 import { PlayerBatchCompleteDialog } from '@/features/player/components/PlayerBatchCompleteDialog';
 import { PlayerDepleted } from '@/features/player/components/PlayerDepleted';
@@ -229,6 +230,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             <div className='mb-6 flex items-center justify-between gap-4'>
                 <h1 className='font-heading text-2xl font-medium tracking-tight'>{t('player.title')}</h1>
                 <div className='flex items-center gap-3'>
+                    <DropsTodayChip />
                     <PlayerTimer goalMinutes={PLAYER_DAILY_GOAL_MINUTES} />
                     <Button type='button' variant='stop' onClick={goHome}>
                         {t('player.stop')}
@@ -280,6 +282,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
                     <PlayerActions
                         disabled={isMutating}
                         locked={answerHidden}
+                        answeredToday={currentEntity.answeredToday}
                         isHighlighted={showPlayerTip && !answerHidden}
                         doneButtonRef={doneButtonRef}
                         onDone={handleDone}

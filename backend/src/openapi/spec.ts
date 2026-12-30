@@ -192,14 +192,14 @@ export const openApiSpec = {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark card as revised (Player Done); also increments user_daily_activity for the X-Timezone local day',
+                    'Mark card as revised (Player "I remember"); also increments revised_count and user_daily_activity for the X-Timezone local day. A revise gives a recalled card only when it is the first answer of that day for this card: it then sets last_revised_on, starts recalled_since if null, and adds 1 to recalled_count',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/skip': {
             patch: {
                 tags: ['entities'],
                 summary:
-                    'Mark card as skipped (Player Skip); also increments user_daily_activity for the X-Timezone local day',
+                    'Mark card as skipped (Player "Not yet"); also increments skipped_count and user_daily_activity for the X-Timezone local day. Sets last_revised_on, clears recalled_since; recalled_count is never lowered',
             },
         },
         '/activity/daily': {
@@ -220,7 +220,7 @@ export const openApiSpec = {
             get: {
                 tags: ['activity'],
                 summary:
-                    'Score for the current user (drops, level, tree stage, sun gradation, drops earned today, level-down hint), derived from Player time since the launch date; X-Timezone sets today',
+                    'Score for the current user (total drops, level, tree stage, sun gradation, drops earned today): one drop per card recalled, summed over all days; X-Timezone sets today',
                 responses: {
                     '200': {
                         description: 'Score',
@@ -256,7 +256,8 @@ export const openApiSpec = {
         '/player/batch': {
             post: {
                 tags: ['player'],
-                summary: 'Return a shuffled batch of eligible cards at the minimum revised_count',
+                summary:
+                    'Return a shuffled batch of eligible cards at the minimum schedule_count; each item has answeredToday (last_revised_on is the X-Timezone local day or later)',
             },
         },
         '/player/opened': {
@@ -352,26 +353,25 @@ export const openApiSpec = {
             },
             Score: {
                 type: 'object',
-                required: ['totalDrops', 'level', 'treeStage', 'sunGradation', 'earnedToday', 'maxPerDay', 'levelLost'],
+                required: ['totalDrops', 'level', 'treeStage', 'sunGradation', 'earnedToday'],
                 properties: {
                     totalDrops: {
                         type: 'integer',
                         minimum: 0,
-                        description: 'Drops with no upper limit; each idle past day takes one away, floor 0',
+                        description: 'Cards recalled, summed over all days; never decreases',
                     },
-                    level: { type: 'integer', minimum: 1, maximum: 6 },
+                    level: {
+                        type: 'integer',
+                        minimum: 1,
+                        maximum: 6,
+                        description: 'Level 1 to 6; 0, 1, 10, 30, 70 and 150 drops open them',
+                    },
                     treeStage: { type: 'integer', minimum: 1, maximum: 6, description: 'Equal to level' },
                     sunGradation: { type: 'integer', minimum: 1, maximum: 3, description: 'ceil(level / 2)' },
                     earnedToday: {
                         type: 'integer',
                         minimum: 0,
-                        maximum: 3,
-                        description: "Drops earned on today's local day",
-                    },
-                    maxPerDay: { type: 'integer', minimum: 1, description: 'Daily cap on earned drops' },
-                    levelLost: {
-                        type: 'boolean',
-                        description: 'True when decay lowered the level and today has not earned a drop yet',
+                        description: "Cards recalled on today's local day",
                     },
                 },
             },

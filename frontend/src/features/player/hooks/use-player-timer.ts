@@ -6,7 +6,7 @@ import { PLAYER_TIME_MAX_SECONDS_PER_REPORT } from '@remindme/contracts/activity
 
 import { recordPlayerTime, recordPlayerTimeKeepalive } from '@/features/activity/api';
 import { useTodayActivity } from '@/features/activity/queries/use-today-activity';
-import { countGapMs, crossesDropMark } from '@/features/player/utils/visible-time';
+import { countGapMs } from '@/features/player/utils/visible-time';
 import { queryKeys } from '@/lib/query-keys';
 
 const TICK_MS = 1000;
@@ -29,7 +29,7 @@ function splitIntoReports(seconds: number): Array<number> {
  * Today's Player time in seconds (saved total + time counted on this page), or `null` until the saved total loads.
  * Counts only time while the tab is visible: time in a hidden tab (background tab, minimized window) is skipped.
  * Elapsed time is reported to the API every `FLUSH_INTERVAL_MS`, on unmount and on `pagehide` (reload / tab close,
- * via fetch keepalive). A report that takes today's total across a whole drop (`SECONDS_PER_DROP`) invalidates the score.
+ * via fetch keepalive).
  */
 export function usePlayerTimer(): number | null {
     const queryClient = useQueryClient();
@@ -76,7 +76,6 @@ export function usePlayerTimer(): number | null {
             if (isFlushingRef.current || savedSecondsRef.current === null) {
                 return;
             }
-            const savedBeforeReport = savedSecondsRef.current;
             const seconds = takePendingSeconds(PLAYER_TIME_MAX_SECONDS_PER_REPORT);
             if (seconds < 1) {
                 return;
@@ -89,9 +88,6 @@ export function usePlayerTimer(): number | null {
                 // Server total also includes time from other tabs.
                 if (result.date === dayRef.current) {
                     savedSecondsRef.current = result.playerSeconds;
-                    if (crossesDropMark(savedBeforeReport, result.playerSeconds)) {
-                        void queryClient.invalidateQueries({ queryKey: queryKeys.activity.score });
-                    }
                 }
             } catch {
                 pendingMsRef.current += seconds * 1000;

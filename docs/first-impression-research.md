@@ -396,7 +396,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 2a | Constructor: labels, hints and the "Term first" switch (§3.5, table "Constructor"), with the `recall_mode` column in the database and the API (§5.5). The Player does not use it yet | 1 |
 | ✅ 2026-12-30 | 2b | Player: term first, then the answer: panel, buttons, hints, keys, focus, cards without blocks, cards with the switch off (§3.4 up to "Pack finished"). The hint for a card already answered today comes in step 3 | 2a |
 | ✅ 2026-12-30 | 2c | Player: the "Pack finished" dialog with its two numbers, and Tip 3 (§3.4), both without "tomorrow" | 2b |
-| ⬜ | 3 | Drops for recalled cards, the new tree stages, the drops chip and the "already answered today" hint in the Player (§5.4), the drop texts from §5.3, with `last_revised_on`, `recalled_since` and `recalled_count` | 2b |
+| ✅ 2026-12-30 | 3 | Drops for recalled cards, the new tree stages, the drops chip and the "already answered today" hint in the Player (§5.4), the drop texts from §5.3, with `last_revised_on`, `recalled_since` and `recalled_count` | 2b |
 | ⬜ | 4 | First card without a category, new stepper (§3.5) | 2a |
 | ⬜ | 5a | The "all my cards" scope: API, `/player?scope=all`, and Home as the page to return to (§5.5). No button leads to it yet | 1 |
 | ⬜ | 5b | Home state A: the example card with its switch and the panel around it, no charts (§3.1) | 2b, 4 |

@@ -12,7 +12,7 @@ The orchestrator flow (branch, `builder` briefs, `reviewer`, commit, push, PR) r
 
 ## Project
 
-RemindMe is a spaced-revision app: users build a **Category → Topic → Card** hierarchy, where a card is a title plus up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link). The **Player** (`/player`) serves cards one at a time for revision; Done/Skip bump `revisedCount`/`skippedCount`.
+RemindMe is a spaced-revision app: users build a **Category → Topic → Card** hierarchy, where a card is a title plus up to 20 ordered blocks (Text/TipTap, Code/CodeMirror, Image, List, Link). The **Player** (`/player`) serves cards one at a time for revision; Done/Skip bump `revisedCount`/`skippedCount`; a "I remember" (Done) that is a card's first answer of the local day also bumps `recalledCount`, the drops behind `GET /activity/score`.
 
 npm workspaces monorepo (Node `^26`, install from the repo root only):
 
