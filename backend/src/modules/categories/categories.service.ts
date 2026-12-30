@@ -6,22 +6,25 @@ import type {
     UpdateCategoryInput,
 } from '@remindme/contracts/categories';
 import type { PaginationQuery } from '@remindme/contracts/common/pagination';
-import type { EntityMarker } from '@remindme/contracts/entities';
+import type { EntityMarker, MemoryCounts } from '@remindme/contracts/entities';
 
 import { findTopicMarkers } from '../../lib/entity-markers.js';
 import { findTopicExcludedCounts } from '../../lib/entity-visibility.js';
 import { conflict } from '../../lib/errors.js';
+import { addMemoryCounts, emptyMemoryCounts, findTopicMemoryCounts } from '../../lib/memory-counts.js';
 import { getPaginationSkip, toPaginatedResponse } from '../../lib/pagination.js';
 import { prisma } from '../../lib/prisma.js';
 
 type CategoryStats = {
     entityCount: number;
-    completion: number;
+    memory: MemoryCounts;
     markers: EntityMarker[];
     hasExcludedEntities: boolean;
 };
 
-const EMPTY_STATS: CategoryStats = { entityCount: 0, completion: 0, markers: [], hasExcludedEntities: false };
+function emptyCategoryStats(): CategoryStats {
+    return { entityCount: 0, memory: emptyMemoryCounts(), markers: [], hasExcludedEntities: false };
+}
 
 function toCategoryDto(category: { id: string; name: string }, topicCount: number, stats: CategoryStats): Category {
     return {
@@ -29,24 +32,23 @@ function toCategoryDto(category: { id: string; name: string }, topicCount: numbe
         name: category.name,
         topicCount,
         entityCount: stats.entityCount,
-        completion: stats.completion,
+        memory: stats.memory,
         markers: stats.markers,
         hasExcludedEntities: stats.hasExcludedEntities,
     };
 }
 
 /**
- * entityCount counts all cards; completion is the share of included cards already past the
- * category's lowest scheduleCount, i.e. progress through the current Player round.
+ * entityCount counts all cards; memory counts only the included ones, by memory state, summed over the category's topics.
  */
 async function getCategoryStatsByIds(categoryIds: string[]): Promise<Map<string, CategoryStats>> {
-    const stats = new Map<string, CategoryStats>(categoryIds.map((id) => [id, { ...EMPTY_STATS }]));
+    const stats = new Map<string, CategoryStats>(categoryIds.map((id) => [id, emptyCategoryStats()]));
 
     if (categoryIds.length === 0) {
         return stats;
     }
 
-    const [topics, tiers, topicMarkers, excludedTopics] = await Promise.all([
+    const [topics, memoryByTopic, topicMarkers, excludedTopics] = await Promise.all([
         prisma.topic.findMany({
             where: { categoryId: { in: categoryIds } },
             select: {
@@ -55,11 +57,7 @@ async function getCategoryStatsByIds(categoryIds: string[]): Promise<Map<string,
                 _count: { select: { entities: true } },
             },
         }),
-        prisma.entity.groupBy({
-            by: ['topicId', 'scheduleCount'],
-            where: { topic: { categoryId: { in: categoryIds } }, visibility: 'included' },
-            _count: { _all: true },
-        }),
+        findTopicMemoryCounts({ topic: { categoryId: { in: categoryIds } } }),
         findTopicMarkers({ topic: { categoryId: { in: categoryIds } } }),
         findTopicExcludedCounts({ topic: { categoryId: { in: categoryIds } } }),
     ]);
@@ -73,30 +71,11 @@ async function getCategoryStatsByIds(categoryIds: string[]): Promise<Map<string,
         }
     }
 
-    const tiersByCategory = new Map<string, { scheduleCount: number; count: number }[]>();
-    for (const tier of tiers) {
-        const categoryId = categoryByTopicId.get(tier.topicId);
-        if (!categoryId) {
-            continue;
-        }
-        const list = tiersByCategory.get(categoryId) ?? [];
-        list.push({ scheduleCount: tier.scheduleCount, count: tier._count._all });
-        tiersByCategory.set(categoryId, list);
-    }
-
-    for (const [categoryId, list] of tiersByCategory) {
-        const min = Math.min(...list.map((tier) => tier.scheduleCount));
-        let total = 0;
-        let ahead = 0;
-        for (const tier of list) {
-            total += tier.count;
-            if (tier.scheduleCount > min) {
-                ahead += tier.count;
-            }
-        }
-        const current = stats.get(categoryId);
-        if (current && total > 0) {
-            current.completion = Math.floor((ahead / total) * 100);
+    for (const [topicId, counts] of memoryByTopic) {
+        const categoryId = categoryByTopicId.get(topicId);
+        const current = categoryId ? stats.get(categoryId) : undefined;
+        if (current) {
+            addMemoryCounts(current.memory, counts);
         }
     }
 
@@ -131,7 +110,7 @@ async function getCategoryStatsByIds(categoryIds: string[]): Promise<Map<string,
 
 async function getCategoryStats(categoryId: string): Promise<CategoryStats> {
     const stats = await getCategoryStatsByIds([categoryId]);
-    return stats.get(categoryId) ?? EMPTY_STATS;
+    return stats.get(categoryId) ?? emptyCategoryStats();
 }
 
 export async function getCategory(user: AuthUser, categoryId: string): Promise<Category> {
@@ -167,7 +146,7 @@ export async function listCategories(user: AuthUser, pagination: PaginationQuery
 
     return toPaginatedResponse(
         categories.map((category) =>
-            toCategoryDto(category, category._count.topics, stats.get(category.id) ?? EMPTY_STATS),
+            toCategoryDto(category, category._count.topics, stats.get(category.id) ?? emptyCategoryStats()),
         ),
         totalItems,
         pagination,
@@ -190,7 +169,7 @@ export async function createCategory(user: AuthUser, input: CreateCategoryInput)
         },
     });
 
-    return toCategoryDto(category, 0, EMPTY_STATS);
+    return toCategoryDto(category, 0, emptyCategoryStats());
 }
 
 export async function updateCategory(

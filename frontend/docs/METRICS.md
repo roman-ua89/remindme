@@ -22,14 +22,14 @@ RemindMe is a **revision** tool (not a learning platform). Metrics should reinfo
 
 | Data | Status |
 |------|--------|
-| `revisedCount` per card | Stored in DB; shown on card rows as `{count} revised` |
+| `revisedCount` per card | Stored in DB; no longer shown (the card row shows the memory state) |
 | `skippedCount` per card | Stored in DB; **not shown in UI** |
-| Memory state per card | `entities.memory_state` (new / learning / memorized) and `next_on` (the day the card is due again), saved with each answer; **not shown in UI** yet (see [Card states on Home](#card-states-on-home-for-the-future)) |
+| Memory state per card | `entities.memory_state` (new / learning / memorized) and `next_on` (the day the card is due again), saved with each answer; shown as the memory chip on card rows and in the Home bar (see [Card states on Home](#card-states-on-home)) |
 | Daily activity | `user_daily_activity`: revised, skipped and recalled per user per local day; shown as the **Daily activity** stacked bar chart on Home (month view) |
 | Time in Player | `user_daily_activity.player_seconds` per local day; live timer in the Player header vs a daily goal (15/30/60 min, default 30), and the **Revision time** area chart on Home (month view). See [PLAYER.md](PLAYER.md#71-daily-timer) |
 | Score (drops and level) | Worked out on each `GET /activity/score` request as the sum of `user_daily_activity.recalled_count` over all days: 1 drop per card recalled (at most one per card per local day), levels open at 0, 1, 10, 30, 70 and 150 drops, sun = `ceil(level / 2)`. Nothing decays. Not stored; shown on the Home tree panel (see [PRODUCT.md §3.3](PRODUCT.md)) |
-| Category round progress | `completion` on `GET /categories`: `floor(100 × included cards with scheduleCount > category min / included cards)`, i.e. the share of cards remembered more often than the least remembered one. It no longer follows the Player's packs, which do not read `schedule_count`, and step 7 of the plan ([first-impression-research.md §5.2](../../docs/first-impression-research.md)) replaces it with memory counts; shown as **revised N%** on category rows |
-| Library totals | Categories / topics / cards counted live by `GET /stats/library`, plus `includedEntitiesCount` (cards not hidden); shown as **Your library** on Home once the user has ever created a card (cached 1 day, invalidated by create/delete and by card or topic visibility changes) |
+| Memory counts | `memory` (included cards per state: new / learning / memorized) on `GET /categories`, `GET /categories/:categoryId/topics` and `GET /stats/library`, hidden cards left out; shown as the **memory meter** on category and topic rows and as the Home bar. It replaces the old round-progress percentage ([first-impression-research.md §5.2](../../docs/first-impression-research.md)) |
+| Library totals | Categories / topics / cards counted live by `GET /stats/library`, plus `includedEntitiesCount` (cards not hidden); shown as **Your library** on Home once the user has ever created a card, until the Player has been opened (cached 1 day, invalidated by create/delete, by card or topic visibility changes, and by Done/Skip without a refetch) |
 | Session history / event log | **None** — Player session queue is client-side only |
 | Global aggregates | Only the daily rollup above; otherwise card-level counters |
 | Statistics page | **Removed** from product spec (see PRODUCT.md changelog) |
@@ -241,11 +241,11 @@ The app has no analytics or event log today (see "Session history / event log" a
 
 ---
 
-## Card states on Home (for the future)
+## Card states on Home
 
-> **Status: the data exists, the Home display is still planned.** The states are stored on `entities` (`memory_state`, with `next_on`) and saved with each answer. Rules, data and design: [docs/first-impression-research.md](../../docs/first-impression-research.md) (§5 and §9).
+> **Status: shipped in step 7 of the plan.** The states are stored on `entities` (`memory_state`, with `next_on`), saved with each answer, and shown on the card rows and in the Home bar. Rules, data and design: [docs/first-impression-research.md](../../docs/first-impression-research.md) (§5 and §9).
 
-For a logged-in user, Home shows how many of their cards are in each state:
+Once the Player has been opened, Home shows how many of a logged-in user's cards are in each state (before that, the library counts):
 
 | Metric | Example | How to calculate |
 |--------|---------|------------------|
@@ -253,7 +253,7 @@ For a logged-in user, Home shows how many of their cards are in each state:
 | Learning (Вчу) | 43 | cards answered, but not yet memorized |
 | Memorized (Закріплено) | 32 | cards recalled over at least 7 days with no "Not yet" in between |
 
-Count the user's cards by `entities.memory_state`. Cards hidden from the Player are not counted.
+Count the user's included cards by `entities.memory_state` (`memory` in `GET /stats/library`). Cards hidden from the Player are not counted.
 
 ---
 

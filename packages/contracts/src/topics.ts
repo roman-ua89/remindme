@@ -2,13 +2,15 @@ import { z } from 'zod'
 
 import { categoryIdParamsSchema } from './categories.js'
 import { paginatedResponseSchema } from './common/pagination.js'
-import { entityMarkerSchema, entityVisibilitySchema } from './entities.js'
+import { entityMarkerSchema, entityVisibilitySchema, memoryCountsSchema } from './entities.js'
 
 export const topicSchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   categoryId: z.string().uuid(),
   entityCount: z.number().int().nonnegative(),
+  /** Included cards per memory state, hidden cards left out */
+  memory: memoryCountsSchema,
   /** Distinct markers across the topic's cards, ascending */
   markers: z.array(entityMarkerSchema),
   /** 'excluded' only when the topic has cards and all of them are excluded; otherwise 'included' */

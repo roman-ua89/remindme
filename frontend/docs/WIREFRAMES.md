@@ -340,7 +340,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel and the library counts; the two activity charts appear once they have opened the Player. Before their first card, an example card to try instead.
+Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel and the library counts; once they have opened the Player, the memory bar replaces the counts and the two activity charts appear. Before their first card, an example card to try instead.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -439,11 +439,11 @@ The card is 330px high for every example and state, so the page does not jump. N
 | **Tree panel** | The panel described below, with the first-recall line in place of the drop line: "Recall your first card and the sprout starts to grow. Each card you recall gives 1 drop." |
 | **Revise my cards** | Large accent button with a filled play icon → `/player?scope=all`, above **Open my categories**. Shown when the library has at least one included card; without one it is not there |
 | **Open my categories** | Large button → `/categories`. Green under **Revise my cards**; accent on its own when no card is included. Below 1024px both buttons move under the text column, stacked |
-| **Library counts** | As below |
+| **Library counts** | The counts line under the tree text, from `GET /stats/library`: categories, topics and all cards, hidden ones included (e.g. "1 category · 1 topic · 3 cards"). Loading or error: dashes. Replaced by the memory bar once the Player has been opened |
 | **Charts** | None. The two charts appear once the Player has been opened |
 | **First-run tip** | Getting started panel (§2.2), first under the header, while it applies: Tip 1 sits above the first-card panel, Tip 2 above the tree panel |
 
-**Logged in, after the Player was opened** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
+**Logged in, after the Player was opened** — the header shows the user menu. The page shows the tree panel with the memory bar and two charts side by side.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -454,7 +454,8 @@ The card is 330px high for every example and state, so the page does not jump. N
 │ │ (tree) (can)    Your tree · Sapling   [ Open my categories ] │   │
 │ │              (drop) 7 drops                                  │   │
 │ │              Each card you recall today gives 1 drop.        │   │
-│ │              4 categories · 12 topics · 87 cards             │   │
+│ │              ████████████████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒░░░░░░    │   │
+│ │              Memorized 32 · Learning 43 · New 12             │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────┐  ┌──────────────────────────────┐ │
@@ -472,7 +473,7 @@ The card is 330px high for every example and state, so the page does not jump. N
 | Element | Behavior |
 |---------|----------|
 | **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops") and a line under them: "Each card you recall today gives 1 drop." The tree never shrinks, so there is no line about a lower stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
-| **Library counts** | Categories, topics and cards from the API, inline with thin dividers; an em dash while loading |
+| **Memory bar** | Included cards by memory state from the API: one bar (Memorized, Learning, New; widths by count) with a legend under it, e.g. "Memorized 32 · Learning 43 · New 12". No cards: an empty track and zeros. Loading or error: an empty track and dashes. Replaces the library counts, which show until the Player is opened |
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column. Before the Player was opened it is green under **Revise my cards** (see above) |
 | **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
 | **Revision time** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
@@ -493,12 +494,12 @@ Lists all categories. **Add category** opens a popover (not a separate page). Th
 │  Categories                                    [ + Add category ]  │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
-│ │  English                            75%   [ ▶ ] [ ✎ ] [ × ]  │   │
+│ │  English   █████████░ 9 of 10 memorized   [ ▶ ] [ ✎ ] [ × ]  │   │
 │ │  2 topics · 12 cards                                         │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
-│ │  TypeScript                         40%   [ ▶ ] [ ✎ ] [ × ]  │   │
+│ │  TypeScript █████░░░░░ 1 of 2 memorized   [ ▶ ] [ ✎ ] [ × ]  │   │
 │ │  1 topic · 3 cards                                           │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
@@ -507,13 +508,13 @@ Lists all categories. **Add category** opens a popover (not a separate page). Th
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-Each row is the shared `ListRow` component: title and meta line on the left; markers, the completion percentage and three round 40px buttons on the right. Row actions are icon-only buttons with the action name in `aria-label`; there are no dropdown menus. The pagination sits below the list, with the current page in the accent colour.
+Each row is the shared `ListRow` component: title and meta line on the left; markers, the memory meter and three round 40px buttons on the right. Row actions are icon-only buttons with the action name in `aria-label`; there are no dropdown menus. The pagination sits below the list, with the current page in the accent colour.
 
 | Element | Behavior |
 |---------|----------|
 | Row title | Tap name → Category detail |
 | Meta line | `N topics · M cards`, singular for one (`1 topic`, `1 card`) |
-| Completion | Percentage, shown when the category has cards |
+| Memory meter | A 96px bar and "N of M memorized" over the category's included cards; not shown when it has no included cards |
 | Markers | Dots for Needs edit and To remove; a grey dot when some cards are hidden from the Player |
 | **Play** | `/player?categoryId=…`; disabled, with a tooltip, when the category has no cards |
 | **Edit** | Opens the rename popover |
@@ -636,7 +637,7 @@ Lists topics in one category.
 │  Topics                 [ ‹ Back to Categories ]  [ + Add topic ]  │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
-│ │  Verbs                                   [ on ]   ▶   ✎   ×  │   │
+│ │  Verbs     ███████░░░ 2 of 3 memorized   [ on ]   ▶   ✎   ×  │   │
 │ │  3 cards                                                     │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
@@ -653,7 +654,7 @@ Lists topics in one category.
 | **Breadcrumbs** | `Home` › `Categories` › `Category: {name}`, above the title |
 | **Back to Categories** | Outline button → `/categories` |
 | **+ Add topic** | Primary button; opens the popover (§5.1) |
-| Topic row | Title links to Topic detail; meta line `N cards` (singular for one) |
+| Topic row | Title links to Topic detail; meta line `N cards` (singular for one); the memory meter sits after the markers, as on the category rows |
 | **Visibility switch** | Topic visibility. Switching it changes every card in the topic (in or out of the Player). Disabled while the topic has no cards. When off, the row is dashed (hidden) |
 | Markers | As on the category rows |
 | **Play** | `/player?topicId=…`; disabled when the topic has no cards |
@@ -725,12 +726,12 @@ Lists cards (shown by **Title**) in one topic.
 │  [ Search … ]                                                      │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
-│ │  Present Simple — usage      3 revised   [ on ]   ▶   ✎   ×  │   │
-│ │  Created 12-11-2026 · Edited 14-11-2026                      │   │
+│ │  Present Simple — usage [ Learning ●●○ ] [ on ]   ▶   ✎   ×  │   │
+│ │  Created 12-11-2026 · Revised 3 days ago                     │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
 │ ┌──────────────────────────────────────────────────────────────┐   │
-│ │  Irregular verbs list       0 revised   [ off ]   ▶   ✎   ×  │   │
+│ │  Irregular verbs list      [ New ]      [ off ]   ▶   ✎   ×  │   │
 │ │  Created 02-11-2026                                          │   │
 │ └──────────────────────────────────────────────────────────────┘   │
 │                                                                    │
@@ -743,8 +744,8 @@ Lists cards (shown by **Title**) in one topic.
 | **Back to Topics** | Outline button → Category detail |
 | **+ Add card** | Primary button → Card constructor page (`…/entities/new`, §7.1) |
 | **Search** | Field above the list (`ListSearchInput`) |
-| Card row | Title links to the Card constructor (`…/entities/$entityId`). Meta line: `Created {date}`, then `· Edited {date}` after a save (dates as d-MM-yyyy) |
-| **N revised** | `revised_count`, muted, before the visibility switch |
+| Card row | Title links to the Card constructor (`…/entities/$entityId`). Meta line: `Created {date}`, then `· Revised {when}` after the first answer (dates as d-MM-yyyy; `when` is relative: today, yesterday, 3 days ago, 1 month ago) |
+| **Memory chip** | New; Learning with three dots (the step, 0 to 2, is read as text); Memorized with a tick. Before the visibility switch |
 | **Visibility switch** | "Included in revision" when on, "Not included in revision" when off. When off, the row is dashed (hidden) |
 | Markers | Dots for Needs edit and To remove; a grey dot when hidden |
 | **Play** | `/player?entityId=…` (a pack of one card) |
@@ -1202,6 +1203,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | Card rows show the memory chip (New, Learning with dots, Memorized) and the "Revised {when}" meta line instead of `N revised` and "Edited"; category and topic rows show the memory meter instead of the completion percentage; Home after the Player was opened shows the memory bar in the tree panel (§4) |
 | 2026-12-30 | Home after the first card, before the Player was opened (§4): the tree panel with the first-recall line, **Revise my cards** above a green **Open my categories**, and no charts. The header timer appears only once the user has a card and has opened the Player (§2) |
 | 2026-12-30 | Home before the first card (§4): an example card with a subject switch and **Create my first card** replace the tree panel, the library counts and the charts |
 | 2026-12-30 | Player recall mode: with **Term first** on, a card with blocks shows its title and a **Show answer** panel until the answer opens (§8.1). Keys `1` and `2` replace `D` and `S`; the marker toggle moves to the breadcrumb row; focus moves to the first block when the answer opens |

@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { ListRow, listRowActionClassName } from '@/components/shared/ListRow';
+import { MemoryMeter } from '@/components/shared/MemoryMeter';
 import { EditCategoryPopover } from '@/features/categories/components/EditCategoryPopover';
 import { EntityMarkerDots } from '@/features/entities/components/EntityMarkerDots';
 import { PlayButton } from '@/features/player/components/PlayButton';
@@ -54,7 +55,7 @@ export const CategoryCard = ({ category, onDelete, isHighlighted = false }: Cate
                         hiddenLabel={t('categories.someCardsHidden')}
                         markers={category.markers}
                     />
-                    {canPlay ? <span className='text-sm tabular-nums text-muted-foreground'>{category.completion}%</span> : null}
+                    <MemoryMeter counts={category.memory} />
                 </>
             }
             actions={

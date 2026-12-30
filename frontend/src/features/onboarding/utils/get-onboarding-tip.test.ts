@@ -12,7 +12,15 @@ type StatsInput = {
 };
 
 function stats({ entitiesCount, includedEntitiesCount, firstEntityCreated, playerOpened }: StatsInput): LibraryStatsResponse {
-    return { categoriesCount: 1, topicsCount: 1, entitiesCount, includedEntitiesCount, firstEntityCreated, playerOpened };
+    return {
+        categoriesCount: 1,
+        topicsCount: 1,
+        entitiesCount,
+        includedEntitiesCount,
+        memory: { new: includedEntitiesCount, learning: 0, memorized: 0 },
+        firstEntityCreated,
+        playerOpened,
+    };
 }
 
 const NONE: OnboardingTipFlags = { tip1Dismissed: false, tip2Dismissed: false };

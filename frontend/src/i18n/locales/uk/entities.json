@@ -11,11 +11,6 @@
     },
     "cardRow": {
         "created": "Створено {{date}}",
-        "edited": "Змінено {{date}}",
-        "revised_one": "Переглянуто {{count}} раз",
-        "revised_few": "Переглянуто {{count}} рази",
-        "revised_many": "Переглянуто {{count}} разів",
-        "revised_other": "Переглянуто {{count}} раза",
         "play": "Повторити картку",
         "edit": "Редагувати картку",
         "remove": "Видалити картку",

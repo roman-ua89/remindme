@@ -15,6 +15,7 @@ import {
     AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { ListRow, listRowActionClassName } from '@/components/shared/ListRow';
+import { MemoryMeter } from '@/components/shared/MemoryMeter';
 import { VisibilitySwitch } from '@/components/shared/VisibilitySwitch';
 import { Button } from '@/components/ui/button';
 import { EntityMarkerDots } from '@/features/entities/components/EntityMarkerDots';
@@ -54,6 +55,7 @@ export const TopicCard = ({ topic, onDelete, isHighlighted = false }: TopicCardP
             details={
                 <>
                     <EntityMarkerDots hidden={topic.hasExcludedEntities} hiddenLabel={t('topics.someCardsHidden')} markers={topic.markers} />
+                    <MemoryMeter counts={topic.memory} />
                     <VisibilitySwitch
                         included={topic.visibility === 'included'}
                         disabled={topic.entityCount === 0}

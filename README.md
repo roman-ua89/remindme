@@ -53,7 +53,7 @@ flowchart LR
 <td width="50%" valign="top" align="center">
 <a href="docs/images/categories.png" target="_blank"><img src="docs/images/categories.png" width="400" alt="Categories" /></a><br />
 <b>Categories</b><br />
-<sub>Topic and card counts, round completion, and one click to revise.</sub>
+<sub>Topic and card counts, memory progress, and one click to revise.</sub>
 </td>
 <td width="50%" valign="top" align="center">
 <a href="docs/images/entities.png" target="_blank"><img src="docs/images/entities.png" width="400" alt="Cards" /></a><br />

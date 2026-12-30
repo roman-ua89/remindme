@@ -112,6 +112,12 @@
     --list-row-hover-border: #d8c6b4;
     --list-row-hover-bg: #ffffff;
 
+    /* memory states */
+    --memory-new-soft: var(--block-text-soft);
+    --memory-memorized: var(--positive-checked);
+    --memory-learning: var(--drop);
+    --memory-new: var(--chart-axis);
+
     /* markers */
     --marker-needs-edit: #8fb0d6;
     --marker-to-remove: #e39a8e;
@@ -314,6 +320,12 @@ body {
     --color-action-remove-hover: var(--action-remove-hover);
     --color-list-row-hover-border: var(--list-row-hover-border);
     --color-list-row-hover-bg: var(--list-row-hover-bg);
+
+    /* memory states */
+    --color-memory-new-soft: var(--memory-new-soft);
+    --color-memory-memorized: var(--memory-memorized);
+    --color-memory-learning: var(--memory-learning);
+    --color-memory-new: var(--memory-new);
 
     /* markers */
     --color-marker-needs-edit: var(--marker-needs-edit);

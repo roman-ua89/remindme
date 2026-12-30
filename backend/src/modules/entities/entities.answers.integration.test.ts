@@ -52,7 +52,6 @@ async function readCard(entityId: string) {
         select: {
             revisedCount: true,
             skippedCount: true,
-            scheduleCount: true,
             recalledSince: true,
             lastRevisedOn: true,
             memoryState: true,
@@ -114,7 +113,6 @@ describe('answers and recalled cards (database)', () => {
         const card = await readCard(entityId);
         expect(card.recalledSince).toEqual(day);
         expect(card.revisedCount).toBe(2);
-        expect(card.scheduleCount).toBe(2);
         // The same day again changes neither the state nor the next day.
         expect(card.memoryState).toBe('learning');
         expect(card.nextOn).toEqual(addDays(day, 3));
@@ -269,5 +267,47 @@ describe('answers and recalled cards (database)', () => {
 
         const after = await getPlayerBatch(auth, input);
         expect(after.items.map((item) => [item.id, item.answeredToday])).toEqual([[entityId, true]]);
+    });
+
+    it('"I remember" on a new card gives Learning, one dot and the answer day', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+
+        const answered = await reviseEntity(auth, categoryId, topicId, entityId);
+
+        expect(answered).toMatchObject({
+            memoryState: 'learning',
+            memoryStep: 1,
+            lastRevisedOn: today().toISOString().slice(0, 10),
+        });
+    });
+
+    it('"I remember" that ends a series of 3 days gives two dots', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+        const day = today();
+        await prisma.entity.update({
+            where: { id: entityId },
+            data: { recalledSince: addDays(day, -3), lastRevisedOn: addDays(day, -1) },
+        });
+
+        const answered = await reviseEntity(auth, categoryId, topicId, entityId);
+
+        expect(answered).toMatchObject({
+            memoryState: 'learning',
+            memoryStep: 2,
+            lastRevisedOn: day.toISOString().slice(0, 10),
+        });
+    });
+
+    it('"Not yet" leaves no dots and keeps the answer day', async () => {
+        const { auth, categoryId, topicId, entityId } = await setUpCard();
+        await reviseEntity(auth, categoryId, topicId, entityId);
+
+        const skipped = await skipEntity(auth, categoryId, topicId, entityId);
+
+        expect(skipped).toMatchObject({
+            memoryState: 'learning',
+            memoryStep: 0,
+            lastRevisedOn: today().toISOString().slice(0, 10),
+        });
     });
 });

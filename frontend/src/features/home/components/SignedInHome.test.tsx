@@ -26,6 +26,7 @@ const stats = (overrides: Partial<LibraryStatsResponse>): LibraryStatsResponse =
     topicsCount: 0,
     entitiesCount: 0,
     includedEntitiesCount: 0,
+    memory: { new: 0, learning: 0, memorized: 0 },
     firstEntityCreated: false,
     playerOpened: false,
     ...overrides,

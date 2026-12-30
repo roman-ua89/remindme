@@ -31,6 +31,11 @@ export function useMarkDone() {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.activity.all,
             });
+            // Marks the Home stats stale without refetching them here: Home reads them fresh on its next visit.
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.stats.library,
+                refetchType: 'none',
+            });
         },
         onError: (error) => {
             toastApiError(error);

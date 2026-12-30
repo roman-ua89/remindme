@@ -1,11 +1,12 @@
 import type { AuthUser } from '../../middleware/auth.js';
 import type { PaginationQuery } from '@remindme/contracts/common/pagination';
-import type { EntityMarker, EntityVisibility } from '@remindme/contracts/entities';
+import type { EntityMarker, EntityVisibility, MemoryCounts } from '@remindme/contracts/entities';
 import type { CreateTopicInput, Topic, TopicListPage, UpdateTopicInput } from '@remindme/contracts/topics';
 
 import { findTopicMarkers } from '../../lib/entity-markers.js';
 import { findTopicExcludedCounts } from '../../lib/entity-visibility.js';
 import { conflict } from '../../lib/errors.js';
+import { emptyMemoryCounts, findTopicMemoryCounts } from '../../lib/memory-counts.js';
 import { getCategoryForUser } from '../../lib/ownership.js';
 import { getPaginationSkip, toPaginatedResponse } from '../../lib/pagination.js';
 import { prisma } from '../../lib/prisma.js';
@@ -15,12 +16,14 @@ function toTopicDto(
     entityCount: number,
     markers: EntityMarker[],
     excludedCount: number,
+    memory: MemoryCounts,
 ): Topic {
     return {
         id: topic.id,
         name: topic.name,
         categoryId: topic.categoryId,
         entityCount,
+        memory,
         markers,
         visibility: entityCount > 0 && excludedCount === entityCount ? 'excluded' : 'included',
         hasExcludedEntities: excludedCount > 0,
@@ -55,16 +58,22 @@ async function getTopicExcludedCount(topicId: string): Promise<number> {
     return excludedByTopic.get(topicId) ?? 0;
 }
 
+async function getTopicMemory(topicId: string): Promise<MemoryCounts> {
+    const memoryByTopic = await findTopicMemoryCounts({ topicId });
+    return memoryByTopic.get(topicId) ?? emptyMemoryCounts();
+}
+
 async function loadTopicDto(topic: { id: string; name: string; categoryId: string }): Promise<Topic> {
-    const [entityCount, markers, excludedCount] = await Promise.all([
+    const [entityCount, markers, excludedCount, memory] = await Promise.all([
         prisma.entity.count({
             where: { topicId: topic.id },
         }),
         getTopicMarkers(topic.id),
         getTopicExcludedCount(topic.id),
+        getTopicMemory(topic.id),
     ]);
 
-    return toTopicDto(topic, entityCount, markers, excludedCount);
+    return toTopicDto(topic, entityCount, markers, excludedCount, memory);
 }
 
 export async function listTopics(
@@ -91,6 +100,7 @@ export async function listTopics(
     const topicIds = topics.map((topic) => topic.id);
     const markersByTopic = await getMarkersByTopicIds(topicIds);
     const excludedByTopic = await getExcludedCountsByTopicIds(topicIds);
+    const memoryByTopic = await findTopicMemoryCounts({ topicId: { in: topicIds } });
 
     return toPaginatedResponse(
         topics.map((topic) =>
@@ -99,6 +109,7 @@ export async function listTopics(
                 topic._count.entities,
                 markersByTopic.get(topic.id) ?? [],
                 excludedByTopic.get(topic.id) ?? 0,
+                memoryByTopic.get(topic.id) ?? emptyMemoryCounts(),
             ),
         ),
         totalItems,
@@ -131,7 +142,7 @@ export async function createTopic(user: AuthUser, categoryId: string, input: Cre
         },
     });
 
-    return toTopicDto(topic, 0, [], 0);
+    return toTopicDto(topic, 0, [], 0, emptyMemoryCounts());
 }
 
 export async function updateTopic(
@@ -156,6 +167,7 @@ export async function updateTopic(
         topic._count.entities,
         await getTopicMarkers(topic.id),
         await getTopicExcludedCount(topic.id),
+        await getTopicMemory(topic.id),
     );
 }
 

@@ -98,6 +98,16 @@ export const setEntityVisibilitySchema = z.object({
   visibility: entityVisibilitySchema,
 })
 
+/** new = never answered; learning = answered; memorized = its series is 7 days or longer */
+export const memoryStateSchema = z.enum(['new', 'learning', 'memorized'])
+
+/** Included cards per memory state (hidden cards are not counted) */
+export const memoryCountsSchema = z.object({
+  new: z.number().int().nonnegative(),
+  learning: z.number().int().nonnegative(),
+  memorized: z.number().int().nonnegative(),
+})
+
 export const entityListItemSchema = z.object({
   id: z.string().uuid(),
   topicId: z.string().uuid(),
@@ -112,6 +122,14 @@ export const entityListItemSchema = z.object({
   updatedAt: z.string(),
   /** Set only when saved from Constructor edit mode; null = never edited */
   editedAt: z.string().nullable(),
+  memoryState: memoryStateSchema,
+  /** Filled dots, 0 to 2; the UI reads it only for learning cards */
+  memoryStep: z.number().int().min(0).max(2),
+  /** Local day of the last answer (YYYY-MM-DD); null = never answered */
+  lastRevisedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable(),
 })
 
 export const entityBlockResponseSchema = z.discriminatedUnion('blockType', [
@@ -198,6 +216,8 @@ export type LinkContentJson = z.infer<typeof linkContentJsonSchema>
 export type BlockType = z.infer<typeof blockTypeSchema>
 export type EntityVisibility = z.infer<typeof entityVisibilitySchema>
 export type EntityMarker = z.infer<typeof entityMarkerSchema>
+export type MemoryState = z.infer<typeof memoryStateSchema>
+export type MemoryCounts = z.infer<typeof memoryCountsSchema>
 export type SetEntityMarkerInput = z.infer<typeof setEntityMarkerSchema>
 export type SetEntityVisibilityInput = z.infer<typeof setEntityVisibilitySchema>
 export type SaveEntityBlock = z.infer<typeof saveEntityBlockSchema>

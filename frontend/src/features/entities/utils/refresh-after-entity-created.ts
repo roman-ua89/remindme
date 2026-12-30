@@ -13,6 +13,7 @@ export function refreshAfterEntityCreated(queryClient: QueryClient, categoryId: 
             ...old,
             entitiesCount: old.entitiesCount + 1,
             includedEntitiesCount: old.includedEntitiesCount + 1,
+            memory: { ...old.memory, new: old.memory.new + 1 },
             firstEntityCreated: true,
         };
     });

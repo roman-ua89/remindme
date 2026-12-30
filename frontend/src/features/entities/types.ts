@@ -6,6 +6,8 @@ export type {
     EntityMarker,
     EntityVisibility,
     FirstEntityTargetResponse,
+    MemoryCounts,
+    MemoryState,
 } from '@remindme/contracts/entities';
 
 export type BlockType = 'text' | 'code' | 'image' | 'list' | 'link';
