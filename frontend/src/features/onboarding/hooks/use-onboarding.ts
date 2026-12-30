@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import type { OnboardingTip } from '@/features/onboarding/utils/get-onboarding-tip';
 import { getOnboardingTip } from '@/features/onboarding/utils/get-onboarding-tip';
+import { isOnboardingPending } from '@/features/onboarding/utils/is-onboarding-pending';
 import { dismissTip, isTipDismissed, subscribe } from '@/features/onboarding/utils/tip-flags';
 import { useLibraryStats } from '@/features/stats/queries/use-library-stats';
 import type { LibraryStatsResponse } from '@/features/stats/types';
@@ -11,11 +12,6 @@ import { queryKeys } from '@/lib/query-keys';
 
 /** While onboarding is not finished, stats refresh often, so a card or a Player visit elsewhere shows up soon. */
 const ONBOARDING_STALE_TIME_MS = 30 * 1000;
-
-/** Onboarding is finished once the user has created a card and has opened the Player. */
-function isOnboardingPending(stats: LibraryStatsResponse | undefined): boolean {
-    return !stats || !stats.firstEntityCreated || !stats.playerOpened;
-}
 
 /**
  * The first-run tip to show on this page (Tip 1 or Tip 2, or null) and the "Got it" action for it.

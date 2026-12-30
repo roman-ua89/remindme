@@ -90,7 +90,7 @@ All authenticated pages share the same header inside `PageContainer`.
 | Element | Behavior |
 |---------|----------|
 | **Logo / app name** | Links to Home (`/`) |
-| **Today's Player time** | Logged in only: a timer ring with today's time in the Player against the 30-minute goal, next to the logo |
+| **Today's Player time** | Logged in only, and only once the user has a card and has opened the Player: a timer ring with today's time in the Player against the 30-minute goal, next to the logo. Hidden while the library stats load; it still shows if they fail to load |
 | **Language switcher** | On every page with this header, left of **Log in** (guests) or of the user menu (signed in). A pill with **UA** and **ENG**, each with a small flag; the chosen one is a raised chip that slides between the two. Keyboard: arrow keys move between the two. See [PRODUCT.md §3.7](PRODUCT.md) |
 | **Log in** (guests only) | Opens the sign-in dialog on Home (`/?auth=login`); shown instead of the user menu |
 | **User menu** | A button with the initial and the email. The menu opens with a header (initial, display name when set, email), then **My categories** (`/categories`), **Account settings** (`/account`, highlighted while there), **Log out**, and **Log out everywhere** (last item, in the stop colour, confirm dialog) |
@@ -133,7 +133,7 @@ Cards
 
 ### 2.2 First-run tip panel
 
-Signed-in users see a tip panel that names the next step: Tip 1 (Getting started) until they create their first card, ever, then Tip 2 (Recall it) while the library has a card and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip panel → content. The panel is the Getting started tip (Tip 1), shown here on Categories:
+Signed-in users see a tip panel that names the next step: Tip 1 (Getting started) until they create their first card, ever, then Tip 2 (Recall it) while the library has an included card (a hidden card does not count) and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip panel → content. The panel is the Getting started tip (Tip 1), shown here on Categories:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
@@ -269,7 +269,7 @@ Each password field in **Sign in** and **Create account** has an eye button that
 
 | Action | Result |
 |--------|--------|
-| Sign in | Dialog closes; user stays on Home, which now shows the first-card panel or, once a card was ever created, the tree panel and the charts (§4) |
+| Sign in | Dialog closes; user stays on Home, which now shows the first-card panel or, once a card was ever created, the tree panel (and the charts once the Player has been opened) (§4) |
 | Create account | The user is **not** signed in. The dialog switches to **Check your email**; the user opens the link in the email, then signs in with their password. Signing in before opening the link answers "Invalid email or password" |
 | Resend link | The server's message as a toast (the same for every email); a new link arrives only if the account is still unverified |
 | Send reset link | The server's message appears in the dialog; the reset link arrives by email |
@@ -340,7 +340,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel, the library counts and two activity charts; before their first card, an example card to try instead.
+Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel and the library counts; the two activity charts appear once they have opened the Player. Before their first card, an example card to try instead.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -415,7 +415,35 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 
 The card is 330px high for every example and state, so the page does not jump. Nothing is saved.
 
-**Logged in, after the first card** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
+**Logged in, after the first card, before the Player was opened** — the header shows the user menu. The page shows the tree panel with its buttons and the library counts. There are no charts yet.
+
+```
+┌─ 1024px ───────────────────────────────────────────────────────────┐
+│  RemindMe                                   [ you@example.com ▾ ]  │
+├────────────────────────────────────────────────────────────────────┤
+│  (Recall it tip, §2.2)                                             │
+│                                                                    │
+│ ┌────────────────────────────────────────────────────────────────┐ │
+│ │  (tree) (can)   Your tree · Sprout     [ Revise my cards ]     │ │
+│ │          (drop) 0 drops                [ Open my categories ]  │ │
+│ │          Recall your first card and the sprout starts          │ │
+│ │          to grow. Each card you recall gives 1 drop.           │ │
+│ │          1 category · 1 topic · 3 cards                        │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Behavior |
+|---------|----------|
+| **Tree panel** | The panel described below, with the first-recall line in place of the drop line: "Recall your first card and the sprout starts to grow. Each card you recall gives 1 drop." |
+| **Revise my cards** | Large accent button with a filled play icon → `/player?scope=all`, above **Open my categories**. Shown when the library has at least one included card; without one it is not there |
+| **Open my categories** | Large button → `/categories`. Green under **Revise my cards**; accent on its own when no card is included. Below 1024px both buttons move under the text column, stacked |
+| **Library counts** | As below |
+| **Charts** | None. The two charts appear once the Player has been opened |
+| **First-run tip** | Getting started panel (§2.2), first under the header, while it applies: Tip 1 sits above the first-card panel, Tip 2 above the tree panel |
+
+**Logged in, after the Player was opened** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -445,12 +473,11 @@ The card is 330px high for every example and state, so the page does not jump. N
 |---------|----------|
 | **Tree panel** | Tree at the stage of the user's total drops (any of the six), a grey watering can with a drop, the title "Your tree · {stage}", the total drops ("{drops} drops") and a line under them: "Each card you recall today gives 1 drop." The tree never shrinks, so there is no line about a lower stage. Until the score loads: an empty tree slot and dashes (see [PRODUCT.md §3.3](PRODUCT.md)) |
 | **Library counts** | Categories, topics and cards from the API, inline with thin dividers; an em dash while loading |
-| **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
+| **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column. Before the Player was opened it is green under **Revise my cards** (see above) |
 | **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
 | **Revision time** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
-| **First-run tip** | Getting started panel (§2.2), first under the header, while it applies: Tip 1 sits above the first-card panel, Tip 2 above the tree panel |
 
-The two chart panels sit side by side from 768px wide.
+The two chart panels sit side by side from 768px wide. They show only once the Player has been opened.
 
 ---
 
@@ -1172,6 +1199,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-30 | Home after the first card, before the Player was opened (§4): the tree panel with the first-recall line, **Revise my cards** above a green **Open my categories**, and no charts. The header timer appears only once the user has a card and has opened the Player (§2) |
 | 2026-12-30 | Home before the first card (§4): an example card with a subject switch and **Create my first card** replace the tree panel, the library counts and the charts |
 | 2026-12-30 | Player recall mode: with **Term first** on, a card with blocks shows its title and a **Show answer** panel until the answer opens (§8.1). Keys `1` and `2` replace `D` and `S`; the marker toggle moves to the breadcrumb row; focus moves to the first block when the answer opens |
 | 2026-12-21 | Account settings splits into one page per nav item: Profile (`/account`), Password & security (`/account/security`) and Delete account (`/account/delete`), sharing one frame. The nav drops the unbuilt Sessions, Revision, Notifications, Appearance and Your data items (§4b, §10) |

@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
+import { PlayIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { DropIcon } from '@/components/brand/DropIcon';
@@ -21,16 +22,25 @@ const STAGE_KEYS: Record<TreeStage, StageKey> = {
     6: 'apples',
 };
 
+type TreeCardProps = {
+    /** Home state B: a card exists, but the Player was never opened. The rule says how the sprout grows, and "Revise my cards" shows up. */
+    beforeFirstRecall?: boolean;
+    /** Cards the Player would show. Only state B reads it: "Revise my cards" needs at least one. */
+    includedEntitiesCount?: number;
+};
+
 /**
  * Logged-in Home: the tree for the user's score, its drops and the rule for them, the library stats and the way to the categories.
  * Until the score loads, the tree slot stays empty and the numbers show a dash, so no random or stale values flash in.
- * Below `lg` the CTA moves under the text column, so the text keeps its width at 768px.
+ * Before the first recall (`beforeFirstRecall`) the rule changes, and with an included card two buttons stack: "Revise my cards" and, under it, the categories.
+ * Below `lg` the buttons move under the text column, so the text keeps its width at 768px.
  */
-export const TreeCard = () => {
+export const TreeCard = ({ beforeFirstRecall = false, includedEntitiesCount = 0 }: TreeCardProps) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { data: score } = useScore();
     const stage = score ? getTreeStage(score.totalDrops) : undefined;
+    const canRevise = beforeFirstRecall && includedEntitiesCount >= 1;
 
     return (
         <section
@@ -51,18 +61,33 @@ export const TreeCard = () => {
                         <DropIcon />
                         {score ? t('home.tree.drops', { count: score.totalDrops }) : '—'}
                     </p>
-                    <p className='text-[15px] text-muted-foreground'>{t('home.tree.dropRule')}</p>
+                    <p className='text-[15px] text-muted-foreground'>
+                        {beforeFirstRecall ? t('home.tree.firstRecallRule') : t('home.tree.dropRule')}
+                    </p>
                 </div>
                 <LibraryStats />
             </div>
 
-            <Button
-                size='lg'
-                className='col-start-2 h-14 justify-self-start px-7 text-lg lg:col-start-auto'
-                onClick={() => navigate({ to: '/categories' })}
-            >
-                {t('home.tree.openCategories')}
-            </Button>
+            {canRevise ? (
+                // Both buttons are as wide as the wider one: the column fits its content, and flex stretches the rest.
+                <div className='col-start-2 flex flex-col gap-2.5 justify-self-start lg:col-start-auto'>
+                    <Button size='lg' className='h-14 px-7 text-lg' onClick={() => navigate({ to: '/player', search: { scope: 'all' } })}>
+                        <PlayIcon aria-hidden='true' fill='currentColor' />
+                        {t('home.tree.reviseCards')}
+                    </Button>
+                    <Button size='lg' variant='positive' className='h-14 px-7 text-lg' onClick={() => navigate({ to: '/categories' })}>
+                        {t('home.tree.openCategories')}
+                    </Button>
+                </div>
+            ) : (
+                <Button
+                    size='lg'
+                    className='col-start-2 h-14 justify-self-start px-7 text-lg lg:col-start-auto'
+                    onClick={() => navigate({ to: '/categories' })}
+                >
+                    {t('home.tree.openCategories')}
+                </Button>
+            )}
         </section>
     );
 };

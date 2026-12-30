@@ -82,6 +82,8 @@
         "drops_one": "{{count}} drop",
         "drops_other": "{{count}} drops",
         "dropRule": "Each card you recall today gives 1 drop.",
+        "firstRecallRule": "Recall your first card and the sprout starts to grow. Each card you recall gives 1 drop.",
+        "reviseCards": "Revise my cards",
         "openCategories": "Open my categories"
     },
     "library": {

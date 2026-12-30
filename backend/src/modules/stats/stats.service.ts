@@ -8,10 +8,12 @@ import { prisma } from '../../lib/prisma.js';
  * The onboarding flags are timestamps on the user row, set once (createEntity, POST /player/opened).
  */
 export async function getLibraryStats(user: AuthUser): Promise<LibraryStatsResponse> {
-    const [categoriesCount, topicsCount, entitiesCount, owner] = await Promise.all([
+    const ownedEntities = { topic: { category: { userId: user.id } } };
+    const [categoriesCount, topicsCount, entitiesCount, includedEntitiesCount, owner] = await Promise.all([
         prisma.category.count({ where: { userId: user.id } }),
         prisma.topic.count({ where: { category: { userId: user.id } } }),
-        prisma.entity.count({ where: { topic: { category: { userId: user.id } } } }),
+        prisma.entity.count({ where: ownedEntities }),
+        prisma.entity.count({ where: { ...ownedEntities, visibility: 'included' } }),
         prisma.user.findUniqueOrThrow({
             where: { id: user.id },
             select: { firstEntityCreatedAt: true, playerOpenedAt: true },
@@ -22,6 +24,7 @@ export async function getLibraryStats(user: AuthUser): Promise<LibraryStatsRespo
         categoriesCount,
         topicsCount,
         entitiesCount,
+        includedEntitiesCount,
         firstEntityCreated: owner.firstEntityCreatedAt !== null,
         playerOpened: owner.playerOpenedAt !== null,
     };

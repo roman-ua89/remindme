@@ -25,6 +25,7 @@ export function useSetTopicVisibility() {
                 queryClient.invalidateQueries({ queryKey: [...queryKeys.topics.all(categoryId), 'list'] }),
                 queryClient.invalidateQueries({ queryKey: queryKeys.topics.detail(categoryId, topicId) }),
                 queryClient.invalidateQueries({ queryKey: [...queryKeys.categories.all, 'list'] }),
+                queryClient.invalidateQueries({ queryKey: queryKeys.stats.library }),
             ]);
         },
         onError: (error) => {
