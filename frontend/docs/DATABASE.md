@@ -210,7 +210,6 @@ May exist with zero cards.
 | `position` | integer | no | Order within the topic |
 | `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; not shown on card rows any more (the card row shows the memory chip) |
 | `skipped_count` | integer | no | Default `0`; incremented when user presses **Skip** in the Player; does not increment `revised_count` |
-| `schedule_count` | integer | no | Unused since step 7 of the plan ([first-impression-research.md §5.5](../../docs/first-impression-research.md)): no code reads or writes it, and it is not in the API DTOs. It stays with DB default `0` and `@ignore` in Prisma; the next deploy drops the column |
 | `recalled_since` | date | yes | First day of the current series of **I remember** answers; `NULL` when there is none. A **Done** that is the card's first answer of the local day sets it when it is `NULL`; **Skip** sets it back to `NULL` |
 | `last_revised_on` | date | yes | Local day of the last answer (**Done** or **Skip**). A card counts as recalled once per day, when its first answer of that day is **Done** |
 | `memory_state` | enum / text | no | Default `new` (never answered). `learning`: answered, and the series is shorter than 7 days or ended with **Not yet**. `memorized`: the series is at least 7 days long. Set by each answer, never by time: a long break does not change it. The pack order reads it ([PLAYER.md §5](PLAYER.md)). Rules: [first-impression-research.md §5.1, §5.5](../../docs/first-impression-research.md) |
@@ -237,7 +236,6 @@ Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses 
 - **Once per round:** each card in scope is shown at most once per round (`shownEntityIds` on the client; no session table). When a pack request returns empty, shown ids are cleared and a new round starts.
 - **Single-card scope:** Play on one card row deals a pack of 1; continue after Done/Skip resets the round and can show the same card again.
 - `visibility = excluded` removes the card from the Player candidate set (still editable on Topic detail / constructor).
-- The pack order does not read `schedule_count`: the column is unused (see its row above).
 
 ---
 

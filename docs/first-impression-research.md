@@ -378,7 +378,7 @@ All dates are the user's local days (`X-Timezone`, as in `user_daily_activity`).
 
 In the first and the last row `last_revised_on` becomes today. "Day 3" and "day 7" are counted from `recalled_since`: `recalled_since + 3` and `recalled_since + 7`.
 
-**Where:** `reviseEntity` and `skipEntity` (`entities.service.ts`) save the answer: the dates and `recalled_count` from step 3, `memory_state` and `next_on` from step 6a. `getPlayerBatch` (`player.service.ts`) picks the cards by the new order (step 6b). The Player then no longer reads `schedule_count`, but the category `completion` does until step 7 replaces it. Step 7 stops the code from using `schedule_count` (`getInitialScheduleCount` and the category `completion` go); the column itself is dropped in the next deploy (user decision, 2026-12-30).
+**Where:** `reviseEntity` and `skipEntity` (`entities.service.ts`) save the answer: the dates and `recalled_count` from step 3, `memory_state` and `next_on` from step 6a. `getPlayerBatch` (`player.service.ts`) picks the cards by the new order (step 6b). The Player then no longer reads `schedule_count`, but the category `completion` does until step 7 replaces it. Step 7 stops the code from using `schedule_count` (`getInitialScheduleCount` and the category `completion` go); the column itself was dropped in a separate change after that deploy (user decision, 2026-12-30).
 
 **Existing cards in step 6a:** cards answered since step 3 have dates and get their state from them. Cards with only older answers start as Learning without a series, their `next_on` is the day of the migration, and "Повторено…" appears in the row after the next answer. Cards without answers are New.
 
@@ -403,7 +403,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 5c | Home state B: the tree panel with two buttons, no charts; the header timer hidden in A and B on every page (§3.1) | 3, 4, 5a |
 | ✅ 2026-12-30 | 6a | Card states on the server: `memory_state` and `next_on`, what each answer changes, existing cards (§5.1, §5.5). Nothing new on the screen | 3 |
 | ✅ 2026-12-30 | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |
-| ✅ 2026-12-31 | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away. The `schedule_count` column itself is dropped in the next deploy | 6b |
+| ✅ 2026-12-31 | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away. The `schedule_count` column itself was dropped in a separate change after that deploy | 6b |
 | ⬜ | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |
 | ⬜ | 8b | The same footer on every page except the Player: it replaces `AppFooter`, and the Player shows no footer (§3.2) | 8 |
 | ⬜ | 9 | **Repeat the test (§7)** | 1–8b |

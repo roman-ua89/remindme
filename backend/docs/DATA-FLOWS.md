@@ -35,7 +35,6 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `revised_count`, `skipped_count` | Default `0` on `entities` INSERT |
 | `memory_state` | Default `new` on `entities` INSERT (column default in the migration); only the answers change it |
 | `next_on` | `NULL` on `entities` INSERT; set only by the answers (revise after its claim, skip) |
-| `schedule_count` | Unused since step 7 of the plan: no code writes it. DB default `0` on `entities` INSERT; `@ignore` in Prisma; the next deploy drops the column |
 | `visibility` | Default `'included'` on `entities` INSERT |
 | `recall_mode` | Default `true` on `entities` INSERT (column default in the migration); createEntity and createFirstEntity take the body's `recallMode`, which the contract defaults to `true` |
 
@@ -1313,7 +1312,6 @@ Every column across all 17 tables, and how the application uses it today.
 | `position` | ✅ ➕ 👁 | Set on create; no reorder API |
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
-| `schedule_count` | ❌ ⚙ | Unused since step 7 of the plan: no code reads or writes it. DB default `0`; `@ignore` in Prisma. The next deploy drops the column |
 | `recalled_since` | ✅ | reviseEntity reads it after a successful claim and sets it to the local day where null, to count the series; skipEntity sets it to NULL. Read for `memoryStep` in the card list |
 | `last_revised_on` | ✅ 👁 | reviseEntity claims it for the local day; skipEntity moves it to the local day only where it is null or earlier. `answeredToday` in `POST /player/batch` is derived from it; `lastRevisedOn` in the card list comes from it |
 | `memory_state` | ✅ ⚙ | Default `new` on INSERT; reviseEntity (after a successful claim) and skipEntity set `learning` or `memorized`. Read by the card list (`memoryState`) and the memory counts |
