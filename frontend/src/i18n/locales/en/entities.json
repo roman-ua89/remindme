@@ -11,9 +11,6 @@
     },
     "cardRow": {
         "created": "Created {{date}}",
-        "edited": "Edited {{date}}",
-        "revised_one": "{{count}} revised",
-        "revised_other": "{{count}} revised",
         "play": "Revise card",
         "edit": "Edit card",
         "remove": "Remove card",

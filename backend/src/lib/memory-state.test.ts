@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, memoryAfterRecall, memoryAfterSkip } from './memory-state.js';
+import { addDays, memoryAfterRecall, memoryAfterSkip, memoryStep } from './memory-state.js';
 
 const SERIES_START = new Date('2026-11-01T00:00:00.000Z');
 
@@ -58,5 +58,28 @@ describe('memoryAfterSkip', () => {
             memoryState: 'learning',
             nextOn: new Date('2026-12-01T00:00:00.000Z'),
         });
+    });
+});
+
+describe('memoryStep', () => {
+    it('is 0 with no series, so a new card or one after "Not yet" shows no dots', () => {
+        expect(memoryStep(null, null)).toBe(0);
+        expect(memoryStep(null, SERIES_START)).toBe(0);
+    });
+
+    it('is 1 for a series of 0 days', () => {
+        expect(memoryStep(SERIES_START, SERIES_START)).toBe(1);
+    });
+
+    it('is 1 for a series of 2 days', () => {
+        expect(memoryStep(SERIES_START, addDays(SERIES_START, 2))).toBe(1);
+    });
+
+    it('is 2 for a series of 3 days', () => {
+        expect(memoryStep(SERIES_START, addDays(SERIES_START, 3))).toBe(2);
+    });
+
+    it('is 2 for a series of 7 days', () => {
+        expect(memoryStep(SERIES_START, addDays(SERIES_START, 7))).toBe(2);
     });
 });

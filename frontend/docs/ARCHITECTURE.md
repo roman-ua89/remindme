@@ -425,9 +425,10 @@ features/home/
     FirstCardPanel.tsx      # text, "Create my first card" (→ /cards/new) and the example card
     ExampleCard.tsx         # example card with the subject switch; client state only, nothing is saved
     ExampleCard.test.tsx    # Vitest
-    TreeCard.tsx            # tree, drops, the drop rule (or the first-recall rule before playerOpened), LibraryStats, "Revise my cards" (before playerOpened, when includedEntitiesCount is at least 1) and "Open my categories"
+    TreeCard.tsx            # tree, drops, the drop rule (or the first-recall rule before playerOpened), LibraryStats before playerOpened or MemoryBar after it, "Revise my cards" (before playerOpened, when includedEntitiesCount is at least 1) and "Open my categories"
     TreeCard.test.tsx       # Vitest: the rule line and the buttons in both states
-    LibraryStats.tsx        # Categories / Topics / Cards counts from GET /stats/library
+    LibraryStats.tsx        # Categories / Topics / Cards counts from GET /stats/library (state B)
+    MemoryBar.tsx           # state C: included cards by memory state as one bar with a legend, from GET /stats/library
 ```
 
 ### 5.2c `features/activity/`
@@ -607,11 +608,12 @@ features/entities/
     EntityContentPanel.tsx      # left: Term and the blocks in order
     EntityTemplatesPanel.tsx    # right: switches, block templates, counter, Preview
     EntityPreview.tsx, EntityReadOnlyContent.tsx
-    EntityList.tsx, EntityCard.tsx, EmptyEntityPrompt.tsx, AddEntityButton.tsx, EntityMarkerToggle.tsx, EntityMarkerDots.tsx
+    EntityList.tsx, EntityCard.tsx, EmptyEntityPrompt.tsx, AddEntityButton.tsx, EntityMarkerToggle.tsx, EntityMarkerDots.tsx, MemoryChip.tsx
     BlockEditorRouter.tsx, BlockPreviewRouter.tsx, BlockChrome.tsx, BlockPreviewChrome.tsx, BlockInsertPlaceholder.tsx
     blocks/                     # Text, Code, Image, List and Link editors and previews
   utils/
     block-factory.ts, to-form-values.ts, to-save-payload.ts
+    when.ts                           # relative day of a card's last answer ("3 days ago"), in the current language
     refresh-after-entity-created.ts   # cache updates after any card create: stats first, then invalidate
 ```
 
@@ -620,7 +622,7 @@ features/entities/
 | Card constructor UI | `EntityConstructorForm.tsx` (shared by `EntityConstructorPage.tsx` and `FirstEntityPage.tsx`) + panels |
 | Block type editors | `components/blocks/*` — **Text** uses TipTap (`TextBlockEditor.tsx`); **Code** uses `@uiw/react-codemirror` (`CodeBlockEditor.tsx`); **Image** uses custom `ImageBlockEditor.tsx` (file picker + drag-drop); **Link** uses `LinkBlockEditor.tsx` (title + URL inputs); shared helpers in `lib/tiptap/` and `lib/codemirror/` |
 | Zod validation | Re-export/extend `@remindme/contracts/entities` schemas (static block types) |
-| Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, gray `{revisedCount} revised` label, Play/Edit/Remove |
+| Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, memory chip (`MemoryChip`), visibility switch, Play/Edit/Remove; meta line with the last answer (`when`) |
 | In-form draft state | react-hook-form local state — not Zustand |
 
 Card constructor routes delegate UI to this feature. Image blocks upload via `features/media/` (see §5.5).
@@ -660,8 +662,8 @@ features/player/
   types.ts                    # PlayerScope, PlayerSessionState, PlayerBatchItem
   queries/
     use-player-batch.ts       # fetch / refill pack (includes round-reset)
-    use-mark-done.ts          # useMutation — revised_count + 1; invalidates activity
-    use-mark-skip.ts          # useMutation — skipped_count + 1; invalidates activity
+    use-mark-done.ts          # useMutation — revised_count + 1; invalidates activity and stats.library (no refetch)
+    use-mark-skip.ts          # useMutation — skipped_count + 1; invalidates activity and stats.library (no refetch)
   components/
     PlayerPage.tsx
     PlayerProgress.tsx        # pack-only Progress bar
@@ -688,7 +690,7 @@ features/player/
 | Concern | Owner |
 |---------|--------|
 | Read-only card render | `PlayerPreview.tsx` — same block renderers as card preview (TipTap HTML, CodeMirror read-only, Image, List, Link) |
-| Pack + scheduling | `POST /api/v1/player/batch` (min `revised_count` sample) + `utils/session.ts` queue ([PLAYER.md](PLAYER.md)) |
+| Pack + scheduling | `POST /api/v1/player/batch` (`pickPack`: due date and newness) + `utils/session.ts` queue ([PLAYER.md](PLAYER.md)) |
 | Counter mutations | `use-mark-done.ts` / `use-mark-skip.ts`; invalidate `queryKeys.entities.*` and topic/category list keys |
 | Next-card ready | Head of the in-memory pack (`queue[1]`) — no per-card GET or prefetch hook |
 | Session state | `PlayerPage` React state — current pack + `shownEntityIds` for the current **round**; no server session table |
@@ -756,6 +758,7 @@ components/shared/
   EmptyState.tsx
   LoadingSpinner.tsx
   ErrorFallback.tsx
+  MemoryMeter.tsx
 ```
 
 **Promotion rule:** implement inside `features/<x>/components/` first. Move here only on second use. Avoid creating shared components speculatively.
@@ -937,3 +940,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (legacy `?login=true`, now `?auth=login`); category list moved to `/categories`; add `features/home/` |
 | 2026-12-19 | i18next: `src/i18n/` locales (`uk` default, `en`) with typed keys; add `features/language/` (header switcher); account language saved with `PATCH /auth/me/settings` |
 | 2026-12-20 | Add `features/feedback/` (Send feedback page, `/feedback`) and the admin Feedback section (`features/admin/`, `/account/admin/feedback`); shared `AppFooter` in `__root`; app version from `package.json` via Vite `define` |
+| 2026-12-31 | Card rows show `MemoryChip` and the "Revised {when}" meta line (`utils/when.ts`); category and topic rows show `components/shared/MemoryMeter.tsx`; Home state C shows `MemoryBar` in `TreeCard` instead of `LibraryStats`; the Player's Done/Skip mark `stats.library` stale without a refetch; `completion` is gone in favour of `memory` counts |

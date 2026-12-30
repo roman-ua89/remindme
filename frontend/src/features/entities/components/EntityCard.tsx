@@ -16,9 +16,12 @@ import { Button } from '@/components/ui/button';
 import { ListRow, listRowActionClassName } from '@/components/shared/ListRow';
 import { VisibilitySwitch } from '@/components/shared/VisibilitySwitch';
 import { EntityMarkerDots } from '@/features/entities/components/EntityMarkerDots';
+import { MemoryChip } from '@/features/entities/components/MemoryChip';
 import { useSetEntityVisibility } from '@/features/entities/queries/use-set-entity-visibility';
 import { PlayButton } from '@/features/player/components/PlayButton';
 import type { EntityListItem } from '@/features/entities/types';
+import { when } from '@/features/entities/utils/when';
+import { getCurrentLanguage } from '@/i18n';
 import { getDateLocale } from '@/i18n/date-locale';
 import { Link, useParams } from '@tanstack/react-router';
 import { format, parseISO } from 'date-fns';
@@ -47,8 +50,8 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
     const dateFormat = 'd-MM-yyyy';
     const dateOptions = { locale: getDateLocale() };
     const createdLabel = t('entities.cardRow.created', { date: format(parseISO(entity.createdAt), dateFormat, dateOptions) });
-    const meta = entity.editedAt
-        ? `${createdLabel} · ${t('entities.cardRow.edited', { date: format(parseISO(entity.editedAt), dateFormat, dateOptions) })}`
+    const meta = entity.lastRevisedOn
+        ? `${createdLabel} · ${t('memory.revised', { when: when(entity.lastRevisedOn, new Date(), getCurrentLanguage()) })}`
         : createdLabel;
     const isExcluded = entity.visibility === 'excluded';
 
@@ -64,9 +67,7 @@ export const EntityCard = ({ entity, onEdit, onRemove, isHighlighted = false }: 
             details={
                 <>
                     <EntityMarkerDots hidden={isExcluded} markers={entity.marker ? [entity.marker] : []} />
-                    <span className='text-sm tabular-nums text-muted-foreground'>
-                        {t('entities.cardRow.revised', { count: entity.revisedCount })}
-                    </span>
+                    <MemoryChip state={entity.memoryState} step={entity.memoryStep} />
                     <VisibilitySwitch
                         included={entity.visibility === 'included'}
                         onChange={(included) =>

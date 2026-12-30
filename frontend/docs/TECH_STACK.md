@@ -162,7 +162,7 @@ The UI language is i18next's current language: `uk` (the default) or `en`. Where
 
 To translate a component:
 
-- Locales live in `frontend/src/i18n/locales/{uk,en}/`: one JSON file per area, 15 areas: `account`, `activity`, `apiMessages`, `auth`, `categories`, `common`, `entities`, `header`, `home`, `language`, `mobilePlaceholder`, `onboarding`, `player`, `shared`, `topics`. Each file holds its area's keys, and the area is the top-level key of the one `translation` namespace, so `home.json` gives `home.guest.*` and `home.howItWorks.*`. `locales/{uk,en}/index.ts` merges the files.
+- Locales live in `frontend/src/i18n/locales/{uk,en}/`: one JSON file per area, 17 areas: `account`, `activity`, `apiMessages`, `auth`, `categories`, `common`, `entities`, `feedback`, `header`, `home`, `language`, `memory`, `mobilePlaceholder`, `onboarding`, `player`, `shared`, `topics`. Each file holds its area's keys, and the area is the top-level key of the one `translation` namespace, so `home.json` gives `home.guest.*` and `home.howItWorks.*`. `locales/{uk,en}/index.ts` merges the files.
 - Add every key to the area's file in both languages. `locales/uk/index.ts` type-checks against `locales/en` (`satisfies`), and `i18next.d.ts` types the `t()` keys from `en`, so a missing or misspelt key fails `tsc`. A new area needs a JSON file in each language and a line in both `index.ts` files.
 - In the component, `const { t } = useTranslation();` and then `t('group.key')`. Interpolation escaping is off because React escapes the output. Plurals use i18next `count` (`_one`, `_few`, `_many`, `_other` for Ukrainian).
 - Shared words (Cancel, Save, Delete, Back, Loading, Something went wrong, Request failed) live in `common.*`.

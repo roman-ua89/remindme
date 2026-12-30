@@ -8,6 +8,7 @@ import type { TreeStage } from '@/components/brand/TreeIllustration';
 import { WateringCan } from '@/components/brand/WateringCan';
 import { Button } from '@/components/ui/button';
 import { LibraryStats } from '@/features/home/components/LibraryStats';
+import { MemoryBar } from '@/features/home/components/MemoryBar';
 import { getTreeStage } from '@/features/score/get-tree-stage';
 import { useScore } from '@/features/score/queries/use-score';
 
@@ -30,7 +31,7 @@ type TreeCardProps = {
 };
 
 /**
- * Logged-in Home: the tree for the user's score, its drops and the rule for them, the library stats and the way to the categories.
+ * Logged-in Home: the tree, its drops and rule, the library stats (state B) or the memory bar (state C), and the way to the categories.
  * Until the score loads, the tree slot stays empty and the numbers show a dash, so no random or stale values flash in.
  * Before the first recall (`beforeFirstRecall`) the rule changes, and with an included card two buttons stack: "Revise my cards" and, under it, the categories.
  * Below `lg` the buttons move under the text column, so the text keeps its width at 768px.
@@ -65,7 +66,7 @@ export const TreeCard = ({ beforeFirstRecall = false, includedEntitiesCount = 0 
                         {beforeFirstRecall ? t('home.tree.firstRecallRule') : t('home.tree.dropRule')}
                     </p>
                 </div>
-                <LibraryStats />
+                {beforeFirstRecall ? <LibraryStats /> : <MemoryBar />}
             </div>
 
             {canRevise ? (

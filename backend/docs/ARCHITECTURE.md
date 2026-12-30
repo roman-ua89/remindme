@@ -259,7 +259,7 @@ flowchart LR
 | `features/media/` | `modules/media/` | `media.ts` | `/api/v1/media` |
 | `features/player/` | `modules/player/` + `modules/entities/` | `player.ts`, `entities.ts` | `/api/v1/player/batch`, `/api/v1/player/opened`, `…/entities/:entityId/revise` |
 | `features/activity/` (Home chart) | `modules/activity/` (read) + `modules/entities/` (write via `lib/daily-activity.ts`) | `activity.ts` | `/api/v1/activity/daily` |
-| `features/stats/` (Home "Your library") | `modules/stats/` (live COUNTs: `categoriesCount`, `topicsCount`, `entitiesCount`, `includedEntitiesCount`; plus the two onboarding flags read from the user row) | `stats.ts` | `/api/v1/stats/library` |
+| `features/stats/` (Home "Your library") | `modules/stats/` (live COUNTs: `categoriesCount`, `topicsCount`, `entitiesCount`; `memory`, the included cards per memory state from one `groupBy`, with `includedEntitiesCount` as their sum; plus the two onboarding flags read from the user row) | `stats.ts` | `/api/v1/stats/library` |
 | Admin users | `modules/users/` | `users.ts` | `/api/v1/users` |
 | `features/admin/` (Administration › Overview) | `modules/admin/` (COUNTs + 30-day series) | `admin.ts` | `/api/v1/admin/overview` |
 | `features/feedback/` (Send feedback page) | `modules/feedback/` | `feedback.ts` | `/api/v1/feedback` |
@@ -299,7 +299,6 @@ erDiagram
         uuid topicId
         string title
         int revisedCount
-        int scheduleCount
         date recalledSince
         date lastRevisedOn
         enum memoryState

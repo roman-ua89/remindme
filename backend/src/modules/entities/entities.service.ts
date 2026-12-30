@@ -16,7 +16,7 @@ import type {
 import { MAX_ENTITY_BLOCKS } from '@remindme/contracts/entities';
 import type { PlayerBatchItem } from '@remindme/contracts/player';
 import type { ListSearchQuery } from '@remindme/contracts/common/pagination';
-import type { BlockType, EntityBlock, EntityVisibility, Prisma } from '@prisma/client';
+import type { BlockType, EntityBlock, EntityVisibility, MemoryState, Prisma } from '@prisma/client';
 
 import type { AuthUser } from '../../middleware/auth.js';
 import { getEntityByIdForUser, getEntityForUser, getTopicForUser } from '../../lib/ownership.js';
@@ -27,7 +27,7 @@ import {
     resolveActivityDate,
 } from '../../lib/daily-activity.js';
 import { badRequest } from '../../lib/errors.js';
-import { memoryAfterRecall, memoryAfterSkip } from '../../lib/memory-state.js';
+import { memoryAfterRecall, memoryAfterSkip, memoryStep } from '../../lib/memory-state.js';
 import { mediaUrl } from '../../lib/media-url.js';
 import { getPaginationSkip, toPaginatedResponse } from '../../lib/pagination.js';
 import { textContainsFilter } from '../../lib/search.js';
@@ -57,6 +57,9 @@ function toEntityListItem(entity: {
     createdAt: Date;
     updatedAt: Date;
     editedAt: Date | null;
+    recalledSince: Date | null;
+    lastRevisedOn: Date | null;
+    memoryState: MemoryState;
 }): EntityListItem {
     return {
         id: entity.id,
@@ -71,6 +74,10 @@ function toEntityListItem(entity: {
         createdAt: entity.createdAt.toISOString(),
         updatedAt: entity.updatedAt.toISOString(),
         editedAt: entity.editedAt?.toISOString() ?? null,
+        memoryState: entity.memoryState,
+        memoryStep: memoryStep(entity.recalledSince, entity.lastRevisedOn),
+        // A @db.Date value is UTC midnight, so the first 10 characters of its ISO form are the local day.
+        lastRevisedOn: entity.lastRevisedOn?.toISOString().slice(0, 10) ?? null,
     };
 }
 
@@ -294,30 +301,6 @@ export async function getEntityById(user: AuthUser, entityId: string): Promise<E
 }
 
 /**
- * New cards start at the lowest Player tier of their topic (or category if the topic has none),
- * so they are mixed into the next pack instead of being served alone until they catch up.
- */
-async function getInitialScheduleCount(
-    tx: Prisma.TransactionClient,
-    categoryId: string,
-    topicId: string,
-): Promise<number> {
-    const inTopic = await tx.entity.aggregate({
-        where: { topicId, visibility: 'included' },
-        _min: { scheduleCount: true },
-    });
-    if (inTopic._min.scheduleCount !== null) {
-        return inTopic._min.scheduleCount;
-    }
-
-    const inCategory = await tx.entity.aggregate({
-        where: { topic: { categoryId }, visibility: 'included' },
-        _min: { scheduleCount: true },
-    });
-    return inCategory._min.scheduleCount ?? 0;
-}
-
-/**
  * Inserts a card with its blocks at the end of the topic and sets the sticky first-card flag. Runs inside the caller's
  * transaction, so createEntity and createFirstEntity save a card the same way.
  */
@@ -332,7 +315,6 @@ async function insertEntity(
         _max: { position: true },
     });
     const position = (maxPosition._max.position ?? -1) + 1;
-    const scheduleCount = await getInitialScheduleCount(tx, categoryId, topicId);
 
     const created = await tx.entity.create({
         data: {
@@ -340,7 +322,6 @@ async function insertEntity(
             title: input.title,
             recallMode: input.recallMode,
             position,
-            scheduleCount,
         },
     });
 
@@ -530,7 +511,7 @@ export async function reviseEntity(
 
         const updated = await tx.entity.update({
             where: { id: entityId },
-            data: { revisedCount: { increment: 1 }, scheduleCount: { increment: 1 } },
+            data: { revisedCount: { increment: 1 } },
         });
         await recordDailyActivity(tx, user.id, activityDate, 'revised');
         return updated;

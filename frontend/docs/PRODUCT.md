@@ -41,7 +41,7 @@ flowchart TD
 - **Category metadata:** Icon, color, and description are optional future fields (TBD, not required for v1).
 - **Empty states:** A category may have zero topics; a topic may have zero cards.
 - **Card list identity:** The card **Title** (required field on the constructor page) is shown as the row label on Topic detail.
-- **Card row revised count:** Each card row shows `{revised_count} revised` in gray text before the Play button (e.g. `3 revised`).
+- **Card row memory:** Each card row shows a memory chip: **New**, **Learning** with three dots for its progress, or **Memorized** with a tick. After the first answer its meta line adds "Revised {when}" (today, yesterday, 3 days ago, 1 month ago). Categories and topics show a memory meter instead: a bar and "12 of 18 memorized" over their included cards.
 
 ---
 
@@ -54,7 +54,7 @@ flowchart TD
 | **Sign in, create account, forgot password, check your email** | One dialog on Home (`/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email`), opened from **Log in** or when a guest opens a protected page (signing in then opens that page). The four are views of the same dialog, not separate pages |
 | **Reset password** | Set a new password from the link in the reset email (`/auth/reset-password?token=`); opens whether or not the user is signed in |
 | **Verify email** | Confirm the address from the link in the verification email (`/auth/verify-email?token=`), then sign in with email and password; opens whether or not the user is signed in |
-| **Home** | Public landing page: slogan, **Log in**, **Create a free account** and a four-step **How it works** guide for guests; logged-in users see the tree panel, **Open my categories**, **Your library** counts and, once they have opened the Player, the **Daily activity** and **Revision time** charts. Before that, the tree panel can hold **Revise my cards**. Before their first card, an example card to try and **Create my first card** |
+| **Home** | Public landing page: slogan, **Log in**, **Create a free account** and a four-step **How it works** guide for guests; logged-in users see the tree panel, **Open my categories** and the **Your library** counts; once they have opened the Player, the **memory bar** replaces the counts and the **Daily activity** and **Revision time** charts appear. Before that, the tree panel can hold **Revise my cards**. Before their first card, an example card to try and **Create my first card** |
 | **Categories** | List categories; add category via popover |
 | **Category detail** | List topics in a category; **Add topic**; open a topic |
 | **Topic detail** | List cards in a topic; **Add card** (full page); edit or remove each card |
@@ -108,7 +108,8 @@ flowchart LR
 - Logged in, once the user has a card: **Your tree** panel — the tree at the stage of the user's total drops (any of the six: Sprout, Seedling, Sapling, Leaves, Blossom or Apples), the total drops ("7 drops") and below it one line: "Each card you recall today gives 1 drop." The tree never shrinks, so there is no line about a lower stage. Until the score loads, the tree slot stays empty and the numbers show a dash.
     - Before the Player has been opened, that line reads "Recall your first card and the sprout starts to grow. Each card you recall gives 1 drop." instead.
     - **Open my categories** (→ `/categories`) sits on the panel. Before the Player has been opened, with at least one included card, **Revise my cards** (→ `/player?scope=all`, the accent button) sits above it and **Open my categories** turns green. With no included card, or once the Player has been opened, **Open my categories** is the only button, in the accent colour.
-- Logged in: **Your library** — counts of categories, topics and cards.
+- Logged in, until the Player has been opened: **Your library** — counts of categories, topics and cards.
+- Logged in, once the Player has been opened: the **memory bar** under the tree — the included cards by state as one bar (Memorized, Learning, New; widths by count) with a legend, e.g. "Memorized 32 · Learning 43 · New 12". Hidden cards are not counted. With no cards: an empty bar and zeros.
 - Logged in, on every page with the header: today's Player time next to the logo, only once the user has a card and has opened the Player. It is hidden while the library stats load and shows if they fail to load.
 - Logged in, once the Player has been opened: **Daily activity** — stacked bar chart, one bar per day of the selected month: **Not yet** (gold) at the bottom, **Recalled** (terracotta) on top. Defaults to the current month; **Prev month** / **Next** (top right, on the chart title row) page through months: Next is disabled on the current month, Prev is disabled on the first month that has any activity (or on the current month if there is none yet). Empty months in between (e.g. a long break) stay reachable. Days are the user's local calendar days. Counts come only from Player **Done** / **Skip** clicks from the moment the feature shipped. Data is cached for a day and refreshed after any Done/Skip. From 768px wide it sits beside **Revision time**; below that the two stack.
 - Logged in, once the Player has been opened: **Revision time** — area chart of Player minutes per day for the selected month, with a dashed line at the 30-minute daily goal, plus the month's total and the average per active day.
@@ -117,7 +118,7 @@ flowchart LR
 
 **Categories** (`/categories`)
 
-- Lists all created categories.
+- Lists all created categories. Each category row shows a memory meter: the memorized share of its included cards, e.g. "12 of 18 memorized" (nothing when it has no included cards).
 - **Add category** button opens a **popover** (not a new page).
 - Popover contains only **Category name** (required) and a **Save** button below the field.
 - Save creates the category and redirects to **Category detail** (empty category page).
@@ -129,6 +130,7 @@ flowchart LR
 - **Add topic** button at the top; list of existing topics below.
 - Tap a topic → Topic detail.
 - Creating a topic does not redirect: the new topic appears in the list on this page.
+- Each topic row shows the same memory meter.
 - Icon-only **Rename** and **Delete** buttons on the category title row (`aria-label` carries the action name). Delete only when the category has no topics (with confirmation).
 - Each topic row has icon-only **Rename**, **Delete**, and **Play** buttons. Delete only when the topic has no cards. **Play** opens the **Player** for all cards in that topic (see §3.5); disabled when the topic has no eligible cards.
 
@@ -136,7 +138,7 @@ flowchart LR
 
 - **Add card** button; list of existing cards below.
 - **Add card** opens the Card constructor as a full page (`…/entities/new`).
-- Each card row shows the card's **`revised_count`** as gray text (`{count} revised`) before icon-only **Play**, **Edit** and **Remove** buttons (`aria-label` carries the action name) — **Edit** opens the Card constructor as a full page (`…/entities/$entityId`); **Remove** asks for confirmation; **Play** opens the **Player** for that card only (see §3.5).
+- Each card row shows the card's memory chip (**New**, **Learning** with its dots, or **Memorized**) before icon-only **Play**, **Edit** and **Remove** buttons (`aria-label` carries the action name) — **Edit** opens the Card constructor as a full page (`…/entities/$entityId`); **Remove** asks for confirmation; **Play** opens the **Player** for that card only (see §3.5).
 
 **Card (constructor)**
 
@@ -511,3 +513,11 @@ Changes made when structuring [ABOUT.md](ABOUT.md):
 | Topic | Previous | Updated |
 |-------|----------|---------|
 | Feedback | No way to send a report or an idea | **Send feedback** page from the footer link and the **Found a bug?** pill on every page; guests give an email, signed-in users use their account email. Administration › Feedback lists and filters messages, marks them read or unread, and answers them by email |
+
+### Memory states (2026-12-31)
+
+| Topic | Previous | Updated |
+|-------|----------|---------|
+| Card row | `{revised_count} revised` and "Edited" | Memory chip (**New**, **Learning** with three dots, **Memorized** with a tick); meta line "Revised {when}" after the first answer |
+| Category and topic rows | Round completion percentage | **Memory meter**: a bar and "N of M memorized" over the included cards |
+| Home, after the Player was opened | Library counts | **Memory bar** with a legend (Memorized, Learning, New) in place of the counts; the counts stay before that |

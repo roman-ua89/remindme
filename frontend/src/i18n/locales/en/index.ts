@@ -9,6 +9,7 @@ import feedback from './feedback.json';
 import header from './header.json';
 import home from './home.json';
 import language from './language.json';
+import memory from './memory.json';
 import mobilePlaceholder from './mobilePlaceholder.json';
 import onboarding from './onboarding.json';
 import player from './player.json';
@@ -28,6 +29,7 @@ const en = {
     header,
     home,
     language,
+    memory,
     mobilePlaceholder,
     onboarding,
     player,

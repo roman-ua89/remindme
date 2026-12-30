@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
 import { paginatedResponseSchema } from './common/pagination.js'
-import { entityMarkerSchema } from './entities.js'
+import { entityMarkerSchema, memoryCountsSchema } from './entities.js'
 
 export const categorySchema = z.object({
   id: z.string().uuid(),
   name: z.string(),
   topicCount: z.number().int().nonnegative(),
   entityCount: z.number().int().nonnegative(),
-  /** % of included cards already revised in the current Player round (scheduleCount above the category min) */
-  completion: z.number().int().min(0).max(100),
+  /** Included cards per memory state, hidden cards left out */
+  memory: memoryCountsSchema,
   /** Distinct markers across the category's cards, ascending */
   markers: z.array(entityMarkerSchema),
   /** True when at least one of the category's cards is excluded */

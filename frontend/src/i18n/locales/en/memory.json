@@ -1,0 +1,20 @@
+{
+    "chip": {
+        "new": "New",
+        "learning": "Learning",
+        "memorized": "Memorized"
+    },
+    "legend": {
+        "new": "New",
+        "learning": "Learning",
+        "memorized": "Memorized"
+    },
+    "label": "Memory states",
+    "step": "Step {{step}} of 3",
+    "meter": "{{memorized}} of {{total}} memorized",
+    "revised": "Revised {{when}}",
+    "when": {
+        "today": "today",
+        "yesterday": "yesterday"
+    }
+}

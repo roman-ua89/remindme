@@ -208,9 +208,9 @@ May exist with zero cards.
 | `topic_id` | UUID | no | FK → `topics.id` |
 | `title` | text | no | Required; shown as the row label on Topic detail |
 | `position` | integer | no | Order within the topic |
-| `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; shown on Topic detail card rows as gray `{count} revised` before the Play button |
+| `revised_count` | integer | no | Default `0`; incremented when user presses **Done** in the Player; not shown on card rows any more (the card row shows the memory chip) |
 | `skipped_count` | integer | no | Default `0`; incremented when user presses **Skip** in the Player; does not increment `revised_count` |
-| `schedule_count` | integer | no | Not in API DTOs. Read by category `completion` and to set the value of a new card; the Player no longer reads it. On create: min `schedule_count` of included cards in the topic, else category, else `0`; +1 on **Done** together with `revised_count`. Removed in step 7 of the plan ([first-impression-research.md §5.5](../../docs/first-impression-research.md)) |
+| `schedule_count` | integer | no | Unused since step 7 of the plan ([first-impression-research.md §5.5](../../docs/first-impression-research.md)): no code reads or writes it, and it is not in the API DTOs. It stays with DB default `0` and `@ignore` in Prisma; the next deploy drops the column |
 | `recalled_since` | date | yes | First day of the current series of **I remember** answers; `NULL` when there is none. A **Done** that is the card's first answer of the local day sets it when it is `NULL`; **Skip** sets it back to `NULL` |
 | `last_revised_on` | date | yes | Local day of the last answer (**Done** or **Skip**). A card counts as recalled once per day, when its first answer of that day is **Done** |
 | `memory_state` | enum / text | no | Default `new` (never answered). `learning`: answered, and the series is shorter than 7 days or ended with **Not yet**. `memorized`: the series is at least 7 days long. Set by each answer, never by time: a long break does not change it. The pack order reads it ([PLAYER.md §5](PLAYER.md)). Rules: [first-impression-research.md §5.1, §5.5](../../docs/first-impression-research.md) |
@@ -220,9 +220,9 @@ May exist with zero cards.
 | `marker` | smallint | yes | `NULL` = none, `1` = needs edit (blue dot), `2` = to remove (red dot); set from the Constructor or Player toggle; values mirror `ENTITY_MARKER` in contracts |
 | `created_at` | timestamptz | no | |
 | `updated_at` | timestamptz | no | Bumped on any UPDATE (incl. Done/Skip/marker) |
-| `edited_at` | timestamptz | yes | `NULL` until saved from Constructor edit mode; shown as "Edited" on the Topic page; not touched by Done/Skip/marker |
+| `edited_at` | timestamptz | yes | `NULL` until saved from Constructor edit mode; no longer shown on card rows; not touched by Done/Skip/marker |
 
-**Indexes:** `(topic_id, position)`; partial or composite index on `(topic_id, visibility, schedule_count)`, which the Player no longer uses
+**Indexes:** `(topic_id, position)`; `(topic_id, visibility, memory_state)`, which the memory counts of categories, topics and the library group by
 
 Belongs to exactly one topic. Title is not a constructor block and does not count toward the block limit.
 
@@ -232,12 +232,12 @@ Player scheduling ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)) uses 
 
 - **Eligibility:** only `visibility = included` cards enter a Player pack.
 - **Pack contents:** up to 3 cards (the client sends 3; the server allows up to 10), picked by `pickPack` from eligible rows not in the client’s `shownEntityIds` for the current round, in the order of [first-impression-research.md §9.3](../../docs/first-impression-research.md). The picked pack is shuffled.
-- **After Done:** increment `revised_count` and `schedule_count`. If the Done is the card's first answer of the local day (`last_revised_on` before today), also increment `user_daily_activity.recalled_count` (one drop), set `recalled_since` if it is `NULL`, and set `last_revised_on` to today. It also sets `memory_state` and `next_on` from the series length: `learning` due on series day 3 (0–2 days) or day 7 (3–6 days), or `memorized` due 30 days later (7 days or more). A second Done that day changes neither. The next card is the next item already in the client pack. The following pack is picked again from the current rows.
+- **After Done:** increment `revised_count`. If the Done is the card's first answer of the local day (`last_revised_on` before today), also increment `user_daily_activity.recalled_count` (one drop), set `recalled_since` if it is `NULL`, and set `last_revised_on` to today. It also sets `memory_state` and `next_on` from the series length: `learning` due on series day 3 (0–2 days) or day 7 (3–6 days), or `memorized` due 30 days later (7 days or more). A second Done that day changes neither. The next card is the next item already in the client pack. The following pack is picked again from the current rows.
 - **After Skip:** increment `skipped_count`, set `recalled_since` to `NULL` and `last_revised_on` to today only where it is `NULL` or an earlier day (it moves forward only); `recalled_count` is not changed and no drop is given. It also sets `memory_state` to `learning` and `next_on` to the day after `last_revised_on`. Navigation is the same as Done. The card is due tomorrow (`next_on`), and it can come back after a **round reset**.
 - **Once per round:** each card in scope is shown at most once per round (`shownEntityIds` on the client; no session table). When a pack request returns empty, shown ids are cleared and a new round starts.
 - **Single-card scope:** Play on one card row deals a pack of 1; continue after Done/Skip resets the round and can show the same card again.
 - `visibility = excluded` removes the card from the Player candidate set (still editable on Topic detail / constructor).
-- The pack order does not read `schedule_count`; the index `(topic_id, visibility, schedule_count)` goes with the column in step 7 of the plan.
+- The pack order does not read `schedule_count`: the column is unused (see its row above).
 
 ---
 

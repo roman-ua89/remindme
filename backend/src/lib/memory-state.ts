@@ -52,3 +52,15 @@ export function memoryAfterRecall(seriesStart: Date, today: Date): MemoryOutcome
 export function memoryAfterSkip(lastAnsweredOn: Date): MemoryOutcome {
     return { memoryState: 'learning', nextOn: addDays(lastAnsweredOn, 1) };
 }
+
+/**
+ * The filled dots of a card, from its series: 0 with no series (never answered, or the last answer was "Not yet"),
+ * 1 for a series under 3 days, 2 for 3 days or longer. `lastRevisedOn` is the series' latest answer.
+ */
+export function memoryStep(recalledSince: Date | null, lastRevisedOn: Date | null): 0 | 1 | 2 {
+    if (recalledSince === null) {
+        return 0;
+    }
+    const seriesDays = daysBetween(recalledSince, lastRevisedOn ?? recalledSince);
+    return seriesDays >= 3 ? 2 : 1;
+}

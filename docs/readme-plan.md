@@ -51,7 +51,7 @@ Each section below says what to put in, where to take it from, and what to leave
 
 ### 6. Engineering highlights
 - The section that sells you. 4–6 bullets, each "what + why":
-  - Spaced revision sampling by `scheduleCount`, with new cards joining the current tier.
+  - Spaced revision by memory states and due dates, with new cards mixed into each pack.
   - Card save as one Prisma transaction across `entities`, blocks and list rows.
   - Per-user daily activity by the user's local day (`X-Timezone` header).
   - Pluggable storage driver for uploads.

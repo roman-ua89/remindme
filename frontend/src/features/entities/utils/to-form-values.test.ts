@@ -26,6 +26,9 @@ function makeEntity(blocks: EntityBlockResponse[]): Entity {
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-02T00:00:00.000Z',
         editedAt: '2026-01-02T00:00:00.000Z',
+        memoryState: 'new',
+        memoryStep: 0,
+        lastRevisedOn: null,
         blocks,
     };
 }

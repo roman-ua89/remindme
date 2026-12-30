@@ -1,0 +1,20 @@
+{
+    "chip": {
+        "new": "Нова",
+        "learning": "Вчу",
+        "memorized": "Закріплено"
+    },
+    "legend": {
+        "new": "Нові",
+        "learning": "Вчу",
+        "memorized": "Закріплено"
+    },
+    "label": "Стани пам’яті",
+    "step": "Крок {{step}} з 3",
+    "meter": "Закріплено {{memorized}} з {{total}}",
+    "revised": "Повторено {{when}}",
+    "when": {
+        "today": "сьогодні",
+        "yesterday": "вчора"
+    }
+}

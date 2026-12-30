@@ -149,7 +149,7 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 4. Shuffle the picked ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-New cards still get `schedule_count` when they are created (`MIN(schedule_count)` of included cards in their topic, falling back to the category, then `0`), and Done still increments it with `revised_count`. The pack no longer reads it: only the category `completion` does, until step 7 of the plan ([first-impression-research.md §6](../../docs/first-impression-research.md)) removes both the column and `getInitialScheduleCount`. `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
+Nothing writes or reads `schedule_count` any more: new cards do not get it, and Done does not increment it. The column is unused, `@ignore` in Prisma, with DB default `0`; the next deploy drops it ([first-impression-research.md §5.5](../../docs/first-impression-research.md)). Done still increments `revised_count`, the true lifetime stat, which no card row shows any more. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
 
 Done and Skip reuse existing endpoints:
 
@@ -249,8 +249,8 @@ features/player/
   utils/session.ts                  # queue, shown ids, round reset, progress helpers, answer state
   utils/open-blurred-blocks.ts      # recall card: code / list blur off once the answer is open
   queries/use-player-batch.ts       # fetch / refill pack
-  queries/use-mark-done.ts          # revised_count + 1
-  queries/use-mark-skip.ts          # skipped_count + 1
+  queries/use-mark-done.ts          # revised_count + 1; marks stats.library stale (no refetch)
+  queries/use-mark-skip.ts          # skipped_count + 1; marks stats.library stale (no refetch)
   hooks/use-player-timer.ts         # daily Player time: counts, reports to POST /activity/player-time
   utils/format-duration.ts          # MM:SS / H:MM:SS
   components/

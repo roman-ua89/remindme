@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@/features/score/queries/use-score', () => ({ useScore: () => ({ data: { totalDrops: 0 } }) }));
 vi.mock('@/features/home/components/LibraryStats', () => ({ LibraryStats: () => <p>library stats</p> }));
+vi.mock('@/features/home/components/MemoryBar', () => ({ MemoryBar: () => <p>memory bar</p> }));
 
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
 const queryButton = (name: string) => screen.queryByRole('button', { name });
@@ -36,6 +37,13 @@ describe('TreeCard before the first recall', () => {
         expect(screen.getByText(en.home.tree.firstRecallRule)).toBeTruthy();
         expect(screen.queryByText(en.home.tree.dropRule)).toBeNull();
         expect(screen.getByText('library stats')).toBeTruthy();
+    });
+
+    it('shows the library stats and no memory bar', () => {
+        render(<TreeCard beforeFirstRecall includedEntitiesCount={1} />);
+
+        expect(screen.getByText('library stats')).toBeTruthy();
+        expect(screen.queryByText('memory bar')).toBeNull();
     });
 
     it('stacks "Revise my cards" over "Open my categories", and each leads where its name says', () => {
@@ -103,5 +111,12 @@ describe('TreeCard after the Player was opened (state C)', () => {
 
         expect(queryButton('Revise my cards')).toBeNull();
         expect(screen.getByText(en.home.tree.dropRule)).toBeTruthy();
+    });
+
+    it('shows the memory bar and no library stats', () => {
+        render(<TreeCard />);
+
+        expect(screen.getByText('memory bar')).toBeTruthy();
+        expect(screen.queryByText('library stats')).toBeNull();
     });
 });

@@ -149,20 +149,40 @@ export const openApiSpec = {
             },
         },
         '/categories': {
-            get: { tags: ['categories'], summary: 'List categories' },
+            get: {
+                tags: ['categories'],
+                summary: 'List categories',
+                description:
+                    'Category DTOs carry memory: the included cards per memory state (new, learning, memorized), hidden cards left out, and entityCount counts all cards',
+            },
             post: { tags: ['categories'], summary: 'Create category' },
         },
         '/categories/{categoryId}': {
-            get: { tags: ['categories'], summary: 'Get category' },
+            get: {
+                tags: ['categories'],
+                summary: 'Get category',
+                description:
+                    'Category DTOs carry memory: the included cards per memory state (new, learning, memorized), hidden cards left out, and entityCount counts all cards',
+            },
             patch: { tags: ['categories'], summary: 'Update category' },
             delete: { tags: ['categories'], summary: 'Delete empty category' },
         },
         '/categories/{categoryId}/topics': {
-            get: { tags: ['topics'], summary: 'List topics in category' },
+            get: {
+                tags: ['topics'],
+                summary: 'List topics in category',
+                description:
+                    'Each topic carries memory: the included cards per memory state (new, learning, memorized), hidden cards left out',
+            },
             post: { tags: ['topics'], summary: 'Create topic' },
         },
         '/categories/{categoryId}/topics/{topicId}': {
-            get: { tags: ['topics'], summary: 'Get topic' },
+            get: {
+                tags: ['topics'],
+                summary: 'Get topic',
+                description:
+                    'The topic carries memory: the included cards per memory state (new, learning, memorized), hidden cards left out',
+            },
             patch: { tags: ['topics'], summary: 'Update topic' },
             delete: { tags: ['topics'], summary: 'Delete topic' },
         },
@@ -174,7 +194,12 @@ export const openApiSpec = {
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities': {
-            get: { tags: ['entities'], summary: 'List cards in topic' },
+            get: {
+                tags: ['entities'],
+                summary: 'List cards in topic',
+                description:
+                    'Each card carries memoryState (new, learning or memorized), memoryStep (0 to 2 filled dots) and lastRevisedOn (YYYY-MM-DD, or null when never answered)',
+            },
             post: {
                 tags: ['entities'],
                 summary: 'Create card with blocks (body also takes recallMode: boolean, default true)',
@@ -252,7 +277,7 @@ export const openApiSpec = {
             get: {
                 tags: ['stats'],
                 summary:
-                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount (all cards); includedEntitiesCount (cards with visibility "included" only); firstEntityCreated is true once the user has created a card (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
+                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount (all cards); includedEntitiesCount (cards with visibility "included" only); memory (the included cards per memory state: new, learning, memorized; includedEntitiesCount is their sum); firstEntityCreated is true once the user has created a card (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/marker': {
