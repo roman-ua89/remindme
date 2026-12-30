@@ -149,7 +149,7 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 4. Shuffle the picked ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-Nothing writes or reads `schedule_count` any more: new cards do not get it, and Done does not increment it. The column is unused, `@ignore` in Prisma, with DB default `0`; the next deploy drops it ([first-impression-research.md §5.5](../../docs/first-impression-research.md)). Done still increments `revised_count`, the true lifetime stat, which no card row shows any more. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
+Done increments `revised_count`, the true lifetime stat, which no card row shows any more. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
 
 Done and Skip reuse existing endpoints:
 
