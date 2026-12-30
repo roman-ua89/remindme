@@ -78,11 +78,14 @@ export const saveEntityBlockSchema = z.discriminatedUnion('blockType', [
 
 export const saveEntitySchema = z.object({
   title: z.string().trim().min(1).max(500),
+  /** "Term first" switch; a card created without it is in recall mode */
+  recallMode: z.boolean().default(true),
   blocks: z.array(saveEntityBlockSchema).max(MAX_ENTITY_BLOCKS),
 })
 
 export const updateEntitySchema = z.object({
   title: z.string().trim().min(1).max(500).optional(),
+  recallMode: z.boolean().optional(),
   blocks: z.array(saveEntityBlockSchema).max(MAX_ENTITY_BLOCKS).optional(),
   visibility: entityVisibilitySchema.optional(),
 })
@@ -102,6 +105,7 @@ export const entityListItemSchema = z.object({
   revisedCount: z.number().int().nonnegative(),
   skippedCount: z.number().int().nonnegative(),
   visibility: entityVisibilitySchema,
+  recallMode: z.boolean(),
   marker: entityMarkerSchema.nullable(),
   position: z.number().int().nonnegative(),
   createdAt: z.string(),

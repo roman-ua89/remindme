@@ -50,6 +50,7 @@ export function toEntityFormValues(entity: Entity): EntityConstructorFormValues 
 
     return {
         title: entity.title,
+        recallMode: entity.recallMode,
         blocks: sortedBlocks.map(toFormBlock),
     };
 }

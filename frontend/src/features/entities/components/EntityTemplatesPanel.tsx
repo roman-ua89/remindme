@@ -1,11 +1,14 @@
 import { Eye, Plus } from 'lucide-react';
 import { useId } from 'react';
+import type { Control } from 'react-hook-form';
+import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { VisibilitySwitch } from '@/components/shared/VisibilitySwitch';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { BLOCK_TYPE_VISUALS } from '@/features/entities/block-type-visuals';
-import type { BlockType, EntityBlockForm, EntityVisibility } from '@/features/entities/types';
+import type { BlockType, EntityBlockForm, EntityConstructorFormValues, EntityVisibility } from '@/features/entities/types';
 import { MAX_ENTITY_BLOCKS } from '@/features/entities/types';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +16,7 @@ import { cn } from '@/lib/utils';
 const templateTypes: BlockType[] = ['text', 'code', 'list', 'link'];
 
 type EntityTemplatesPanelProps = {
+    control: Control<EntityConstructorFormValues>;
     blocks: EntityBlockForm[];
     entityId?: string;
     blockCount: number;
@@ -26,6 +30,7 @@ type EntityTemplatesPanelProps = {
 };
 
 export const EntityTemplatesPanel = ({
+    control,
     blockCount,
     onHoverTemplate,
     onInsertTemplate,
@@ -38,6 +43,8 @@ export const EntityTemplatesPanel = ({
 }: EntityTemplatesPanelProps) => {
     const { t } = useTranslation();
     const headingId = useId();
+    const recallLabelId = useId();
+    const recallDescriptionId = useId();
     const isAtLimit = blockCount >= MAX_ENTITY_BLOCKS;
 
     return (
@@ -49,26 +56,49 @@ export const EntityTemplatesPanel = ({
             )}
         >
             {entityId && visibility ? (
-                <>
-                    <div className='flex items-center justify-between gap-2'>
-                        <span className='text-sm font-semibold'>{t('entities.visibility.shown')}</span>
-                        <VisibilitySwitch
-                            included={visibility === 'included'}
-                            onChange={(included) => onVisibilityChange(included ? 'included' : 'excluded')}
-                            ariaLabel={t('entities.visibility.label')}
-                            onTooltip={t('entities.visibility.shown')}
-                            offTooltip={t('entities.visibility.hidden')}
+                <div className='flex items-center justify-between gap-2'>
+                    <span className='text-[15px] font-semibold'>{t('entities.visibility.shown')}</span>
+                    <VisibilitySwitch
+                        included={visibility === 'included'}
+                        onChange={(included) => onVisibilityChange(included ? 'included' : 'excluded')}
+                        ariaLabel={t('entities.visibility.label')}
+                        onTooltip={t('entities.visibility.shown')}
+                        offTooltip={t('entities.visibility.hidden')}
+                    />
+                </div>
+            ) : null}
+
+            <Controller
+                control={control}
+                name='recallMode'
+                render={({ field }) => (
+                    <div className='flex items-start justify-between gap-3'>
+                        <div className='flex min-w-0 flex-col gap-0.5'>
+                            <span id={recallLabelId} className='text-[15px] font-semibold'>
+                                {t('entities.recallMode.label')}
+                            </span>
+                            <p id={recallDescriptionId} className='text-[13px] text-muted-foreground'>
+                                {field.value ? t('entities.recallMode.description') : t('entities.content.visibleAtOnce')}
+                            </p>
+                        </div>
+                        <Switch
+                            ref={field.ref}
+                            checked={field.value}
+                            onCheckedChange={(checked) => field.onChange(checked)}
+                            aria-labelledby={recallLabelId}
+                            aria-describedby={recallDescriptionId}
                         />
                     </div>
-                    <div className='h-px bg-border' />
-                </>
-            ) : null}
+                )}
+            />
+
+            <div className='h-px bg-border' />
 
             <div className='flex flex-col gap-0.5'>
                 <h2 id={headingId} className='font-heading text-xl font-medium'>
                     {t('entities.templates.heading')}
                 </h2>
-                <p className='text-[13px] text-muted-foreground'>{t('entities.templates.hint')}</p>
+                <p className='text-[13px] text-muted-foreground'>{t('entities.templates.blocksHint')}</p>
             </div>
 
             <div className='flex flex-col gap-2'>

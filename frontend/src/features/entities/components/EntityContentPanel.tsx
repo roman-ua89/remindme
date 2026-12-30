@@ -2,6 +2,8 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import type { DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { EyeOff } from 'lucide-react';
+import { useId } from 'react';
 import type { Control, UseFieldArrayRemove } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,8 @@ type EntityContentPanelProps = {
     marker: EntityMarker | null;
     onMarkerChange: (marker: EntityMarker | null) => Promise<unknown>;
     markerDisabled: boolean;
+    /** Term first: the definition or fact stays hidden until "Show answer" */
+    recallMode: boolean;
 };
 
 type SortableBlockItemProps = {
@@ -58,8 +62,11 @@ export function EntityContentPanel({
     marker,
     onMarkerChange,
     markerDisabled,
+    recallMode,
 }: EntityContentPanelProps) {
     const { t } = useTranslation();
+    const termHintId = useId();
+    const termErrorId = useId();
     const sensors = useSensors(
         useSensor(PointerSensor),
         useSensor(KeyboardSensor, {
@@ -82,10 +89,10 @@ export function EntityContentPanel({
     return (
         <div className='flex min-w-0 flex-col gap-4 flex-grow-1 '>
             <div className='grid gap-2'>
-                <Label htmlFor='entity-title'>
-                    {t('entities.content.titleLabel')}{' '}
-                    <span className='text-muted-foreground'>{t('entities.content.titleLimit', { max: constants.maxTitleSymbols })}</span> *
-                </Label>
+                <div className='flex items-center justify-between gap-2'>
+                    <Label htmlFor='entity-title'>{t('entities.content.termLabel')}</Label>
+                    <span className='text-[13px] text-muted-foreground'>{t('entities.content.visibleAtOnce')}</span>
+                </div>
                 <Controller
                     control={control}
                     name='title'
@@ -95,17 +102,38 @@ export function EntityContentPanel({
                                 <Input
                                     id='entity-title'
                                     maxLength={constants.maxTitleSymbols}
-                                    placeholder={t('entities.content.titlePlaceholder')}
+                                    placeholder={t('entities.content.termPlaceholder')}
+                                    aria-required
                                     aria-invalid={fieldState.invalid}
-                                    className='flex-1'
+                                    aria-describedby={fieldState.error ? `${termHintId} ${termErrorId}` : termHintId}
+                                    className='flex-1 text-ellipsis'
                                     {...field}
                                 />
                                 <EntityMarkerToggle value={marker} onChange={onMarkerChange} disabled={markerDisabled} />
                             </div>
-                            {fieldState.error ? <p className='text-sm text-destructive'>{translateMessage(fieldState.error.message ?? '')}</p> : null}
+                            <p id={termHintId} className='text-[13px] text-muted-foreground'>
+                                {t('entities.content.termHint')}
+                            </p>
+                            {fieldState.error ? (
+                                <p id={termErrorId} className='text-sm text-destructive'>
+                                    {translateMessage(fieldState.error.message ?? '')}
+                                </p>
+                            ) : null}
                         </>
                     )}
                 />
+            </div>
+
+            <div className='flex items-center justify-between gap-2'>
+                <h2 className='font-heading text-xl font-medium'>{t('entities.content.definitionHeading')}</h2>
+                {recallMode ? (
+                    <span className='flex items-center gap-1 text-[13px] text-info-foreground'>
+                        <EyeOff className='size-3.5' aria-hidden='true' />
+                        {t('entities.content.hiddenUntilShowAnswer')}
+                    </span>
+                ) : (
+                    <span className='text-[13px] text-muted-foreground'>{t('entities.content.visibleAtOnce')}</span>
+                )}
             </div>
 
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>

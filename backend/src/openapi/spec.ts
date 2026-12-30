@@ -175,11 +175,14 @@ export const openApiSpec = {
         },
         '/categories/{categoryId}/topics/{topicId}/entities': {
             get: { tags: ['entities'], summary: 'List cards in topic' },
-            post: { tags: ['entities'], summary: 'Create card with blocks' },
+            post: {
+                tags: ['entities'],
+                summary: 'Create card with blocks (body also takes recallMode: boolean, default true)',
+            },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}': {
             get: { tags: ['entities'], summary: 'Get card with blocks' },
-            patch: { tags: ['entities'], summary: 'Update card with blocks' },
+            patch: { tags: ['entities'], summary: 'Update card with blocks (body may also set recallMode: boolean)' },
             delete: { tags: ['entities'], summary: 'Delete card' },
         },
         '/entities/{entityId}': {

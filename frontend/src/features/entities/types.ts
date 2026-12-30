@@ -60,6 +60,7 @@ export type EntityBlockForm = TextBlockForm | CodeBlockForm | ImageBlockForm | L
 
 export type EntityConstructorFormValues = {
     title: string;
+    recallMode: boolean;
     blocks: EntityBlockForm[];
 };
 
@@ -98,6 +99,7 @@ export type SaveEntityBlock = SaveEntityTextBlock | SaveEntityCodeBlock | SaveEn
 
 export type SaveEntityPayload = {
     title: string;
+    recallMode: boolean;
     blocks: SaveEntityBlock[];
 };
 

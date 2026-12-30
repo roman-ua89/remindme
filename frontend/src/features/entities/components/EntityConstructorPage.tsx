@@ -73,6 +73,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
         resolver: zodResolver(entityConstructorFormSchema),
         defaultValues: {
             title: '',
+            recallMode: true,
             blocks: [],
         },
     });
@@ -90,6 +91,7 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
     });
 
     const watchTitle = watch('title');
+    const watchRecallMode = watch('recallMode');
 
     const lastResetKeyRef = useRef<string | null>(null);
 
@@ -228,9 +230,11 @@ export function EntityConstructorPage({ categoryId, topicId, entityId }: EntityC
                             marker={entity?.marker ?? null}
                             onMarkerChange={handleMarkerChange}
                             markerDisabled={!isEditMode}
+                            recallMode={watchRecallMode}
                         />
 
                         <EntityTemplatesPanel
+                            control={control}
                             blocks={fields}
                             entityId={entityId}
                             blockCount={fields.length}

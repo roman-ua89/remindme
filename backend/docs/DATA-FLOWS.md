@@ -35,6 +35,7 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `revised_count`, `skipped_count` | Default `0` on `entities` INSERT |
 | `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included cards in the topic, else in the category, else `0` (createEntity) |
 | `visibility` | Default `'included'` on `entities` INSERT |
+| `recall_mode` | Default `true` on `entities` INSERT (column default in the migration); createEntity takes the body's `recallMode`, which the contract defaults to `true` |
 
 All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `$executeRaw`) is the rate-limit counter store in `lib/rate-limit.ts`, which needs an atomic increment-or-reset.
 
@@ -624,15 +625,15 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE topic_id = $2;
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `entities` | INSERT | `topic_id`, `title`, `position` |
+| `entities` | INSERT | `topic_id`, `title`, `recall_mode`, `position` |
 | `users` | UPDATE | `first_entity_created_at`, `updated_at` (the library owner's row, only while `NULL`) |
 | *(via `replaceBlocks`)* | see §3.5 | |
 
-**Logic:** `position = MAX(position) + 1` within the topic. Then all blocks are inserted via `replaceBlocks`. Last, the library owner's `first_entity_created_at` is set if it is still `NULL`; it is never cleared.
+**Logic:** `position = MAX(position) + 1` within the topic. `recall_mode` is the body's `recallMode` (default `true`). Then all blocks are inserted via `replaceBlocks`. Last, the library owner's `first_entity_created_at` is set if it is still `NULL`; it is never cleared.
 
 ```sql
-INSERT INTO entities (id, topic_id, title, position, revised_count, skipped_count, schedule_count, visibility, created_at, updated_at)
-VALUES (gen_random_uuid(), '<topic_id>', 'My Entity', 0, 0, 0, <min_schedule_count>, 'included', now(), now());
+INSERT INTO entities (id, topic_id, title, position, revised_count, skipped_count, schedule_count, visibility, recall_mode, created_at, updated_at)
+VALUES (gen_random_uuid(), '<topic_id>', 'My Entity', 0, 0, 0, <min_schedule_count>, 'included', true, now(), now());
 -- followed by replaceBlocks (§3.5)
 UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = '<owner_id>' AND first_entity_created_at IS NULL;
 ```
@@ -647,8 +648,15 @@ UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = 
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
-| `entities` | UPDATE | `title`, `visibility` (when provided); `edited_at = now()` always |
+| `entities` | UPDATE | `title`, `recall_mode`, `visibility` (when provided); `edited_at = now()` always |
 | *(via `replaceBlocks`, optional)* | see §3.5 | when `blocks` is in request body |
+
+**Logic:** only the fields sent in the body are set. The Constructor's save sends `title`, `recallMode` and `blocks` together.
+
+```sql
+UPDATE entities SET title = '<title>', recall_mode = <true|false>, edited_at = now(), updated_at = now() WHERE id = '<entity_id>';
+-- followed by replaceBlocks (§3.5) when blocks is in the body
+```
 
 ---
 
@@ -1212,6 +1220,7 @@ Every column across all 17 tables, and how the application uses it today.
 | `skipped_count` | ⬆ 👁 | skipEntity only |
 | `schedule_count` | ✅ ⬆ | Initial value on createEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
 | `visibility` | ✅ 👁 | updateEntity, setEntityVisibility, setTopicVisibility; default `included` on create |
+| `recall_mode` | ✅ 👁 | createEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player does not read it yet |
 | `created_at` | ⚙ 👁 | |
 | `updated_at` | ⚙ | Auto on UPDATE |
 

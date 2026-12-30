@@ -93,7 +93,7 @@ The header timer is hidden in states A and B on every page, not only on Home. "�
 
 | State | Content |
 |-------|---------|
-| Term only | Label "Приклад" / "Example", breadcrumb, title "Акт проголошення незалежності України", the Player's panel "Спершу згадайте" / "Try to recall it first" with the blue button "Показати відповідь" / "Show answer" |
+| Term only | Label "Приклад" / "Example", breadcrumb, title "Акт проголошення незалежності України", the Player's panel "Спершу згадайте" / "Try to recall it first" with the shorter line "Що ви про це пам’ятаєте?" / "What do you remember about it?" and the blue button "Показати відповідь" / "Show answer" |
 | Answer shown | The same card with the fact open, then "Ще ні" / "Not yet" and "Пам’ятаю" / "I remember" |
 | After either button | "Так само працюватимуть ваші картки." / "Your own cards work the same way." and a link "Ще раз" / "Try again" |
 
@@ -178,7 +178,7 @@ Board: "After · Revision, term first". The base is the old "Player · recall mo
 |---|-----------|--------------|
 | Card | Breadcrumb, markers, title, dashed blue panel | Breadcrumb, markers, title, all blocks |
 | Panel text | "Спершу згадайте" / "Try to recall it first" and "Що ви про це пам’ятаєте? Скажіть подумки, а потім перевірте." / "What do you remember about it? Say it to yourself, then check." | – |
-| Main button | "Показати відповідь" / "Show answer" (solid blue `#3F72A6`) in the panel | "Пам’ятаю" (green) and "Ще ні" (light blue) |
+| Main button | "Показати відповідь" / "Show answer" (solid blue `#3F72A6`) in the panel, with the hint "або натисніть **Пробіл**" / "or press **Space**" next to it (not on the example card) | "Пам’ятаю" (green) and "Ще ні" (light blue) |
 | "Ще ні" / "Пам’ятаю" | Both in place but disabled, so nothing moves | Active |
 | Hint under the buttons | "Кнопки стануть активними після відповіді." / "The buttons work once you see the answer." | "**1** – ще ні, **2** – пам’ятаю" / "**1** not yet, **2** I remember" |
 
@@ -393,7 +393,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | Done | Step | Content | Needs |
 |------|------|---------|-------|
 | ✅ 2026-12-30 | 1 | Words and example names (§3.3) | – |
-| ⬜ | 2a | Constructor: labels, hints and the "Term first" switch (§3.5, table "Constructor"), with the `recall_mode` column in the database and the API (§5.5). The Player does not use it yet | 1 |
+| ✅ 2026-12-30 | 2a | Constructor: labels, hints and the "Term first" switch (§3.5, table "Constructor"), with the `recall_mode` column in the database and the API (§5.5). The Player does not use it yet | 1 |
 | ⬜ | 2b | Player: term first, then the answer: panel, buttons, hints, keys, focus, cards without blocks, cards with the switch off (§3.4 up to "Pack finished"). The hint for a card already answered today comes in step 3 | 2a |
 | ⬜ | 2c | Player: the "Pack finished" dialog with its two numbers, and Tip 3 (§3.4), both without "tomorrow" | 2b |
 | ⬜ | 3 | Drops for recalled cards, the new tree stages, the drops chip and the "already answered today" hint in the Player (§5.4), the drop texts from §5.3, with `last_revised_on`, `recalled_since` and `recalled_count` | 2b |

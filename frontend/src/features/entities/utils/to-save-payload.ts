@@ -40,6 +40,7 @@ function toSaveBlock(block: EntityBlockForm, position: number): SaveEntityBlock 
 export function toSaveEntityPayload(values: EntityConstructorFormValues): SaveEntityPayload {
     const payload: SaveEntityPayload = {
         title: values.title.trim(),
+        recallMode: values.recallMode,
         blocks: values.blocks.map((block, index) => toSaveBlock(block, index)),
     };
 
