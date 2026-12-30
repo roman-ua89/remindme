@@ -38,7 +38,7 @@ A signed-in user sees at most one tip at a time, always under the breadcrumbs an
 | Tip | Pages | Shown when | Hidden when |
 |-----|-------|-----------|-------------|
 | **1 · Getting started** (stepper, step 1 current) | Home, Categories, Topics, Cards, Constructor | No card has ever been created | The first card is created (for good), or "Got it" |
-| **2 · Recall it** (stepper, step 2 current) | The same five pages | A card exists and the Player has never been opened | The Player is opened (for good), or "Got it" |
+| **2 · Recall it** (stepper, step 2 current) | The same five pages | An included card exists (a hidden card does not count) and the Player has never been opened | The Player is opened (for good), or "Got it" |
 | **3 · How revision works** | Player only | The very first Player visit | Leaving the Player, or "Got it". Never again |
 
 Tip 2 takes Tip 1's place once the first card exists. Tip 3 appears only inside the Player.
@@ -55,7 +55,7 @@ The first-card page, `/cards/new`, shows Tip 1 too: it is the Constructor with n
 
 **Fresh stats.** Stats are normally fresh for a day, which could hide a tip late after a change on another device. While onboarding is unfinished, the query uses a 30-second `staleTime`. Once both steps are done, the one-day value returns. The `staleTime` applies only to the hook call that sets it, so other callers (such as `DeleteAccountCard`) keep the one-day value.
 
-**After the first card.** Creating a card (from Topic detail, or on the first-card page) invalidates the stats and opens Topic detail in the same tick, so that page would briefly show Tip 1 above the new card. Both create mutations therefore call `refreshAfterEntityCreated`, which updates the cached stats first (one more card, `firstEntityCreated: true`), then invalidates them. Deleting needs no such step.
+**After the first card.** Creating a card (from Topic detail, or on the first-card page) invalidates the stats and opens Topic detail in the same tick, so that page would briefly show Tip 1 above the new card. Both create mutations therefore call `refreshAfterEntityCreated`, which updates the cached stats first (one more card in both `entitiesCount` and `includedEntitiesCount`, since a new card is included, and `firstEntityCreated: true`), then invalidates them. Deleting needs no such step. Changing a card's or a topic's visibility invalidates the stats too, so Tip 2 follows a hide or a show at once.
 
 ### What it looks like
 
@@ -68,7 +68,7 @@ The stepper follows the tip, so it shows where the user is. Tip 1 has step 1 cur
 | Tip | Done | Current | Upcoming |
 |-----|------|---------|----------|
 | 1 (no card yet) | — | 1. Make a card | 2, 3 |
-| 2 (a card exists, Player not opened) | 1 | 2. Recall it | 3 |
+| 2 (an included card exists, Player not opened) | 1 | 2. Recall it | 3 |
 
 On Categories, a user who already has a category still sees Tip 1 with step 1 current, since no card exists yet. That is accepted: the text still fits, and the tip changes once a card exists.
 
@@ -84,7 +84,7 @@ Each page has one text per tip, whatever the user has created. The texts are the
 | Topic detail | Click **Add card**. Put a term in the title and its definition or a fact below it. | **Now recall it.** Press **▶ Revise** next to your card. The same button on a topic or a category revises all the cards inside it. |
 | Constructor | **Build your first card.** Type the term in the title, add its definition or a fact from the panel on the right, then press **Save**. | Save this card, then press **▶** next to it, its topic or its category. |
 
-Home's Tip 2 names **Revise my cards**. The button comes in step 5c of [first-impression-research.md §6](first-impression-research.md); until then the text names a button that is not on Home.
+Home's Tip 2 names **Revise my cards**, the button on the tree panel. It is there whenever Tip 2 shows, since Tip 2 needs an included card. Home puts it above a green **Open my categories**, and it opens the Player with the all-cards scope (`/player?scope=all`).
 
 The Constructor leaves out the Image block, since images are not in the MVP. Tip texts say "card", as in the design.
 
@@ -102,7 +102,7 @@ Breadcrumbs and titles are left-aligned on every page, including empty ones, so 
 
 Tip 2 takes Tip 1's place once the first card exists. Design: frame 6 of the journey stepper board.
 
-It shows while a card exists, the Player has never been opened, and "Got it" wasn't pressed this session. A user who empties the library before their first Player visit sees nothing, since the tip would point at a missing ▶. It never shows in the Player.
+It shows while an included card exists, the Player has never been opened, and "Got it" wasn't pressed this session. Hidden cards do not count: a library where every card is hidden shows nothing, since there is no card to revise. A user who empties the library before their first Player visit sees nothing either, since the tip would point at a missing ▶. It never shows in the Player.
 
 **The "Player opened" signal lives on the server,** so it survives reloads and other devices. `POST /player/opened` sets `users.player_opened_at` once. It is idempotent, answers `204`, and is exposed as `playerOpened` on `GET /stats/library`. The Player sends the POST on its first visit, without waiting for Done or Skip. A refetch could still return the old `false`, so the Player also writes `playerOpened: true` into the cache, which hides Tip 2 at once. If the POST fails, the next visit shows Tip 3 again.
 
@@ -136,8 +136,8 @@ Pressing "Got it" on Tip 1 or Tip 2 sets a boolean in `sessionStorage`: `remindm
 
 ### Implementation
 
-- **Contract and backend:** `packages/contracts/src/stats.ts` adds `firstEntityCreated` and `playerOpened`. `stats.service.ts` reads both flags, `player.routes.ts` adds `POST /player/opened`, and the OpenAPI spec documents both.
-- **Frontend:** `use-library-stats.ts` takes an optional `staleTime`. `get-onboarding-tip.ts`, a pure function with a Vitest test, picks the tip, and `use-onboarding.ts` wraps it. `GettingStarted.tsx` and `PlayerTip.tsx` render the tips. Pages and player controls take `isHighlighted` props.
+- **Contract and backend:** `packages/contracts/src/stats.ts` adds `firstEntityCreated`, `playerOpened` and `includedEntitiesCount` (cards with visibility `included` only; `entitiesCount` still counts every card). `stats.service.ts` reads both flags and counts the included cards, `player.routes.ts` adds `POST /player/opened`, and the OpenAPI spec documents them.
+- **Frontend:** `use-library-stats.ts` takes an optional `staleTime`. `get-onboarding-tip.ts`, a pure function with a Vitest test, picks the tip, and `use-onboarding.ts` wraps it. `is-onboarding-pending.ts` holds the "not finished" rule that `use-onboarding.ts` and the header timer share. `GettingStarted.tsx` and `PlayerTip.tsx` render the tips. Pages and player controls take `isHighlighted` props.
 - **Styles and cache:** `index.css` gets the Sun, green and pulse styles. Both create mutations (`useCreateEntity` and `useCreateFirstEntity`) bump the cached stats through `refreshAfterEntityCreated`.
 
 ### Not in this version

@@ -10,16 +10,22 @@ const mocks = vi.hoisted(() => ({ getLibraryStats: vi.fn() }));
 vi.mock('@/features/stats/api', () => ({ getLibraryStats: mocks.getLibraryStats }));
 vi.mock('@/features/onboarding/components/GettingStarted', () => ({ GettingStarted: () => null }));
 vi.mock('@/features/home/components/FirstCardPanel', () => ({ FirstCardPanel: () => <p>first card panel</p> }));
-vi.mock('@/features/home/components/TreeCard', () => ({ TreeCard: () => <p>tree</p> }));
+vi.mock('@/features/home/components/TreeCard', () => ({
+    TreeCard: ({ beforeFirstRecall, includedEntitiesCount }: { beforeFirstRecall?: boolean; includedEntitiesCount?: number }) => (
+        <p>{beforeFirstRecall ? `tree before first recall, ${includedEntitiesCount} to revise` : 'tree'}</p>
+    ),
+}));
 vi.mock('@/features/activity/components/DailyActivityChart', () => ({ DailyActivityChart: () => <p>daily activity</p> }));
 vi.mock('@/features/activity/components/PlayerTimeChart', () => ({ PlayerTimeChart: () => <p>revision time</p> }));
 
-const FULL_PAGE = ['tree', 'daily activity', 'revision time'];
+const CHARTS = ['daily activity', 'revision time'];
+const FULL_PAGE = ['tree', ...CHARTS];
 
 const stats = (overrides: Partial<LibraryStatsResponse>): LibraryStatsResponse => ({
     categoriesCount: 0,
     topicsCount: 0,
     entitiesCount: 0,
+    includedEntitiesCount: 0,
     firstEntityCreated: false,
     playerOpened: false,
     ...overrides,
@@ -49,8 +55,18 @@ describe('SignedInHome', () => {
         FULL_PAGE.forEach((text) => expect(screen.queryByText(text)).toBeNull());
     });
 
-    it('shows the full page once a card was created, even if every card was deleted since', async () => {
-        mocks.getLibraryStats.mockResolvedValue(stats({ entitiesCount: 0, firstEntityCreated: true }));
+    it('shows the tree and no charts once a card exists but the Player was never opened', async () => {
+        mocks.getLibraryStats.mockResolvedValue(stats({ entitiesCount: 3, includedEntitiesCount: 2, firstEntityCreated: true }));
+        renderHome();
+
+        expect(await screen.findByText('tree before first recall, 2 to revise')).toBeTruthy();
+        CHARTS.forEach((text) => expect(screen.queryByText(text)).toBeNull());
+        expect(screen.queryByText('tree')).toBeNull();
+        expect(screen.queryByText('first card panel')).toBeNull();
+    });
+
+    it('shows the full page once the Player was opened, even if every card was deleted since', async () => {
+        mocks.getLibraryStats.mockResolvedValue(stats({ entitiesCount: 0, firstEntityCreated: true, playerOpened: true }));
         renderHome();
 
         expect(await screen.findByText('tree')).toBeTruthy();

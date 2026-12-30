@@ -28,7 +28,7 @@ RemindMe is a **revision** tool (not a learning platform). Metrics should reinfo
 | Time in Player | `user_daily_activity.player_seconds` per local day; live timer in the Player header vs a daily goal (15/30/60 min, default 30), and the **Revision time** area chart on Home (month view). See [PLAYER.md](PLAYER.md#71-daily-timer) |
 | Score (drops and level) | Worked out on each `GET /activity/score` request as the sum of `user_daily_activity.recalled_count` over all days: 1 drop per card recalled (at most one per card per local day), levels open at 0, 1, 10, 30, 70 and 150 drops, sun = `ceil(level / 2)`. Nothing decays. Not stored; shown on the Home tree panel (see [PRODUCT.md §3.3](PRODUCT.md)) |
 | Category round progress | `completion` on `GET /categories`: `floor(100 × included cards with scheduleCount > category min / included cards)`, i.e. progress through the current Player round (resets to 0% when a round completes); shown as **revised N%** on category rows |
-| Library totals | Categories / topics / cards counted live by `GET /stats/library`; shown as **Your library** on Home once the user has ever created a card (cached 1 day, invalidated by create/delete) |
+| Library totals | Categories / topics / cards counted live by `GET /stats/library`, plus `includedEntitiesCount` (cards not hidden); shown as **Your library** on Home once the user has ever created a card (cached 1 day, invalidated by create/delete and by card or topic visibility changes) |
 | Session history / event log | **None** — Player session queue is client-side only |
 | Global aggregates | Only the daily rollup above; otherwise card-level counters |
 | Statistics page | **Removed** from product spec (see PRODUCT.md changelog) |

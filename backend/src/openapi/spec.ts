@@ -252,7 +252,7 @@ export const openApiSpec = {
             get: {
                 tags: ['stats'],
                 summary:
-                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount; firstEntityCreated is true once the user has created a card (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
+                    'Library totals for the current user: categoriesCount, topicsCount, entitiesCount (all cards); includedEntitiesCount (cards with visibility "included" only); firstEntityCreated is true once the user has created a card (sticky); playerOpened is true once the Player has been opened (POST /player/opened, sticky)',
             },
         },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/marker': {

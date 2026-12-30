@@ -411,7 +411,7 @@ features/categories/
 
 ### 5.2b `features/home/`
 
-Public Home page (`/`). Guests see the hero and **How it works**. Logged-in users see the tree panel and the charts or, until they have ever created a card, the first-card panel.
+Public Home page (`/`). Guests see the hero and **How it works**. Logged-in users see the first-card panel until they have ever created a card; then the tree panel, with the charts once the Player has been opened.
 
 ```
 features/home/
@@ -419,13 +419,14 @@ features/home/
     HomePage.tsx            # header, then GuestHome or SignedInHome
     GuestHome.tsx           # guest hero with the sign-up button, then HowItWorks
     HowItWorks.tsx          # the four steps with pictures
-    SignedInHome.tsx        # tip, then FirstCardPanel or TreeCard + charts, by firstEntityCreated from the library stats
+    SignedInHome.tsx        # tip, then FirstCardPanel, or TreeCard alone until playerOpened, then TreeCard + charts; by firstEntityCreated and playerOpened from the library stats, which also feed includedEntitiesCount to TreeCard
     SignedInHome.test.tsx   # Vitest
     SignedInHome.stats-error.test.tsx  # Vitest, with the real TreeCard: a failed stats request must not loop
     FirstCardPanel.tsx      # text, "Create my first card" (→ /cards/new) and the example card
     ExampleCard.tsx         # example card with the subject switch; client state only, nothing is saved
     ExampleCard.test.tsx    # Vitest
-    TreeCard.tsx            # tree, drops, LibraryStats and "Open my categories"
+    TreeCard.tsx            # tree, drops, the drop rule (or the first-recall rule before playerOpened), LibraryStats, "Revise my cards" (before playerOpened, when includedEntitiesCount is at least 1) and "Open my categories"
+    TreeCard.test.tsx       # Vitest: the rule line and the buttons in both states
     LibraryStats.tsx        # Categories / Topics / Cards counts from GET /stats/library
 ```
 
@@ -462,6 +463,7 @@ features/onboarding/
   utils/
     get-onboarding-tip.ts       # pure: (stats, flags) → 1 | 2 | null
     get-onboarding-tip.test.ts  # Vitest
+    is-onboarding-pending.ts    # pure: no card yet or Player never opened; used by use-onboarding and the header timer
     tip-flags.ts                # "Got it" flags in sessionStorage, per user
     find-next-focusable.ts      # element that takes focus after "Got it"
   components/
@@ -670,6 +672,8 @@ features/player/
     PlayerBatchCompleteDialog.tsx  # Pack finished: two numbers, Stop for today / Next pack
     PlayerDepleted.tsx        # zero eligible cards
     PlayButton.tsx            # icon-only row action → /player with scope search param
+    TodayPlayerTime.tsx       # header timer: today's Player time; hidden until a card exists and the Player was opened
+    TodayPlayerTime.test.tsx  # Vitest
   utils/
     session.ts                # queue of full cards, shownEntityIds, round reset, progress, answer state
     open-blurred-blocks.ts    # recall card: code / list blur copies once the answer is open
@@ -679,6 +683,7 @@ features/player/
 |-----------|---------|
 | `PlayerPage.tsx` | `/player` |
 | `PlayButton.tsx` | Home category rows, Category detail topic rows, Topic detail card rows (`EntityRow`) |
+| `TodayPlayerTime.tsx` | `AppHeader`, for signed-in users on every page with the header |
 
 | Concern | Owner |
 |---------|--------|

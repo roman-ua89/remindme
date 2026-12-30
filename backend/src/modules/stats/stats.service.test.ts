@@ -24,11 +24,15 @@ const USER = { id: 'user-1' } as AuthUser;
 /** Counts are 0 unless given; the user row holds the two onboarding timestamps (null = not yet). */
 function givenLibrary(
     owner: { firstEntityCreatedAt?: Date | null; playerOpenedAt?: Date | null },
-    counts: { categories?: number; topics?: number; entities?: number } = {},
+    counts: { categories?: number; topics?: number; entities?: number; included?: number } = {},
 ) {
     mocks.countCategories.mockResolvedValue(counts.categories ?? 0);
     mocks.countTopics.mockResolvedValue(counts.topics ?? 0);
-    mocks.countEntities.mockResolvedValue(counts.entities ?? 0);
+    // Both card counts use this mock; the where clause tells them apart (visibility 'included' or not).
+    mocks.countEntities.mockImplementation(({ where }: { where: { visibility?: string } }) => {
+        const count = where.visibility === 'included' ? counts.included : counts.entities;
+        return Promise.resolve(count ?? 0);
+    });
     mocks.findOwner.mockResolvedValue({
         firstEntityCreatedAt: owner.firstEntityCreatedAt ?? null,
         playerOpenedAt: owner.playerOpenedAt ?? null,
@@ -82,7 +86,10 @@ describe('getLibraryStats', () => {
     });
 
     it('returns the library counts next to the flags', async () => {
-        givenLibrary({ playerOpenedAt: new Date('2026-12-02T09:00:00Z') }, { categories: 2, topics: 3, entities: 4 });
+        givenLibrary(
+            { playerOpenedAt: new Date('2026-12-02T09:00:00Z') },
+            { categories: 2, topics: 3, entities: 4, included: 3 },
+        );
 
         const stats = await getLibraryStats(USER);
 
@@ -90,8 +97,41 @@ describe('getLibraryStats', () => {
             categoriesCount: 2,
             topicsCount: 3,
             entitiesCount: 4,
+            includedEntitiesCount: 3,
             firstEntityCreated: false,
             playerOpened: true,
+        });
+    });
+
+    it('counts all cards in entitiesCount and only the included ones in includedEntitiesCount', async () => {
+        givenLibrary({}, { entities: 5, included: 3 });
+
+        const stats = await getLibraryStats(USER);
+
+        expect(stats.entitiesCount).toBe(5);
+        expect(stats.includedEntitiesCount).toBe(3);
+    });
+
+    it('leaves hidden cards out of includedEntitiesCount', async () => {
+        givenLibrary({}, { entities: 2, included: 0 });
+
+        const stats = await getLibraryStats(USER);
+
+        expect(stats.entitiesCount).toBe(2);
+        expect(stats.includedEntitiesCount).toBe(0);
+    });
+
+    it('scopes both card counts to the current user and adds visibility only to the included count', async () => {
+        givenLibrary({}, { entities: 5, included: 3 });
+
+        await getLibraryStats(USER);
+
+        expect(mocks.countEntities).toHaveBeenCalledTimes(2);
+        expect(mocks.countEntities).toHaveBeenCalledWith({
+            where: { topic: { category: { userId: 'user-1' } } },
+        });
+        expect(mocks.countEntities).toHaveBeenCalledWith({
+            where: { topic: { category: { userId: 'user-1' } }, visibility: 'included' },
         });
     });
 

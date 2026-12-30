@@ -48,7 +48,7 @@ Skip does **not** raise `revised_count`, so skipped cards stay in the low pool a
 | Category row (Home) | `?categoryId=` | All `included` cards in that category |
 | Topic row (Category detail) | `?topicId=` | All `included` cards in that topic |
 | Card row (Topic detail) | `?entityId=` | That card only (pack of 1 if eligible) |
-| None yet; Home's **Revise my cards** will open it (step 5c of [first-impression-research.md](../../docs/first-impression-research.md) §6) | `?scope=all` | Every `included` card of the signed-in user, across all categories, in the same order as the other scopes. Own cards only, also for a user with `content:manage_any` |
+| Home, **Revise my cards** (until the Player has been opened) | `?scope=all` | Every `included` card of the signed-in user, across all categories, in the same order as the other scopes. Own cards only, also for a user with `content:manage_any` |
 
 Tapping a row name still opens detail. **Play** only starts the Player.
 
@@ -214,7 +214,7 @@ The header shows today's time in the Player (`MM:SS`, `H:MM:SS` from 1 h) agains
 - **Saving:** elapsed seconds are **added** server-side via `POST /activity/player-time` (`{ seconds: 1..300 }`) every 30 s, on unmount (Stop / navigation), and on `pagehide` (reload, tab close) using `fetch` keepalive. Worst-case loss is one interval (e.g. a browser crash). Several tabs add up instead of overwriting.
 - **Midnight:** when the local day changes the timer restarts from 0; up to one interval of pre-midnight time lands on the new day.
 - **Drops chip:** left of the timer, `DropsTodayChip` shows "N drops today" (`score.earnedToday`, the cards recalled today). `PlayerPage` renders it beside `PlayerTimer`, not inside it, and it stays hidden until the score has loaded. Done invalidates the activity queries, so the chip goes up by one after a drop.
-- The app header (`AppHeader` → `TodayPlayerTime`) shows today's saved total with the same look (static; refetched on each page mount, invalidated when leaving the Player). Markup is shared via `PlayerTimeDisplay`.
+- The app header (`AppHeader` → `TodayPlayerTime`) shows today's saved total with the same look (static; refetched on each page mount, invalidated when leaving the Player). Markup is shared via `PlayerTimeDisplay`. It shows only once the user has a card and has opened the Player (`isOnboardingPending` on the library stats). It is hidden while the stats load and shows if they fail to load. Today's activity is requested only when it shows.
 - Home shows the history as the **Revision time** area chart (`features/activity/components/PlayerTimeChart.tsx`).
 
 ---

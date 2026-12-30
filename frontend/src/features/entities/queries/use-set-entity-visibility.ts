@@ -25,6 +25,7 @@ export function useSetEntityVisibility() {
                 queryClient.invalidateQueries({ queryKey: queryKeys.entities.detail(categoryId, topicId, entityId) }),
                 queryClient.invalidateQueries({ queryKey: [...queryKeys.topics.all(categoryId), 'list'] }),
                 queryClient.invalidateQueries({ queryKey: [...queryKeys.categories.all, 'list'] }),
+                queryClient.invalidateQueries({ queryKey: queryKeys.stats.library }),
             ]);
         },
         onError: (error) => {
