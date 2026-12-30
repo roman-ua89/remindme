@@ -146,7 +146,7 @@ Signed-in users see a tip panel that names the next step: Tip 1 (Getting started
 
 | Page | Where the panel sits |
 |------|---------------------|
-| Home | First thing under the header, above the tree panel (Home has no breadcrumbs or title) |
+| Home | First thing under the header, above the first-card panel or the tree panel (Home has no breadcrumbs or title) |
 | Categories, Topics, Cards | Under the breadcrumbs and title row, above the list or the empty prompt |
 | Constructor | Under the breadcrumb row with **Back** / **Save**, above the Term field and the **Add a block** panel |
 
@@ -269,7 +269,7 @@ Each password field in **Sign in** and **Create account** has an eye button that
 
 | Action | Result |
 |--------|--------|
-| Sign in | Dialog closes; user stays on Home, which now shows **Open my categories** and the **Your library** section |
+| Sign in | Dialog closes; user stays on Home, which now shows the first-card panel or, once a card was ever created, the tree panel and the charts (§4) |
 | Create account | The user is **not** signed in. The dialog switches to **Check your email**; the user opens the link in the email, then signs in with their password. Signing in before opening the link answers "Invalid email or password" |
 | Resend link | The server's message as a toast (the same for every email); a new link arrives only if the account is still unverified |
 | Send reset link | The server's message appears in the dialog; the reset link arrives by email |
@@ -340,7 +340,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel, the library counts and two activity charts.
+Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel, the library counts and two activity charts; before their first card, an example card to try instead.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -377,7 +377,45 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 | **How it works** | Four tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are static images rendered from the design mock-ups (`src/assets/onboarding/`). On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
 | **Log in** | Header button (§2) |
 
-**Logged in** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
+**Logged in, before the first card** — until the user has ever created a card, the page has no tree, library counts or charts.
+
+```
+┌─ 1024px ───────────────────────────────────────────────────────────┐
+│  RemindMe                                   [ you@example.com ▾ ]  │
+├────────────────────────────────────────────────────────────────────┤
+│  (Getting started tip, §2.2)                                       │
+│                                                                    │
+│ ┌────────────────────────────────────────────────────────────────┐ │
+│ │                        You choose the subject                  │ │
+│ │                              (History) ( Biology ) ( Code )    │ │
+│ │                        ┌─────────────────────────────────────┐ │ │
+│ │  Make a card,          │ History of Ukraine › …    [Example] │ │ │
+│ │  then recall it        │ Act of Declaration of Independence  │ │ │
+│ │                        │ of Ukraine                          │ │ │
+│ │  Write down a term …   │ ┌ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┐ │ │ │
+│ │                        │ │     Try to recall it first      │ │ │ │
+│ │ [Create my first card] │ │ What do you remember about it?  │ │ │ │
+│ │  Start with a category │ │         [ Show answer ]         │ │ │ │
+│ │                        │ └ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ┘ │ │ │
+│ │                        └─────────────────────────────────────┘ │ │
+│ └────────────────────────────────────────────────────────────────┘ │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Behavior |
+|---------|----------|
+| **First-card panel** | Two columns, text and a 420px example card. Below 1024px the card moves under the text, centred |
+| **Create my first card** | Large accent button → `/cards/new` |
+| **Start with a category** | Text link → `/categories` |
+| **Subject switch** | Three pill chips, a radio group, so arrow keys move the choice. A chip swaps the example and returns it to the term |
+| **Example card: term only** | Breadcrumb, **Example** label, term (always two lines high) and the recall panel with **Show answer**. It has no Space hint and no lightbulb, unlike the Player (§8.1) |
+| **Example card: answer shown** | The answer fades in (no fade with reduced motion) above **Not yet** and **I remember**. Focus moves to the answer |
+| **Example card: after either button** | "Your own cards work the same way." and **Try again**, which takes the focus and returns to the term |
+
+The card is 330px high for every example and state, so the page does not jump. Nothing is saved.
+
+**Logged in, after the first card** — the header shows the user menu. The page shows the tree panel, the library counts and two charts side by side.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -410,7 +448,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
 | **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
 | **Revision time** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
-| **First-run tip** | Getting started panel (§2.2), Tip 1 or Tip 2, first under the header, above the tree panel, while it applies |
+| **First-run tip** | Getting started panel (§2.2), first under the header, while it applies: Tip 1 sits above the first-card panel, Tip 2 above the tree panel |
 
 The two chart panels sit side by side from 768px wide.
 
@@ -1134,6 +1172,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-30 | Home before the first card (§4): an example card with a subject switch and **Create my first card** replace the tree panel, the library counts and the charts |
 | 2026-12-30 | Player recall mode: with **Term first** on, a card with blocks shows its title and a **Show answer** panel until the answer opens (§8.1). Keys `1` and `2` replace `D` and `S`; the marker toggle moves to the breadcrumb row; focus moves to the first block when the answer opens |
 | 2026-12-21 | Account settings splits into one page per nav item: Profile (`/account`), Password & security (`/account/security`) and Delete account (`/account/delete`), sharing one frame. The nav drops the unbuilt Sessions, Revision, Notifications, Appearance and Your data items (§4b, §10) |
 | 2026-12-20 | Send feedback page (§4c), shared footer with the version and the **Found a bug?** pill (§2.3), and Administration › Feedback with filters, paging, read / unread and reply by email (§4d) |

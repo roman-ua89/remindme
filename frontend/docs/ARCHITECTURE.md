@@ -411,13 +411,22 @@ features/categories/
 
 ### 5.2b `features/home/`
 
-Public Home page (`/`). Guests see the slogan and the header's **Log in** button. Logged-in users also see **Open my categories** and the **Your library** section (`LibraryStats`, placeholder numbers until wired to the API).
+Public Home page (`/`). Guests see the hero and **How it works**. Logged-in users see the tree panel and the charts or, until they have ever created a card, the first-card panel.
 
 ```
 features/home/
   components/
-    HomePage.tsx        # slogan; guest vs logged-in variants
-    LibraryStats.tsx    # Categories / Topics / Cards counts (placeholder values)
+    HomePage.tsx            # header, then GuestHome or SignedInHome
+    GuestHome.tsx           # guest hero with the sign-up button, then HowItWorks
+    HowItWorks.tsx          # the four steps with pictures
+    SignedInHome.tsx        # tip, then FirstCardPanel or TreeCard + charts, by firstEntityCreated from the library stats
+    SignedInHome.test.tsx   # Vitest
+    SignedInHome.stats-error.test.tsx  # Vitest, with the real TreeCard: a failed stats request must not loop
+    FirstCardPanel.tsx      # text, "Create my first card" (→ /cards/new) and the example card
+    ExampleCard.tsx         # example card with the subject switch; client state only, nothing is saved
+    ExampleCard.test.tsx    # Vitest
+    TreeCard.tsx            # tree, drops, LibraryStats and "Open my categories"
+    LibraryStats.tsx        # Categories / Topics / Cards counts from GET /stats/library
 ```
 
 ### 5.2c `features/activity/`

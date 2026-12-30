@@ -33,6 +33,41 @@
             }
         }
     },
+    "firstCard": {
+        "title": "Make a card, then recall it",
+        "text": "Write down a term and its definition or a fact. You choose the subject and what to save for revision. RemindMe shows the term, and you recall the rest.",
+        "create": "Create my first card",
+        "startWithCategory": "Start with a category"
+    },
+    "example": {
+        "label": "Example card",
+        "badge": "Example",
+        "choose": "You choose the subject",
+        "subjectLabel": "Example subject",
+        "recallHint": "What do you remember about it?",
+        "done": "Your own cards work the same way.",
+        "tryAgain": "Try again",
+        "subjects": {
+            "history": {
+                "chip": "History",
+                "path": "History of Ukraine › Independence",
+                "term": "Act of Declaration of Independence of Ukraine",
+                "answer": "Adopted by the Verkhovna Rada on 24 August 1991. Confirmed by a nationwide referendum on 1 December 1991."
+            },
+            "biology": {
+                "chip": "Biology",
+                "path": "Biology › Plants",
+                "term": "Photosynthesis",
+                "answer": "The process in which plants use light to make sugars from carbon dioxide and water, and release oxygen."
+            },
+            "code": {
+                "chip": "Code",
+                "path": "JavaScript › Arrays",
+                "term": "Array.map()",
+                "answer": "Returns a new array with the result of calling a function on every element."
+            }
+        }
+    },
     "tree": {
         "title": "Your tree",
         "titleWithStage": "Your tree · {{stage}}",
