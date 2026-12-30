@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
 type AppBreadcrumbsProps = {
+    /** Without an id (a category or topic that does not exist yet) the name shows as plain text, not a link */
     category?: {
-        id: string;
+        id?: string;
         name: string;
     };
     topic?: {
-        id: string;
+        id?: string;
         name: string;
     };
     entity?: {
@@ -40,12 +41,15 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                     <>
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
-                            {topic ? (
+                            {!topic ? (
+                                <BreadcrumbPage>{t('shared.breadcrumb.category', { name: category.name })}</BreadcrumbPage>
+                            ) : category.id ? (
                                 <BreadcrumbLink render={<Link to='/categories/$categoryId' params={{ categoryId: category.id }} />}>
                                     {t('shared.breadcrumb.category', { name: category.name })}
                                 </BreadcrumbLink>
                             ) : (
-                                <BreadcrumbPage>{t('shared.breadcrumb.category', { name: category.name })}</BreadcrumbPage>
+                                // Not the last crumb and no id yet: plain text, not a page or a link
+                                <span>{t('shared.breadcrumb.category', { name: category.name })}</span>
                             )}
                         </BreadcrumbItem>
                     </>
@@ -55,7 +59,9 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                     <>
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
-                            {entity ? (
+                            {!entity ? (
+                                <BreadcrumbPage>{t('shared.breadcrumb.topic', { name: topic.name })}</BreadcrumbPage>
+                            ) : category.id && topic.id ? (
                                 <BreadcrumbLink
                                     render={
                                         <Link to='/categories/$categoryId/topics/$topicId' params={{ categoryId: category.id, topicId: topic.id }} />
@@ -64,7 +70,8 @@ export function AppBreadcrumbs({ category, topic, entity }: AppBreadcrumbsProps)
                                     {t('shared.breadcrumb.topic', { name: topic.name })}
                                 </BreadcrumbLink>
                             ) : (
-                                <BreadcrumbPage>{t('shared.breadcrumb.topic', { name: topic.name })}</BreadcrumbPage>
+                                // Not the last crumb and no id yet: plain text, not a page or a link
+                                <span>{t('shared.breadcrumb.topic', { name: topic.name })}</span>
                             )}
                         </BreadcrumbItem>
                     </>

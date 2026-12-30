@@ -93,11 +93,12 @@ Route mounting in `app.ts` defines the **URL tree**:
 /api/v1/categories/*
 /api/v1/categories/:categoryId/topics/*
 /api/v1/categories/:categoryId/topics/:topicId/entities/*
+/api/v1/entities/*
 /api/v1/media/*
 /api/v1/users/*
 ```
 
-Nested paths (`topics` under `categories`, `entities` under `topics`) mirror the **content hierarchy** in the database.
+Nested paths (`topics` under `categories`, `entities` under `topics`) mirror the **content hierarchy** in the database. The flat `/entities` paths are the exceptions: `/entities/:entityId` for a card by id, and `GET` and `POST /entities/first` for the first card. `POST /entities/first` can create a category and a topic as well ([DATA-FLOWS.md §3.4](DATA-FLOWS.md)).
 
 ---
 
@@ -254,7 +255,7 @@ flowchart LR
 | `features/auth/` | `modules/auth/` | `packages/contracts/src/auth.ts` | `/api/v1/auth` |
 | `features/categories/` | `modules/categories/` | `categories.ts` | `/api/v1/categories` |
 | `features/topics/` | `modules/topics/` | `topics.ts` | `…/categories/:categoryId/topics` |
-| `features/entities/` | `modules/entities/` | `entities.ts` | `…/topics/:topicId/entities` |
+| `features/entities/` | `modules/entities/` | `entities.ts` | `…/topics/:topicId/entities`; first card: `/api/v1/entities/first` (GET, POST), called by the frontend page `/cards/new` |
 | `features/media/` | `modules/media/` | `media.ts` | `/api/v1/media` |
 | `features/player/` | `modules/player/` + `modules/entities/` | `player.ts`, `entities.ts` | `/api/v1/player/batch`, `/api/v1/player/opened`, `…/entities/:entityId/revise` |
 | `features/activity/` (Home chart) | `modules/activity/` (read) + `modules/entities/` (write via `lib/daily-activity.ts`) | `activity.ts` | `/api/v1/activity/daily` |
@@ -666,7 +667,7 @@ backend/
         emails/           # one template per email, each taking { language: uk | en } (the account's users.language) and returning { subject, text, html } in that language; layout.ts is the shared HTML shell
       categories/         # CRUD root of content tree
       topics/             # nested under category
-      entities/           # nested under topic; blocks; revise/skip
+      entities/           # nested under topic; blocks; revise/skip; first card (/entities/first)
       player/             # POST /player/batch — min schedule_count sample; POST /player/opened — users.player_opened_at
       media/              # upload + serve files
       users/              # admin user management

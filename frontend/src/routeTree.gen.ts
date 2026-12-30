@@ -21,6 +21,7 @@ import { Route as AuthConfirmEmailChangeRouteImport } from './routes/auth/confir
 import { Route as AppPlayerRouteImport } from './routes/_app/player'
 import { Route as AppCategoriesIndexRouteImport } from './routes/_app/categories/index'
 import { Route as AppAccountIndexRouteImport } from './routes/_app/account/index'
+import { Route as AppCardsNewRouteImport } from './routes/_app/cards/new'
 import { Route as AppAccountSecurityRouteImport } from './routes/_app/account/security'
 import { Route as AppAccountDeleteRouteImport } from './routes/_app/account/delete'
 import { Route as AppAccountAdminRouteImport } from './routes/_app/account/admin'
@@ -89,6 +90,11 @@ const AppCategoriesIndexRoute = AppCategoriesIndexRouteImport.update({
 const AppAccountIndexRoute = AppAccountIndexRouteImport.update({
   id: '/account/',
   path: '/account/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCardsNewRoute = AppCardsNewRouteImport.update({
+  id: '/cards/new',
+  path: '/cards/new',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppAccountSecurityRoute = AppAccountSecurityRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/account/admin': typeof AppAccountAdminRouteWithChildren
   '/account/delete': typeof AppAccountDeleteRoute
   '/account/security': typeof AppAccountSecurityRoute
+  '/cards/new': typeof AppCardsNewRoute
   '/account/': typeof AppAccountIndexRoute
   '/categories/': typeof AppCategoriesIndexRoute
   '/account/admin/': typeof AppAccountAdminIndexRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthIndexRoute
   '/account/delete': typeof AppAccountDeleteRoute
   '/account/security': typeof AppAccountSecurityRoute
+  '/cards/new': typeof AppCardsNewRoute
   '/account': typeof AppAccountIndexRoute
   '/categories': typeof AppCategoriesIndexRoute
   '/account/admin': typeof AppAccountAdminIndexRoute
@@ -207,6 +215,7 @@ export interface FileRoutesById {
   '/_app/account/admin': typeof AppAccountAdminRouteWithChildren
   '/_app/account/delete': typeof AppAccountDeleteRoute
   '/_app/account/security': typeof AppAccountSecurityRoute
+  '/_app/cards/new': typeof AppCardsNewRoute
   '/_app/account/': typeof AppAccountIndexRoute
   '/_app/categories/': typeof AppCategoriesIndexRoute
   '/_app/account/admin/': typeof AppAccountAdminIndexRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/account/admin'
     | '/account/delete'
     | '/account/security'
+    | '/cards/new'
     | '/account/'
     | '/categories/'
     | '/account/admin/'
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/account/delete'
     | '/account/security'
+    | '/cards/new'
     | '/account'
     | '/categories'
     | '/account/admin'
@@ -277,6 +288,7 @@ export interface FileRouteTypes {
     | '/_app/account/admin'
     | '/_app/account/delete'
     | '/_app/account/security'
+    | '/_app/cards/new'
     | '/_app/account/'
     | '/_app/categories/'
     | '/_app/account/admin/'
@@ -381,6 +393,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAccountIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/cards/new': {
+      id: '/_app/cards/new'
+      path: '/cards/new'
+      fullPath: '/cards/new'
+      preLoaderRoute: typeof AppCardsNewRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/account/security': {
       id: '/_app/account/security'
       path: '/account/security'
@@ -476,6 +495,7 @@ interface AppRouteRouteChildren {
   AppAccountAdminRoute: typeof AppAccountAdminRouteWithChildren
   AppAccountDeleteRoute: typeof AppAccountDeleteRoute
   AppAccountSecurityRoute: typeof AppAccountSecurityRoute
+  AppCardsNewRoute: typeof AppCardsNewRoute
   AppAccountIndexRoute: typeof AppAccountIndexRoute
   AppCategoriesIndexRoute: typeof AppCategoriesIndexRoute
   AppCategoriesCategoryIdIndexRoute: typeof AppCategoriesCategoryIdIndexRoute
@@ -489,6 +509,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppAccountAdminRoute: AppAccountAdminRouteWithChildren,
   AppAccountDeleteRoute: AppAccountDeleteRoute,
   AppAccountSecurityRoute: AppAccountSecurityRoute,
+  AppCardsNewRoute: AppCardsNewRoute,
   AppAccountIndexRoute: AppAccountIndexRoute,
   AppCategoriesIndexRoute: AppCategoriesIndexRoute,
   AppCategoriesCategoryIdIndexRoute: AppCategoriesCategoryIdIndexRoute,

@@ -162,6 +162,7 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | Topic detail | `/categories/$categoryId/topics/$topicId` |
 | Card constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
 | Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
+| First card (Card constructor with no category or topic in the URL) | `/cards/new` |
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId`) |
 | Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
 | Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
@@ -182,6 +183,8 @@ src/routes/
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
     player.tsx                 # /player — revision (search: categoryId | topicId | entityId)
+    cards/
+      new.tsx                  # /cards/new — first card; no category or topic in the URL
     categories/
       index.tsx              # /categories — category list
       $categoryId/
@@ -441,7 +444,7 @@ features/activity/
 
 ### 5.2d `features/onboarding/`
 
-First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started / Ready to revise panel on Home, Categories, Topics, Cards and the Constructor, and the Player's How the Player works panel ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
+First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started panel (Tip 1 or Tip 2) on Home, Categories, Topics, Cards and the Constructor, and the Player's How revision works panel ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
 
 ```
 features/onboarding/
@@ -453,7 +456,7 @@ features/onboarding/
     tip-flags.ts                # "Got it" flags in sessionStorage, per user
     find-next-focusable.ts      # element that takes focus after "Got it"
   components/
-    GettingStarted.tsx          # Tip 1 stepper panel or Tip 2 panel, prop page
+    GettingStarted.tsx          # Getting started panel for Tip 1 (step 1 current) or Tip 2 (step 2), prop page
     PlayerTip.tsx               # Tip 3; shown and hidden by PlayerPage
 ```
 
@@ -570,32 +573,40 @@ Card constructor (create + edit), block editors, preview panel. A **card** is on
 
 ```
 features/entities/
-  api.ts
-  types.ts            # Entity, EntityBlock, SaveEntityPayload — from @remindme/contracts/entities
+  api.ts                        # getEntities, createEntity, …; getFirstEntityTarget and createFirstEntity for /entities/first
+  types.ts                      # Entity, EntityBlock, SaveEntityPayload, CreateFirstEntityInput — from @remindme/contracts/entities
+  schemas.ts                    # entityConstructorFormSchema (form values)
+  block-type-visuals.ts, markers.ts
   queries/
-    use-entities.ts           # useQuery — list by categoryId + topicId
-    use-entity.ts             # useQuery — single card with blocks
-    use-create-entity.ts
+    use-entities.ts             # useQuery — list by categoryId + topicId
+    use-entity.ts               # useQuery — single card with blocks
+    use-create-entity.ts        # create in a topic (…/entities/new)
+    use-create-first-entity.ts  # POST /entities/first; then opens the topic page
+    use-first-entity-target.ts  # GET /entities/first; no cache, read on every visit to /cards/new
     use-update-entity.ts
     use-delete-entity.ts
-  schemas.ts          # saveEntitySchema from contracts (title + blocks)
+    use-set-entity-marker.ts
+    use-set-entity-visibility.ts
   components/
-    EntityConstructorPage.tsx   # create + edit (single page)
-    EntityPreviewPanel.tsx      # left: read-only Title + blocks
-    EntityConstructorPanel.tsx  # right: Title + block list
-    EntityCard.tsx              # Title + revised count + Play/Edit/Remove on Topic detail
-    blocks/
-      TextBlockEditor.tsx
-      CodeBlockEditor.tsx
-      ImageBlockEditor.tsx
-      ListBlockEditor.tsx
+    EntitiesPage.tsx            # Topic detail: card list
+    EntityConstructorPage.tsx   # …/entities/new and …/$entityId: loads the topic and the card, saves, deletes
+    FirstEntityPage.tsx         # /cards/new: target from GET /entities/first, default names when there is no topic
+    EntityConstructorForm.tsx   # the form both pages share: header, stepper, save note, panels, dialogs
+    FirstCardSaveNote.tsx       # line above the panels: where the first card is saved
+    EntityContentPanel.tsx      # left: Term and the blocks in order
+    EntityTemplatesPanel.tsx    # right: switches, block templates, counter, Preview
+    EntityPreview.tsx, EntityReadOnlyContent.tsx
+    EntityList.tsx, EntityCard.tsx, EmptyEntityPrompt.tsx, AddEntityButton.tsx, EntityMarkerToggle.tsx, EntityMarkerDots.tsx
+    BlockEditorRouter.tsx, BlockPreviewRouter.tsx, BlockChrome.tsx, BlockPreviewChrome.tsx, BlockInsertPlaceholder.tsx
+    blocks/                     # Text, Code, Image, List and Link editors and previews
   utils/
-    block-order.ts              # add/remove/reorder; enforce max 20 blocks
+    block-factory.ts, to-form-values.ts, to-save-payload.ts
+    refresh-after-entity-created.ts   # cache updates after any card create: stats first, then invalidate
 ```
 
 | Concern | Owner |
-|---------|--------|
-| Card constructor UI | `EntityConstructorPage.tsx` + panels |
+|---------|-------|
+| Card constructor UI | `EntityConstructorForm.tsx` (shared by `EntityConstructorPage.tsx` and `FirstEntityPage.tsx`) + panels |
 | Block type editors | `components/blocks/*` — **Text** uses TipTap (`TextBlockEditor.tsx`); **Code** uses `@uiw/react-codemirror` (`CodeBlockEditor.tsx`); **Image** uses custom `ImageBlockEditor.tsx` (file picker + drag-drop); **Link** uses `LinkBlockEditor.tsx` (title + URL inputs); shared helpers in `lib/tiptap/` and `lib/codemirror/` |
 | Zod validation | Re-export/extend `@remindme/contracts/entities` schemas (static block types) |
 | Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, gray `{revisedCount} revised` label, Play/Edit/Remove |

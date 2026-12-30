@@ -158,6 +158,28 @@ export const entitySchema = entityListItemSchema.extend({
   blocks: z.array(entityBlockResponseSchema),
 })
 
+/** POST /entities/first: a card plus, when the user has no topic yet, the category and topic names to create them with */
+export const createFirstEntitySchema = saveEntitySchema.extend({
+  categoryName: z.string().trim().min(1).max(100),
+  topicName: z.string().trim().min(1).max(100),
+})
+
+/** GET /entities/first: the topic the first card goes into, or null when the user has no topic */
+export const firstEntityTargetResponseSchema = z.object({
+  target: z
+    .object({
+      categoryId: z.string().uuid(),
+      categoryName: z.string(),
+      topicId: z.string().uuid(),
+      topicName: z.string(),
+    })
+    .nullable(),
+})
+
+export const firstEntityResponseSchema = entitySchema.extend({
+  categoryId: z.string().uuid(),
+})
+
 export const entityIdParamsSchema = z.object({
   categoryId: z.string().uuid(),
   topicId: z.string().uuid(),
@@ -187,3 +209,6 @@ export type Entity = z.infer<typeof entitySchema>
 export type EntityIdParams = z.infer<typeof entityIdParamsSchema>
 export type EntityByIdParams = z.infer<typeof entityByIdParamsSchema>
 export type EntityListPage = z.infer<typeof entityListPageSchema>
+export type CreateFirstEntityInput = z.infer<typeof createFirstEntitySchema>
+export type FirstEntityTargetResponse = z.infer<typeof firstEntityTargetResponseSchema>
+export type FirstEntityResponse = z.infer<typeof firstEntityResponseSchema>

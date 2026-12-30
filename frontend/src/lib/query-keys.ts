@@ -21,6 +21,8 @@ export const queryKeys = {
             ['categories', categoryId, 'topics', topicId, 'entities', 'list', query] as const,
         detail: (categoryId: string, topicId: string, entityId: string) =>
             ['categories', categoryId, 'topics', topicId, 'entities', entityId] as const,
+        /** GET /entities/first: where the first card goes. Read fresh on every visit to /cards/new. */
+        firstTarget: ['entities', 'first', 'target'] as const,
     },
     activity: {
         all: ['activity'] as const,

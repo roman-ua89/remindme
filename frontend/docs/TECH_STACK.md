@@ -228,6 +228,7 @@ Aligned with product pages from [PRODUCT.md §3.1](PRODUCT.md):
                                      → Card constructor (create)
 /categories/$categoryId/topics/$topicId/entities/$entityId
                                      → Card constructor (edit)
+/cards/new                           → First card (Card constructor, no category or topic in the URL; API: GET and POST /entities/first)
 /player                              → Player (revision; search: categoryId | topicId | entityId)
 ```
 
@@ -247,6 +248,8 @@ src/routes/
   _app/
     route.tsx                                  → pathless app layout (nav, header)
     player.tsx                                 → /player
+    cards/
+      new.tsx                                  → /cards/new (first card)
     categories/
       index.tsx                                  → /categories
       $categoryId/

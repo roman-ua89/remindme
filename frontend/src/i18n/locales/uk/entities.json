@@ -52,6 +52,13 @@
         "keepEditing": "Продовжити редагування",
         "discard": "Відкинути"
     },
+    "firstCard": {
+        "categoryName": "Мої картки",
+        "topicName": "Перші картки",
+        "saveBefore": "Збережемо в «",
+        "pathSeparator": " › ",
+        "saveAfter": "». Назви можна змінити пізніше."
+    },
     "content": {
         "titleLabel": "Назва",
         "titleLimit": "(до {{max}} символів)",

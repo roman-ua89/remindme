@@ -59,6 +59,7 @@ flowchart TD
 | **Category detail** | List topics in a category; **Add topic**; open a topic |
 | **Topic detail** | List cards in a topic; **Add card** (full page); edit or remove each card |
 | **Card** | Constructor — split preview (left) and block editor (right); opened as a full page from Topic detail; required Title + 1–20 constructor blocks (see §3.4) |
+| **First card** | The same Constructor for a user's first card, at `/cards/new`, with no category or topic in the URL (see §3.3) |
 | **Player** | Revise cards one at a time; **Done** / **Skip** update counters (see §3.5) |
 | **Send feedback** | Idea, Bug or Other message to the team, from the footer link or the **Found a bug?** pill (`/feedback`, §3.3). Guests and signed-in users |
 | **Administration › Feedback** | Admins only: the inbox of feedback messages, opened, marked read or unread, and answered by email (§3.3) |
@@ -78,6 +79,7 @@ flowchart LR
         TopicDetail[Topic detail]
         EntityPage[Card constructor]
         Player[Player]
+        FirstCard["First card (/cards/new)"]
     end
     Dialog -->|"Signed in"| Home
     Reset -->|"Saved: sign in again"| Dialog
@@ -89,7 +91,11 @@ flowchart LR
     Home -->|"Play on category"| Player
     CatDetail -->|"Play on topic"| Player
     TopicDetail -->|"Play on card"| Player
+    FirstCard -->|"Save"| TopicDetail
+    FirstCard -->|"Back"| Home
 ```
+
+The first card page has no incoming link yet.
 
 ### 3.3 Page-specific notes
 
@@ -130,6 +136,15 @@ flowchart LR
 
 - Opens as a full page: **Add card** at `…/entities/new`, **Edit** at `…/entities/$entityId`.
 - Full layout, block types, and limits: see **§3.4 Card constructor**.
+
+**First card** (`/cards/new`)
+
+- The Card constructor for a user's first card, with no category or topic in the URL. No page links to it yet.
+- The card goes into the user's earliest created topic, across their own categories. A category with no topics does not count. If the user has no topic, **Save** creates a category **My cards** and a topic **First cards** and puts the card in it. These names are in the user's language, and they are ignored when a topic already exists.
+- Nothing is created until **Save**, which creates the category, the topic and the card together. Leaving the page without saving leaves nothing behind.
+- A line above the panels says where the card will be saved: "We'll save it in “My cards › First cards”. You can rename them later." When a topic exists, it names that topic.
+- Until the category and topic exist, the breadcrumb shows them as plain text, not links.
+- **Save** opens the topic page. **Back** returns to Home.
 
 **Footer** (every page)
 
@@ -275,10 +290,11 @@ New-user onboarding: signed-in users see a tip that names their next step until 
 
 | Tip | Shown on | Shown when | Hidden when |
 |-----|----------|------------|-------------|
-| **Tip 1 · Getting started**: the four steps (Create a category → Add a topic → Add a card → Build the card), the current one marked, and one line on what to do on this page | Home, Categories, Topics, Cards, Constructor | The user has never created a card | The user creates their first card (for good, even if they delete every card later), or presses **Got it** |
-| **Tip 2 · Ready to revise**: "Now you have something to revise.", and how to press **▶** next to a category, topic or card | The same five pages | The user has created a card, the library has one now, and the user has never opened the Player | The user opens the Player for the first time, or presses **Got it** |
+| **Tip 1 · Getting started**: the three steps (Make a card → Recall it → Make it stick), with step 1 marked as current, and one line on what to do on this page | Home, Categories, Topics, Cards, Constructor (the first card page counts as Constructor) | The user has never created a card | The user creates their first card (for good, even if they delete every card later), or presses **Got it** |
+| **Tip 2 · Recall it**: the same panel with step 1 done and step 2 current, and one line on how to revise | The same five pages | The user has created a card, the library has one now, and the user has never opened the Player | The user opens the Player for the first time, or presses **Got it** |
 | **Tip 3 · How revision works**: Read the term and recall it, press **Show answer**, then **I remember** or **Not yet**; **Stop** ends the session | Player only, above the progress bar | The user opens the Player for the first time, while a card is on screen | The user presses **Got it** or leaves the Player. Never shown again |
 
+- Tip 1 and Tip 2 share one neutral panel, with the stepper on top. The panel has no link: **Got it** is its only button. Home's Tip 2 names **Revise my cards**, a button that Home does not have yet.
 - **Got it** hides Tip 1 or Tip 2 for the rest of the browser tab's session. A new tab, or a visit after the tab was closed, shows the tip again as long as its rule still holds. Tip 3 has no such memory: it is tied to the first Player visit.
 - The first Player visit is recorded on the server as soon as the Player opens, so Tip 2 stays hidden after a reload or on another device. Player time or a revision is not needed.
 - No tip shows while the library counts are loading or if they fail to load, so a user with cards never sees Tip 1 flash.

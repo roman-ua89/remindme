@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
-import { ArrowRightIcon, CheckIcon } from 'lucide-react';
+import { CheckIcon } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
@@ -16,18 +15,9 @@ interface GettingStartedProps {
 
 type StepState = 'done' | 'current' | 'upcoming';
 
-type StepKey = 'createCategory' | 'addTopic' | 'addCard' | 'buildCard';
+type StepKey = 'makeCard' | 'recallIt' | 'makeItStick';
 
-const STEP_KEYS: StepKey[] = ['createCategory', 'addTopic', 'addCard', 'buildCard'];
-
-/** The step each page is on. Steps before it are done, steps after it are upcoming. */
-const CURRENT_STEP: Record<GettingStartedPage, number> = {
-    home: 1,
-    categories: 1,
-    topics: 2,
-    entities: 3,
-    constructor: 4,
-};
+const STEP_KEYS: StepKey[] = ['makeCard', 'recallIt', 'makeItStick'];
 
 const CIRCLE_CLASS_NAME = 'inline-flex size-[26px] items-center justify-center rounded-full text-[13px] font-semibold';
 
@@ -59,9 +49,10 @@ const PlayHint = () => {
     );
 };
 
-/** The tags used in the tip texts: `<bold>` is emphasis, `<play>` is the Player's ▶ button. */
-const TIP_COMPONENTS = { bold: <Bold />, play: <PlayHint /> };
+/** The tags used in the tip texts: `<bold>` is emphasis, `<play>` is the Player's ▶ button, `<glyph>` hides a ▶ inside a bold name from screen readers. */
+const TIP_COMPONENTS = { bold: <Bold />, play: <PlayHint />, glyph: <span aria-hidden='true' /> };
 
+/** The three steps of the loop. Steps before `currentStep` are done, `currentStep` is current, the rest are upcoming. */
 const Stepper = ({ currentStep }: { currentStep: number }) => {
     const { t } = useTranslation();
 
@@ -91,7 +82,7 @@ const Stepper = ({ currentStep }: { currentStep: number }) => {
     );
 };
 
-/** The first-run tip for a page: the "Getting started" stepper (Tip 1) or "Ready to revise" (Tip 2). Renders nothing when no tip applies. */
+/** The first-run tip for a page: the "Getting started" stepper, on step 1 for Tip 1 and on step 2 for Tip 2. Renders nothing when no tip applies. */
 export const GettingStarted = ({ page }: GettingStartedProps) => {
     const { t } = useTranslation();
     const { tip, dismiss } = useOnboarding();
@@ -109,9 +100,6 @@ export const GettingStarted = ({ page }: GettingStartedProps) => {
 
     if (tip === null) return null;
 
-    const isTip2 = tip === 2;
-    const label = isTip2 ? t('onboarding.readyToRevise') : t('onboarding.gettingStarted');
-
     const handleGotIt = () => {
         focusAfterDismissRef.current = findNextFocusable(sectionRef.current);
         dismiss();
@@ -120,43 +108,22 @@ export const GettingStarted = ({ page }: GettingStartedProps) => {
     return (
         <section
             ref={sectionRef}
-            aria-label={label}
-            className={cn(
-                'flex flex-col gap-3.5 rounded-[18px] border bg-card px-5 py-4 shadow-[0_6px_18px_rgba(46,38,32,0.05)]',
-                isTip2 && 'border-positive-soft-border',
-            )}
+            aria-label={t('onboarding.gettingStarted')}
+            className='flex flex-col gap-3.5 rounded-[18px] border bg-card px-5 py-4 shadow-[0_6px_18px_rgba(46,38,32,0.05)]'
         >
             <div className='flex items-center justify-between gap-4'>
-                <span className={cn('text-xs font-semibold uppercase tracking-[0.1em]', isTip2 ? 'text-positive-hover' : 'text-primary-hover')}>
-                    {label}
-                </span>
+                <span className='text-xs font-semibold uppercase tracking-[0.1em] text-primary-hover'>{t('onboarding.gettingStarted')}</span>
                 <button type='button' onClick={handleGotIt} className='text-[13px] text-muted-foreground hover:text-foreground'>
                     {t('onboarding.gotIt')}
                 </button>
             </div>
 
-            {isTip2 ? null : <Stepper currentStep={CURRENT_STEP[page]} />}
+            <Stepper currentStep={tip} />
 
-            <div
-                className={cn(
-                    'flex items-center gap-3.5 rounded-xl px-3.5 py-3 text-[15px] leading-normal text-tip-foreground',
-                    isTip2 ? 'bg-positive-soft' : 'bg-background',
-                )}
-            >
+            <div className='flex items-center gap-3.5 rounded-xl bg-background px-3.5 py-3 text-[15px] leading-normal text-tip-foreground'>
                 <p className='flex-1'>
-                    {isTip2 ? (
-                        <>
-                            <Bold>{t('onboarding.tip2.lead')}</Bold>{' '}
-                        </>
-                    ) : null}
                     <Trans i18nKey={`onboarding.tip${tip}.${page}.body`} components={TIP_COMPONENTS} />
                 </p>
-                {page === 'home' ? (
-                    <Link to='/categories' className='inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-primary-hover'>
-                        {t(`onboarding.tip${tip}.home.link`)}
-                        <ArrowRightIcon size={14} aria-hidden='true' />
-                    </Link>
-                ) : null}
             </div>
         </section>
     );

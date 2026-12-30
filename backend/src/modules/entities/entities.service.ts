@@ -1,10 +1,13 @@
 import type {
     CodeContentJson,
+    CreateFirstEntityInput,
     Entity,
     EntityBlockResponse,
     EntityListItem,
     EntityListPage,
     EntityMarker,
+    FirstEntityResponse,
+    FirstEntityTargetResponse,
     LinkContentJson,
     ListBlockContentJson,
     SaveEntityInput,
@@ -293,8 +296,12 @@ export async function getEntityById(user: AuthUser, entityId: string): Promise<E
  * New cards start at the lowest Player tier of their topic (or category if the topic has none),
  * so they are mixed into the next pack instead of being served alone until they catch up.
  */
-async function getInitialScheduleCount(categoryId: string, topicId: string): Promise<number> {
-    const inTopic = await prisma.entity.aggregate({
+async function getInitialScheduleCount(
+    tx: Prisma.TransactionClient,
+    categoryId: string,
+    topicId: string,
+): Promise<number> {
+    const inTopic = await tx.entity.aggregate({
         where: { topicId, visibility: 'included' },
         _min: { scheduleCount: true },
     });
@@ -302,11 +309,50 @@ async function getInitialScheduleCount(categoryId: string, topicId: string): Pro
         return inTopic._min.scheduleCount;
     }
 
-    const inCategory = await prisma.entity.aggregate({
+    const inCategory = await tx.entity.aggregate({
         where: { topic: { categoryId }, visibility: 'included' },
         _min: { scheduleCount: true },
     });
     return inCategory._min.scheduleCount ?? 0;
+}
+
+/**
+ * Inserts a card with its blocks at the end of the topic and sets the sticky first-card flag. Runs inside the caller's
+ * transaction, so createEntity and createFirstEntity save a card the same way.
+ */
+async function insertEntity(
+    tx: Prisma.TransactionClient,
+    categoryId: string,
+    topicId: string,
+    input: SaveEntityInput,
+): Promise<string> {
+    const maxPosition = await tx.entity.aggregate({
+        where: { topicId },
+        _max: { position: true },
+    });
+    const position = (maxPosition._max.position ?? -1) + 1;
+    const scheduleCount = await getInitialScheduleCount(tx, categoryId, topicId);
+
+    const created = await tx.entity.create({
+        data: {
+            topicId,
+            title: input.title,
+            recallMode: input.recallMode,
+            position,
+            scheduleCount,
+        },
+    });
+
+    await replaceBlocks(tx, created.id, input.blocks);
+
+    // Sticky onboarding flag: set on the first card ever, never cleared (not even when the library is emptied).
+    await tx.user.updateMany({
+        // The library owner, not the requester: an admin may add to someone else's topic.
+        where: { categories: { some: { id: categoryId } }, firstEntityCreatedAt: null },
+        data: { firstEntityCreatedAt: new Date() },
+    });
+
+    return created.id;
 }
 
 export async function createEntity(
@@ -318,36 +364,76 @@ export async function createEntity(
     await getTopicForUser(categoryId, topicId, user);
     validateBlocks(input);
 
-    const maxPosition = await prisma.entity.aggregate({
-        where: { topicId },
-        _max: { position: true },
-    });
-    const position = (maxPosition._max.position ?? -1) + 1;
-    const scheduleCount = await getInitialScheduleCount(categoryId, topicId);
+    const entityId = await prisma.$transaction((tx) => insertEntity(tx, categoryId, topicId, input));
 
-    const entity = await prisma.$transaction(async (tx) => {
-        const created = await tx.entity.create({
+    return loadEntityWithBlocks(entityId);
+}
+
+/** The user's earliest topic across all their categories (createdAt, then id). Only the user's own rows count. */
+function findEarliestTopic(db: Prisma.TransactionClient, userId: string) {
+    return db.topic.findFirst({
+        where: { category: { userId } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        include: { category: { select: { name: true } } },
+    });
+}
+
+/** Where the first card will go: the user's earliest topic, or target null when the user has no topic. */
+export async function getFirstEntityTarget(user: AuthUser): Promise<FirstEntityTargetResponse> {
+    const topic = await findEarliestTopic(prisma, user.id);
+    if (!topic) {
+        return { target: null };
+    }
+
+    return {
+        target: {
+            categoryId: topic.categoryId,
+            categoryName: topic.category.name,
+            topicId: topic.id,
+            topicName: topic.name,
+        },
+    };
+}
+
+/**
+ * Creates the user's first card. With a topic already, the card goes into the earliest one and the sent names are
+ * ignored; otherwise a new category and topic are created with the sent names, in one transaction.
+ */
+export async function createFirstEntity(user: AuthUser, input: CreateFirstEntityInput): Promise<FirstEntityResponse> {
+    validateBlocks(input);
+
+    const saved = await prisma.$transaction(async (tx) => {
+        // Locks the user row, so a parallel first save waits here. Its topic lookup below then sees the topic that
+        // the first save committed, instead of creating a second category.
+        await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+
+        const earliest = await findEarliestTopic(tx, user.id);
+        if (earliest) {
+            const entityId = await insertEntity(tx, earliest.categoryId, earliest.id, input);
+            return { categoryId: earliest.categoryId, entityId };
+        }
+
+        const maxCategory = await tx.category.aggregate({
+            where: { userId: user.id },
+            _max: { position: true },
+        });
+        const category = await tx.category.create({
             data: {
-                topicId,
-                title: input.title,
-                recallMode: input.recallMode,
-                position,
-                scheduleCount,
+                userId: user.id,
+                name: input.categoryName,
+                position: (maxCategory._max.position ?? -1) + 1,
             },
         });
-
-        await replaceBlocks(tx, created.id, input.blocks);
-
-        // Sticky onboarding flag: set on the first card ever, never cleared (not even when the library is emptied).
-        await tx.user.updateMany({
-            // The library owner, not the requester: an admin may add to someone else's topic.
-            where: { categories: { some: { id: categoryId } }, firstEntityCreatedAt: null },
-            data: { firstEntityCreatedAt: new Date() },
+        // The category was just created, so its first topic is at position 0.
+        const topic = await tx.topic.create({
+            data: { categoryId: category.id, name: input.topicName, position: 0 },
         });
-        return created;
+        const entityId = await insertEntity(tx, category.id, topic.id, input);
+        return { categoryId: category.id, entityId };
     });
 
-    return loadEntityWithBlocks(entity.id);
+    const entity = await loadEntityWithBlocks(saved.entityId);
+    return { ...entity, categoryId: saved.categoryId };
 }
 
 export async function updateEntity(
