@@ -27,6 +27,8 @@ export type PlayerSessionState = {
     shownEntityIds: string[];
     batchTotal: number;
     completedInBatch: number;
+    /** Cards answered "I remember" (done) in this pack; the rest of completedInBatch were skipped. */
+    rememberedInBatch: number;
     status: PlayerSessionStatus;
     /** The head card's answer is open; a recall-mode card with blocks hides them until then. Reset for every new card. */
     isAnswerShown: boolean;

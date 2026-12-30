@@ -647,7 +647,7 @@ features/player/
     PlayerActions.tsx         # Done / Skip buttons
     RecallPanel.tsx           # recall-mode panel with Show answer
     Kbd.tsx                   # key chip for Player hints
-    PlayerBatchCompleteDialog.tsx  # Next 10 / Home
+    PlayerBatchCompleteDialog.tsx  # Pack finished: two numbers, Stop for today / Next pack
     PlayerDepleted.tsx        # zero eligible cards
     PlayButton.tsx            # icon-only row action → /player with scope search param
   utils/

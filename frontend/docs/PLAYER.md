@@ -32,7 +32,7 @@ Think of the Player as dealing cards in **packs of 10**, always preferring “le
 2. Ask the backend for a pack: up to 10 random **full cards** that are still eligible, not already shown this round, and currently at the **lowest `schedule_count`** among what’s left (`revised_count` plus an offset set at creation — see below).
 3. Show `queue[0]` from memory. The next card is already in `queue[1]` — no extra fetch while playing.
 4. Done or Skip mutates that card, then drops it from the queue.
-5. When the pack is empty → modal: **Get next 3** or **Go to Home**.
+5. When the pack is empty → **Pack finished** dialog: two numbers (**I remember**, **Not yet**), then **Stop for today** or **Next pack**.
 6. If a pack request returns nothing because every eligible id was already shown → **round reset** (clear shown ids and deal again). If it is still empty, the scope has zero eligible cards.
 
 Skip does **not** raise `revised_count`, so skipped cards stay in the low pool and **re-enter** on the next round. Done cards move up a tier and appear less often until others catch up.
@@ -65,6 +65,7 @@ Session state lives in `PlayerPage` (React state), not Zustand and not the datab
 | `shownEntityIds` | Card ids already Done or Skipped in the **current round** |
 | `batchTotal` | Pack size when the pack arrived (may be fewer than 10) |
 | `completedInBatch` | How many cards in this pack were advanced (Done or Skip) |
+| `rememberedInBatch` | Cards in this pack answered **I remember** (Done). The **Not yet** number is `completedInBatch` minus this |
 | `status` | `loading` · `playing` · `batchComplete` · `depleted` · `error` |
 | `isAnswerShown` | The answer of the card on top of the queue is open. It is `false` for every new card (see Answer and keys) |
 
@@ -80,7 +81,7 @@ While a pack is active, a shadcn `Progress` bar tracks **this pack only** — no
 | Hint | `{queue.length} left` (includes the card on screen) |
 | Bar | `(completedInBatch / batchTotal) * 100` |
 
-After the last Done/Skip, the bar is full and the continue modal opens. **Get next 3** resets `batchTotal`, `completedInBatch`, and `queue`.
+After the last Done/Skip, the bar is full and the **Pack finished** dialog opens. **Next pack** resets `batchTotal`, `completedInBatch`, `rememberedInBatch`, and `queue`.
 
 ### Answer and keys
 
@@ -173,9 +174,9 @@ flowchart TD
   sk --> advance
   advance --> left{queue empty?}
   left -->|no| show
-  left -->|yes| modal[Modal: Next 10 or Home]
-  modal -->|Next 10| fetchContinue[POST batch with shownIds]
-  modal -->|Home| home[Navigate /]
+  left -->|yes| modal[Pack finished dialog]
+  modal -->|Next pack| fetchContinue[POST batch with shownIds]
+  modal -->|Stop for today| home["Leave to returnTo or /categories"]
   fetchContinue --> hasItems{items length 0?}
   hasItems -->|no| show
   hasItems -->|yes round complete| reset[Clear shownEntityIds]
@@ -223,7 +224,7 @@ The first Player visit shows **How revision works** (Tip 3, [PRODUCT.md §3.6](P
 
 - **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData` (which also hides Tip 2 in this tab) and sends `POST /player/opened`. A failed read shows no tip. A failed `POST` is ignored: the server flag stays `false`, so the next visit shows the tip again.
 - **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.
-- **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the batch-complete dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
+- **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the Pack finished dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
 - **Hidden by "Got it"** (focus moves to **Show answer** while the answer is hidden; otherwise to **I remember**, or to the next focusable element when I remember is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
 - **Ring:** while the tip shows and the answer is hidden, the ring is on **Show answer** (`RecallPanel`, `isHighlighted`). Once the answer opens, the ring moves to the Not yet / I remember pair (`PlayerActions`, `isHighlighted`). A whole card gets the ring on the pair.
 - **Keyboard:** the tip never takes focus, and the keys in §4 keep working while it is open. `PlayerActions` exposes **Done** through `doneButtonRef`, and `RecallPanel` exposes **Show answer** through `showAnswerRef`.
@@ -252,7 +253,7 @@ features/player/
     PlayerActions.tsx               # Done / Skip; off while the answer is hidden
     RecallPanel.tsx                 # "Try to recall it first" panel with Show answer
     Kbd.tsx                         # key chip for Player hints
-    PlayerBatchCompleteDialog.tsx   # Next 10 / Home
+    PlayerBatchCompleteDialog.tsx   # Pack finished: two numbers, Stop for today / Next pack
     PlayerDepleted.tsx              # empty scope
     PlayButton.tsx                  # list-row entry
     PlayerTimer.tsx                 # Player header timer (owns the ticking state)

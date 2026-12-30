@@ -126,9 +126,9 @@ Tip 3 appears only on the very first Player visit. Design: frame 7 of the journe
 
 It shows when the Player opens while `playerOpened` is false. That value is read once on mount, before any time is reported, so the tip never vanishes mid-session. `PlayerPage` reads it through `ensureQueryData`, which fetches the stats if the cache is empty. If that request fails, there is no Tip 3.
 
-It shows only while a card is on screen: not while the pack loads, on an error, when the session is depleted, or under the batch-complete dialog. A first visit with nothing to show still counts as opened, so the tip is never seen, which is accepted.
+It shows only while a card is on screen: not while the pack loads, on an error, when the session is depleted, or under the Pack finished dialog. A first visit with nothing to show still counts as opened, so the tip is never seen, which is accepted.
 
-It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How revision works" and reads: "**This is Revision.** Read the card and try to recall it. Press **I remember** if you remembered it, **Not yet** if not: those cards come back sooner. **Stop** ends the session." The Sun ring is on **Show answer** while the answer is hidden, and on the Not yet and I remember pair once it is shown.
+It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How revision works" and reads: "**This is Revision.** Read the term and recall what you know about it, then press **Show answer**. Press **I remember** if you got it, **Not yet** if not: those cards come back sooner. **Stop** ends the session." The Sun ring is on **Show answer** while the answer is hidden, and on the Not yet and I remember pair once it is shown.
 
 ### Remembering "Got it"
 
