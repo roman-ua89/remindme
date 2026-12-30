@@ -234,7 +234,7 @@ Limit it to users who signed up in the last 30 days to see how the tips work for
 | Event | Notes |
 |-------|-------|
 | `onboarding_tip_dismissed` | which tip (1 / 2 / 3), on which page, current step; shows whether "Got it" is pressed before the user finishes |
-| `onboarding_step_reached` | step 1–4 with a timestamp; time between steps, not only whether they were reached |
+| `onboarding_step_reached` | step 1–3 with a timestamp; time between steps, not only whether they were reached |
 
 The app has no analytics or event log today (see "Session history / event log" above), so these need the same new event store as the Tier 2 session metrics.
 

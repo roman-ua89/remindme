@@ -1,4 +1,12 @@
-export type { EntityListItem, EntityListPage, EntityMarker, EntityVisibility } from '@remindme/contracts/entities';
+export type {
+    CreateFirstEntityInput,
+    Entity,
+    EntityListItem,
+    EntityListPage,
+    EntityMarker,
+    EntityVisibility,
+    FirstEntityTargetResponse,
+} from '@remindme/contracts/entities';
 
 export type BlockType = 'text' | 'code' | 'image' | 'list' | 'link';
 

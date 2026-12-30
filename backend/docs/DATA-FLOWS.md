@@ -33,11 +33,11 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `entities.edited_at` | `NULL` on INSERT; set to `now()` only by Update card (Constructor edit) — not by revise/skip/marker/visibility |
 | `is_active` | Default `true` on `users` INSERT |
 | `revised_count`, `skipped_count` | Default `0` on `entities` INSERT |
-| `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included cards in the topic, else in the category, else `0` (createEntity) |
+| `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included cards in the topic, else in the category, else `0` (createEntity and createFirstEntity) |
 | `visibility` | Default `'included'` on `entities` INSERT |
-| `recall_mode` | Default `true` on `entities` INSERT (column default in the migration); createEntity takes the body's `recallMode`, which the contract defaults to `true` |
+| `recall_mode` | Default `true` on `entities` INSERT (column default in the migration); createEntity and createFirstEntity take the body's `recallMode`, which the contract defaults to `true` |
 
-All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `$executeRaw`) is the rate-limit counter store in `lib/rate-limit.ts`, which needs an atomic increment-or-reset.
+All database writes go through **Prisma ORM**. The raw SQL (`$queryRaw` / `$executeRaw`) is the rate-limit counter store in `lib/rate-limit.ts`, which needs an atomic increment-or-reset, and one row lock in `createFirstEntity` (§3.4).
 
 ---
 
@@ -49,7 +49,7 @@ All database writes go through **Prisma ORM**. The only raw SQL (`$queryRaw` / `
 | Users (admin) | updateUser | listUsers, getUser |
 | Categories | createCategory, updateCategory, deleteCategory | listCategories, getCategory |
 | Topics | createTopic, updateTopic, deleteTopic, setTopicVisibility | listTopics, getTopic |
-| Cards | createEntity, updateEntity, deleteEntity, reviseEntity, skipEntity, setEntityMarker, setEntityVisibility | listEntities, getEntity |
+| Cards | createEntity, createFirstEntity (also a category and a topic when the user has no topic), updateEntity, deleteEntity, reviseEntity, skipEntity, setEntityMarker, setEntityVisibility | listEntities, getEntity, getFirstEntityTarget |
 | Player | markPlayerOpened | getPlayerBatch |
 | Activity | recordPlayerTime (+ written by reviseEntity / skipEntity) | getDailyActivity, getTodayActivity, getScore |
 | Media | uploadMedia | getMediaFile |
@@ -640,6 +640,50 @@ UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = 
 
 ---
 
+#### Create first card
+
+- **Service:** `createFirstEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
+- **Route:** `POST /api/v1/entities/first` (body: the card fields plus `categoryName` and `topicName`, 1 to 100 characters after trim); guarded by `auth` and `content:manage_own`. The frontend's first-card page, `/cards/new`, sends it
+- **Transaction:** yes
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| `users` | SELECT … FOR UPDATE | `id` (row lock on the requester, held until the transaction ends) |
+| `categories` | INSERT (only when the user has no topic) | `user_id`, `name`, `position` |
+| `topics` | INSERT (only with that new category) | `category_id`, `name`, `position` = 0 |
+| `entities` | INSERT | as in Create card, into the earliest topic or the new one |
+| `users` | UPDATE | `first_entity_created_at`, `updated_at` (only while `NULL`) |
+| *(via `replaceBlocks`)* | see §3.5 | |
+
+**Logic:** the blocks are validated first. Inside the transaction the requester's `users` row is locked, so a second first save waits and then sees the topic that the first one created. The service takes the user's earliest topic across their own categories (`created_at`, then `id`); a category with no topics does not count. If there is one, the card goes into it and the body's `categoryName` and `topicName` are ignored. If not, the service creates the category (`position` = max + 1, no reorder API) and its first topic (`position` = 0), and the card goes into that topic. The card's `position`, its initial `schedule_count` and its blocks are set as in Create card. Last, the requester's `first_entity_created_at` is set if it is still `NULL`. The response is the card with its blocks and `categoryId`, with status `201`.
+
+```sql
+SELECT id FROM users WHERE id = '<user_id>'::uuid FOR UPDATE;
+-- earliest topic of the user's own categories; no row when the user has no topic
+SELECT t.* FROM topics t JOIN categories c ON c.id = t.category_id WHERE c.user_id = '<user_id>' ORDER BY t.created_at, t.id LIMIT 1;
+-- only when that returns no row:
+INSERT INTO categories (id, user_id, name, position, created_at, updated_at) VALUES (gen_random_uuid(), '<user_id>', '<categoryName>', <max_position + 1>, now(), now());
+INSERT INTO topics (id, category_id, name, position, created_at, updated_at) VALUES (gen_random_uuid(), '<category_id>', '<topicName>', 0, now(), now());
+-- then the entities INSERT of Create card and replaceBlocks (§3.5)
+UPDATE users SET first_entity_created_at = now(), updated_at = now() WHERE id = '<user_id>' AND first_entity_created_at IS NULL;
+```
+
+---
+
+#### Read first-card target
+
+- **Service:** `getFirstEntityTarget()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
+- **Route:** `GET /api/v1/entities/first`; guarded by `auth` and `content:manage_own`
+- **Transaction:** no
+
+| Table | Operation | Columns set |
+|-------|-----------|-------------|
+| — | READ | — |
+
+**Logic:** returns `{ target: { categoryId, categoryName, topicId, topicName } }` for the earliest topic of the user's own categories, or `{ target: null }` when the user has no topic. Nothing is written.
+
+---
+
 #### Update card
 
 - **Service:** `updateEntity()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
@@ -882,7 +926,7 @@ DO UPDATE SET player_seconds = user_daily_activity.player_seconds + 30, updated_
 
 ### 3.5 Internal: replaceBlocks
 
-Used by `createEntity` and `updateEntity` when blocks are saved. Not a public API.
+Used by `createEntity`, `createFirstEntity` and `updateEntity` when blocks are saved. Not a public API.
 
 - **Function:** `replaceBlocks()` — [entities.service.ts](../src/modules/entities/entities.service.ts)
 - **Strategy:** full replace — delete all existing blocks and rows, then re-insert
@@ -1122,7 +1166,7 @@ Every column across all 17 tables, and how the application uses it today.
 | `is_active` | ✅ 👁 | updateUser (admin); default true on register; read on every authenticated request (session check) |
 | `token_version` | ✅ 👁 | resetPassword, changePassword, logoutEverywhere, confirmEmailChange and updateUser when the roles change (+1); read at login (JWT `ver`) and on every authenticated request (session check) |
 | `email_verified_at` | ✅ 👁 🌱 | verifyEmail and resetPassword (set once, while NULL), confirmEmailChange (set to now); migration `verify_existing_users` set it for accounts older than verification; seed sets it for the dev admin; read by login (unverified → 401), for `emailVerified` in the profile and by resendVerification; NULL on register |
-| `first_entity_created_at` | ✅ 👁 | createEntity (set once, only while `NULL`); read by `GET /stats/library` as `firstEntityCreated`. Never cleared. Backfilled by the onboarding migration |
+| `first_entity_created_at` | ✅ 👁 | createEntity and createFirstEntity (set once, only while `NULL`); read by `GET /stats/library` as `firstEntityCreated`. Never cleared. Backfilled by the onboarding migration |
 | `player_opened_at` | ✅ 👁 | Mark Player opened (`POST /player/opened`, set once, only while `NULL`); read by `GET /stats/library` as `playerOpened`. Backfilled by the onboarding migration |
 | `language` | ✅ 👁 ⚙ | register (the body's `language`, else `uk`) and updateSettings (`PATCH /auth/me/settings`); read into `settings.language` on every profile response. Default `uk`; accounts that existed before the column got `uk` from that default |
 | `created_at` | ⚙ 👁 | Default; exposed in admin user list and as `createdAt` on `GET /auth/me` |
@@ -1214,8 +1258,8 @@ Every column across all 17 tables, and how the application uses it today.
 | Column | Usage | Notes |
 |--------|-------|-------|
 | `id` | ⚙ 👁 | |
-| `user_id` | ✅ 👁 | createCategory |
-| `name` | ✅ 👁 | createCategory, updateCategory |
+| `user_id` | ✅ 👁 | createCategory; createFirstEntity (when the user has no topic) |
+| `name` | ✅ 👁 | createCategory, updateCategory; createFirstEntity (when the user has no topic) |
 | `position` | ✅ ➕ 👁 | Set on create (`max+1`); no reorder API |
 | `created_at` | ⚙ 👁 | |
 | `updated_at` | ⚙ | Auto on UPDATE |
@@ -1225,8 +1269,8 @@ Every column across all 17 tables, and how the application uses it today.
 | Column | Usage | Notes |
 |--------|-------|-------|
 | `id` | ⚙ 👁 | |
-| `category_id` | ✅ 👁 | createTopic |
-| `name` | ✅ 👁 | createTopic, updateTopic |
+| `category_id` | ✅ 👁 | createTopic; createFirstEntity (when the user has no topic) |
+| `name` | ✅ 👁 | createTopic, updateTopic; createFirstEntity (when the user has no topic) |
 | `position` | ✅ ➕ 👁 | Set on create; no reorder API |
 | `created_at` | ⚙ 👁 | |
 | `updated_at` | ⚙ | Auto on UPDATE |
@@ -1236,16 +1280,16 @@ Every column across all 17 tables, and how the application uses it today.
 | Column | Usage | Notes |
 |--------|-------|-------|
 | `id` | ⚙ 👁 | |
-| `topic_id` | ✅ 👁 | createEntity |
-| `title` | ✅ 👁 | createEntity, updateEntity |
+| `topic_id` | ✅ 👁 | createEntity, createFirstEntity |
+| `title` | ✅ 👁 | createEntity, createFirstEntity, updateEntity |
 | `position` | ✅ ➕ 👁 | Set on create; no reorder API |
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
-| `schedule_count` | ✅ ⬆ | Initial value on createEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
+| `schedule_count` | ✅ ⬆ | Initial value on createEntity and createFirstEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
 | `recalled_since` | ✅ | reviseEntity sets it to the local day where null (after a successful claim); skipEntity sets it to NULL. Not in any DTO |
 | `last_revised_on` | ✅ 👁 | reviseEntity claims it for the local day; skipEntity moves it to the local day only where it is null or earlier. `answeredToday` in `POST /player/batch` is derived from it |
 | `visibility` | ✅ 👁 | updateEntity, setEntityVisibility, setTopicVisibility; default `included` on create |
-| `recall_mode` | ✅ 👁 | createEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player reads it: `true` hides the blocks until "Show answer" |
+| `recall_mode` | ✅ 👁 | createEntity, createFirstEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player reads it: `true` hides the blocks until "Show answer" |
 | `created_at` | ⚙ 👁 | |
 | `updated_at` | ⚙ | Auto on UPDATE |
 

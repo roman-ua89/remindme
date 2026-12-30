@@ -1,12 +1,10 @@
 {
     "gettingStarted": "Getting started",
-    "readyToRevise": "Ready to revise",
     "gotIt": "Got it",
     "steps": {
-        "createCategory": "Create a category",
-        "addTopic": "Add a topic",
-        "addCard": "Add a card",
-        "buildCard": "Build the card"
+        "makeCard": "Make a card",
+        "recallIt": "Recall it",
+        "makeItStick": "Make it stick"
     },
     "stepState": {
         "done": "done",
@@ -16,39 +14,36 @@
     "playName": "Revise",
     "tip1": {
         "home": {
-            "body": "<bold>Welcome! Let’s plant your first card.</bold> Everything in RemindMe lives in categories: the big subjects you want to remember. Start by creating one.",
-            "link": "Create my first category"
+            "body": "<bold>Make your first card.</bold> Put a term in the title and its definition or a fact below it."
         },
         "categories": {
-            "body": "Click <bold>Add category</bold> and give it a name. You can rename it later."
+            "body": "Click <bold>Add category</bold> and give it a name. Then add a topic to it, and a card to the topic."
         },
         "topics": {
-            "body": "Click <bold>Add topic</bold>. Topics split a category into smaller parts. Each topic holds your cards."
+            "body": "Click <bold>Add topic</bold>. A topic holds your cards."
         },
         "entities": {
-            "body": "Click <bold>Add card</bold>. It opens the constructor, where you’ll build the card: a word, a fact, a code snippet."
+            "body": "Click <bold>Add card</bold>. Put a term in the title and its definition or a fact below it."
         },
         "constructor": {
-            "body": "<bold>Build your first card.</bold> Type a title, then add blocks from the panel on the right: <bold>text</bold>, <bold>code</bold>, <bold>list</bold> or <bold>link</bold>. Press <bold>Save</bold> when you’re done."
+            "body": "<bold>Build your first card.</bold> Type the term in the title, add its definition or a fact from the panel on the right, then press <bold>Save</bold>."
         }
     },
     "tip2": {
-        "lead": "Now you have something to revise.",
         "home": {
-            "body": "Press <play>▶</play> next to a category, a topic or a card to revise it.",
-            "link": "Open my categories"
+            "body": "<bold>Now recall your card.</bold> Press <bold>Revise my cards</bold>. You see the term first, then check the answer."
         },
         "categories": {
-            "body": "Press <play>▶</play> next to a category to revise all its cards. The same button works on a topic or a single card."
+            "body": "<bold>Now recall your card.</bold> Press <play>▶</play> next to a category to revise all its cards."
         },
         "topics": {
-            "body": "Press <play>▶</play> next to a topic to revise all its cards. The same button works on a category or a single card."
+            "body": "<bold>Now recall your card.</bold> Press <play>▶</play> next to a topic to revise all its cards."
         },
         "entities": {
-            "body": "Press <play>▶</play> next to it to revise it. The same button on a category or a topic revises all the cards inside it."
+            "body": "<bold>Now recall it.</bold> Press <bold><glyph>▶</glyph> Revise</bold> next to your card. The same button on a topic or a category revises all the cards inside it."
         },
         "constructor": {
-            "body": "Save this card, then press <play>▶</play> next to any card, topic or category to revise it."
+            "body": "Save this card, then press <play>▶</play> next to it, its topic or its category."
         }
     },
     "playerTip": {

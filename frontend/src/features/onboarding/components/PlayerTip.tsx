@@ -10,7 +10,7 @@ const Bold = ({ children }: { children?: ReactNode }) => <b className='font-semi
 /** The tags used in the tip text: `<bold>` is emphasis. */
 const TIP_COMPONENTS = { bold: <Bold /> };
 
-/** Tip 3: explains Done / Skip / Stop on the user's first Player visit. Same green card as Tip 2. */
+/** Tip 3: explains Show answer / I remember / Not yet / Stop on the user's first Player visit. */
 export const PlayerTip = ({ onDismiss }: PlayerTipProps) => {
     const { t } = useTranslation();
 

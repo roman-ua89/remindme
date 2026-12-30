@@ -1,10 +1,13 @@
 import type { ListSearchQuery } from '@remindme/contracts/common/pagination';
 import type {
+    CreateFirstEntityInput,
     Entity,
     EntityListItem,
     EntityListPage,
     EntityMarker,
     EntityVisibility,
+    FirstEntityResponse,
+    FirstEntityTargetResponse,
     SaveEntityInput,
     SetEntityMarkerInput,
     SetEntityVisibilityInput,
@@ -15,6 +18,16 @@ import { apiClient } from '@/lib/api-client';
 
 export async function getEntities(categoryId: string, topicId: string, query: ListSearchQuery): Promise<EntityListPage> {
     const { data } = await apiClient.get<EntityListPage>(`/categories/${categoryId}/topics/${topicId}/entities`, { params: query });
+    return data;
+}
+
+export async function getFirstEntityTarget(): Promise<FirstEntityTargetResponse> {
+    const { data } = await apiClient.get<FirstEntityTargetResponse>('/entities/first');
+    return data;
+}
+
+export async function createFirstEntity(payload: CreateFirstEntityInput): Promise<FirstEntityResponse> {
+    const { data } = await apiClient.post<FirstEntityResponse>('/entities/first', payload);
     return data;
 }
 

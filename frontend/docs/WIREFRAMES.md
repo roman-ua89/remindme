@@ -133,13 +133,14 @@ Cards
 
 ### 2.2 First-run tip panel
 
-Signed-in users see a tip panel that names the next step: Tip 1 (Getting started) until they create their first card, ever, then Tip 2 (Ready to revise) while the library has a card and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip panel → content. The panel is the Getting started tip (Tip 1), shown here on Categories:
+Signed-in users see a tip panel that names the next step: Tip 1 (Getting started) until they create their first card, ever, then Tip 2 (Recall it) while the library has a card and the Player has never been opened ([PRODUCT.md §3.6](PRODUCT.md)). Page order is breadcrumbs → title row → tip panel → content. The panel is the Getting started tip (Tip 1), shown here on Categories:
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
 │  GETTING STARTED                                                 Got it  │
-│  1 Create a category › 2 Add a topic › 3 Add a card › 4 Build the card   │
-│  Click Add category and give it a name. You can rename it later.         │
+│  1 Make a card › 2 Recall it › 3 Make it stick                           │
+│  Click Add category and give it a name. Then add a topic to it, and a    │
+│  card to the topic.                                                      │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -149,9 +150,9 @@ Signed-in users see a tip panel that names the next step: Tip 1 (Getting started
 | Categories, Topics, Cards | Under the breadcrumbs and title row, above the list or the empty prompt |
 | Constructor | Under the breadcrumb row with **Back** / **Save**, above the Term field and the **Add a block** panel |
 
-- **Stepper:** the page's own step is current (terracotta circle, bold label), earlier steps are done (green, ticked), later steps are upcoming (grey). The stepper is not on Ready to revise.
-- **Ready to revise** (Tip 2) uses the same panel in green, with the bold line **Now you have something to revise.** and no stepper.
-- **Got it** closes the panel for the rest of the browser tab's session. The Player has its own panel (Tip 3, §8.1).
+- **Stepper:** three steps, Make a card › Recall it › Make it stick. The current step is a terracotta circle with a bold label, earlier steps are done (green, ticked), later steps are upcoming (grey). Tip 1 has step 1 current; Tip 2 has step 1 done and step 2 current. Step 3 is upcoming in both.
+- **Recall it** (Tip 2) uses the same neutral panel as Tip 1; only the stepper and the line change.
+- The tip line has no link. **Got it** closes the panel for the rest of the browser tab's session. The Player has its own panel (Tip 3, §8.1).
 
 ### 2.3 Footer
 
@@ -409,7 +410,7 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 | **Open my categories** | Large accent button → `/categories`. Below 1024px it moves under the text column |
 | **Daily activity** | Left chart panel. Headline: recalled and not yet totals for the month on screen. Stacked bars per day: not yet at the bottom, recalled on top; x-axis labels 1, 5, 10 … 30. **Prev** / **Next** buttons on the title row (right side) page through months; Next is disabled on the current month |
 | **Revision time** | Right chart panel. Headline: Player time total for the month on screen and the average per active day. Area chart of minutes per day with a dashed line at the 30-minute goal; a dot marks the last day with time |
-| **First-run tip** | Getting started or Ready to revise panel (§2.2), first under the header, above the tree panel, while it applies |
+| **First-run tip** | Getting started panel (§2.2), Tip 1 or Tip 2, first under the header, above the tree panel, while it applies |
 
 The two chart panels sit side by side from 768px wide.
 
@@ -716,6 +717,8 @@ The tip panel (§2.2) sits above the prompt, which has no description line: its 
 ## 7. Card constructor
 
 The Card constructor is a full page with two panels: the content on the left and the block templates on the right. It opens from **+ Add card** (`…/entities/new`) and from **Edit** on a card row (`…/entities/$entityId`). The modal in §7.2 is not built yet.
+
+The first card opens at `/cards/new`, with no category or topic in the URL. It is the same page: a category or topic shows as plain text in the breadcrumb until it exists, a line above the panels says where the card will be saved, and **Save** creates the category and topic together with the card when they are missing ([PRODUCT.md §3.3](PRODUCT.md)).
 
 ### 7.1 Full page — `/categories/…/topics/…/entities/new` or `…/$entityId`
 

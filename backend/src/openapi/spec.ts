@@ -188,6 +188,18 @@ export const openApiSpec = {
         '/entities/{entityId}': {
             get: { tags: ['entities'], summary: 'Get card with blocks by card ID only' },
         },
+        '/entities/first': {
+            get: {
+                tags: ['entities'],
+                summary:
+                    "Where the first card will go: target { categoryId, categoryName, topicId, topicName } for the user's earliest topic, or target null when the user has no topic yet",
+            },
+            post: {
+                tags: ['entities'],
+                summary:
+                    'Create the first card (body: the card fields as in Create card, plus categoryName and topicName, 1 to 100 characters after trim). With a topic already, the card goes into the earliest one and the names are ignored; otherwise a new category and topic are created with the names, in one transaction; 201 with the card and categoryId',
+            },
+        },
         '/categories/{categoryId}/topics/{topicId}/entities/{entityId}/revise': {
             patch: {
                 tags: ['entities'],

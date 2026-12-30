@@ -50,6 +50,13 @@
         "keepEditing": "Keep editing",
         "discard": "Discard"
     },
+    "firstCard": {
+        "categoryName": "My cards",
+        "topicName": "First cards",
+        "saveBefore": "We’ll save it in “",
+        "pathSeparator": " › ",
+        "saveAfter": "”. You can rename them later."
+    },
     "content": {
         "titleLabel": "Title",
         "titleLimit": "(max {{max}} symbols)",
