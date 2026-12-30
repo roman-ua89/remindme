@@ -54,7 +54,7 @@ flowchart TD
 | **Sign in, create account, forgot password, check your email** | One dialog on Home (`/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email`), opened from **Log in** or when a guest opens a protected page (signing in then opens that page). The four are views of the same dialog, not separate pages |
 | **Reset password** | Set a new password from the link in the reset email (`/auth/reset-password?token=`); opens whether or not the user is signed in |
 | **Verify email** | Confirm the address from the link in the verification email (`/auth/verify-email?token=`), then sign in with email and password; opens whether or not the user is signed in |
-| **Home** | Public landing page: slogan, **Log in**, **Create a free account** and a four-step **How it works** guide for guests; logged-in users also see the tree panel, **Open my categories**, **Your library** counts and the **Daily activity** and **Revision time** charts |
+| **Home** | Public landing page: slogan, **Log in**, **Create a free account** and a four-step **How it works** guide for guests; logged-in users see the tree panel, **Open my categories**, **Your library** counts and the **Daily activity** and **Revision time** charts, or, before their first card, an example card to try and **Create my first card** |
 | **Categories** | List categories; add category via popover |
 | **Category detail** | List topics in a category; **Add topic**; open a topic |
 | **Topic detail** | List cards in a topic; **Add card** (full page); edit or remove each card |
@@ -91,17 +91,20 @@ flowchart LR
     Home -->|"Play on category"| Player
     CatDetail -->|"Play on topic"| Player
     TopicDetail -->|"Play on card"| Player
+    Home -->|"Create my first card"| FirstCard
     FirstCard -->|"Save"| TopicDetail
     FirstCard -->|"Back"| Home
 ```
-
-The first card page has no incoming link yet.
 
 ### 3.3 Page-specific notes
 
 **Home** (`/`)
 
 - Guests: slogan, **Log in** (opens the sign-in dialog, `/?auth=login`) and **Create a free account** (opens the dialog on the create-account view, `/?auth=register`), with "Free. Takes about 30 seconds." under it. Below them, **How it works** shows four steps, each a picture, a number, a title and one sentence: organize categories and topics, build cards from blocks, revise in the Player, watch the tree grow. A step tile zooms to 1.4× on hover or keyboard focus.
+- Logged in, before the first card: the page shows the first-card panel instead of the tree, the library counts and both charts, which have nothing to measure yet. It lasts until the user has ever created a card (`firstEntityCreated`), so it does not come back when every card is deleted. **Got it** hides only the tip above it. While the stats load, neither version is shown; if they fail to load, the full page is.
+    - On the left: "Make a card, then recall it", a short text, **Create my first card** (→ `/cards/new`) and the link **Start with a category** (→ `/categories`).
+    - On the right: an **example card** that behaves like the Player with **Term first** on. It shows the term and **Show answer**, then the answer with **Not yet** and **I remember**, and after either of them "Your own cards work the same way." with **Try again**. Nothing is saved, and the card keeps its height in every state.
+    - Above the card: "You choose the subject" and a switch between three examples, **History**, **Biology** and **Code**. Picking one starts it from the term.
 - Logged in: **Your tree** panel — the tree at the stage of the user's total drops (any of the six: Sprout, Seedling, Sapling, Leaves, Blossom or Apples), the total drops ("7 drops") and below it one line: "Each card you recall today gives 1 drop." The tree never shrinks, so there is no line about a lower stage. **Open my categories** (→ `/categories`) sits on the panel. Until the score loads, the tree slot stays empty and the numbers show a dash.
 - Logged in: **Your library** — counts of categories, topics and cards.
 - Logged in: **Daily activity** — stacked bar chart, one bar per day of the selected month: **Not yet** (gold) at the bottom, **Recalled** (terracotta) on top. Defaults to the current month; **Prev month** / **Next** (top right, on the chart title row) page through months: Next is disabled on the current month, Prev is disabled on the first month that has any activity (or on the current month if there is none yet). Empty months in between (e.g. a long break) stay reachable. Days are the user's local calendar days. Counts come only from Player **Done** / **Skip** clicks from the moment the feature shipped. Data is cached for a day and refreshed after any Done/Skip. From 768px wide it sits beside **Revision time**; below that the two stack.
@@ -139,7 +142,7 @@ The first card page has no incoming link yet.
 
 **First card** (`/cards/new`)
 
-- The Card constructor for a user's first card, with no category or topic in the URL. No page links to it yet.
+- The Card constructor for a user's first card, with no category or topic in the URL. Opened with **Create my first card** on Home.
 - The card goes into the user's earliest created topic, across their own categories. A category with no topics does not count. If the user has no topic, **Save** creates a category **My cards** and a topic **First cards** and puts the card in it. These names are in the user's language, and they are ignored when a topic already exists.
 - Nothing is created until **Save**, which creates the category, the topic and the card together. Leaving the page without saving leaves nothing behind.
 - A line above the panels says where the card will be saved: "We'll save it in “My cards › First cards”. You can rename them later." When a topic exists, it names that topic.

@@ -399,7 +399,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 3 | Drops for recalled cards, the new tree stages, the drops chip and the "already answered today" hint in the Player (§5.4), the drop texts from §5.3, with `last_revised_on`, `recalled_since` and `recalled_count` | 2b |
 | ✅ 2026-12-30 | 4 | First card without a category, new stepper (§3.5) | 2a |
 | ✅ 2026-12-30 | 5a | The "all my cards" scope: API, `/player?scope=all`, and Home as the page to return to (§5.5). No button leads to it yet | 1 |
-| ⬜ | 5b | Home state A: the example card with its switch and the panel around it, no charts (§3.1) | 2b, 4 |
+| ✅ 2026-12-30 | 5b | Home state A: the example card with its switch and the panel around it, no charts (§3.1) | 2b, 4 |
 | ⬜ | 5c | Home state B: the tree panel with two buttons, no charts; the header timer hidden in A and B on every page (§3.1) | 3, 4, 5a |
 | ⬜ | 6a | Card states on the server: `memory_state` and `next_on`, what each answer changes, existing cards (§5.1, §5.5). Nothing new on the screen | 3 |
 | ⬜ | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |

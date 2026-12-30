@@ -171,6 +171,10 @@
     --recall-bulb-fill: #fbf0cf;
     --recall-bulb-stroke: #d9a92b;
 
+    /* example card */
+    --example: #fbf0cf;
+    --example-foreground: #7a5a0c;
+
     /* toast */
     --toast-success: #3f6a2e;
     --toast-success-soft: #e6f0dd;
@@ -369,6 +373,10 @@ body {
     --color-recall-panel: var(--recall-panel);
     --color-recall-bulb-fill: var(--recall-bulb-fill);
     --color-recall-bulb-stroke: var(--recall-bulb-stroke);
+
+    /* example card */
+    --color-example: var(--example);
+    --color-example-foreground: var(--example-foreground);
 
     /* toast */
     --color-toast-success: var(--toast-success);

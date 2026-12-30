@@ -51,7 +51,7 @@ Only signed-in users get tips: without a user the hook returns no tip. No tip sh
 
 The panel sits under the breadcrumbs and title row (first on Home, which has neither). It appears on the five pages and never on the Player. On the Constructor it sits inside the form, so its "Got it" must be `type="button"`, or pressing it would save the card. It also waits for each page's loading state, so it never jumps into place. Tip 1 can only appear in the Constructor's new mode (edit mode means a card exists), while Tip 2 appears in both modes.
 
-The first-card page, `/cards/new`, shows Tip 1 too: it is the Constructor with no category or topic in the URL. Nothing links to it yet. The Home button comes in step 5b of [first-impression-research.md §6](first-impression-research.md).
+The first-card page, `/cards/new`, shows Tip 1 too: it is the Constructor with no category or topic in the URL. **Create my first card** on Home opens it.
 
 **Fresh stats.** Stats are normally fresh for a day, which could hide a tip late after a change on another device. While onboarding is unfinished, the query uses a 30-second `staleTime`. Once both steps are done, the one-day value returns. The `staleTime` applies only to the hook call that sets it, so other callers (such as `DeleteAccountCard`) keep the one-day value.
 
