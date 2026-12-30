@@ -33,6 +33,8 @@ Operation-centric reference for how PostgreSQL data changes when the RemindMe ba
 | `entities.edited_at` | `NULL` on INSERT; set to `now()` only by Update card (Constructor edit) — not by revise/skip/marker/visibility |
 | `is_active` | Default `true` on `users` INSERT |
 | `revised_count`, `skipped_count` | Default `0` on `entities` INSERT |
+| `memory_state` | Default `new` on `entities` INSERT (column default in the migration); only the answers change it |
+| `next_on` | `NULL` on `entities` INSERT; set only by the answers (revise after its claim, skip) |
 | `schedule_count` | On `entities` INSERT: `MIN(schedule_count)` of included cards in the topic, else in the category, else `0` (createEntity and createFirstEntity) |
 | `visibility` | Default `'included'` on `entities` INSERT |
 | `recall_mode` | Default `true` on `entities` INSERT (column default in the migration); createEntity and createFirstEntity take the body's `recallMode`, which the contract defaults to `true` |
@@ -629,7 +631,7 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE topic_id = $2;
 | `users` | UPDATE | `first_entity_created_at`, `updated_at` (the library owner's row, only while `NULL`) |
 | *(via `replaceBlocks`)* | see §3.5 | |
 
-**Logic:** `position = MAX(position) + 1` within the topic. `recall_mode` is the body's `recallMode` (default `true`). Then all blocks are inserted via `replaceBlocks`. Last, the library owner's `first_entity_created_at` is set if it is still `NULL`; it is never cleared.
+**Logic:** `position = MAX(position) + 1` within the topic. `recall_mode` is the body's `recallMode` (default `true`). `memory_state` takes its default `new` and `next_on` stays `NULL`. Then all blocks are inserted via `replaceBlocks`. Last, the library owner's `first_entity_created_at` is set if it is still `NULL`; it is never cleared.
 
 ```sql
 INSERT INTO entities (id, topic_id, title, position, revised_count, skipped_count, schedule_count, visibility, recall_mode, created_at, updated_at)
@@ -727,12 +729,13 @@ UPDATE entities SET title = '<title>', recall_mode = <true|false>, edited_at = n
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/revise`
 - **Header:** `X-Timezone` (IANA, e.g. `Europe/Kyiv`; set by the frontend Axios client). Missing/invalid → UTC.
 - **Transaction:** yes (`prisma.$transaction`)
-- **Behavior:** "I remember" counts as a recalled card only once per card per local day. A Done claims the card for today by setting `last_revised_on`, but only where it is null or an earlier day, so a Done after an earlier Done or Skip that day matches no row and gives no drop. Only a successful claim sets `recalled_since` (where null) and adds 1 to the day's `recalled_count`. Every press still counts in `revised_count` and `schedule_count`.
+- **Behavior:** "I remember" counts as a recalled card only once per card per local day. A Done claims the card for today by setting `last_revised_on`, but only where it is null or an earlier day, so a Done after an earlier Done or Skip that day matches no row and gives no drop. Only a successful claim starts or keeps the series and adds 1 to the day's `recalled_count`: it sets `recalled_since` (today where it was null), `memory_state` and `next_on` from the series length (see the SQL). A second Done that day matches no row and changes none of these. Every press still counts in `revised_count` and `schedule_count`. Time never changes the state; only an answer does.
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
 | `entities` | UPDATE (claim) | `last_revised_on` = local day, where it is null or earlier |
-| `entities` | UPDATE (after a successful claim) | `recalled_since` = local day, where it is null |
+| `entities` | READ (after a successful claim, same transaction) | `recalled_since`, the start of the series |
+| `entities` | UPDATE (after a successful claim) | `recalled_since` (the series start; today where it was null), `memory_state`, `next_on` |
 | `user_daily_activity` | UPSERT (after a successful claim) | `recalled_count` (increment by 1) for (`req.user.id`, user's local date) |
 | `entities` | UPDATE | `revised_count`, `schedule_count` (increment by 1) |
 | `user_daily_activity` | UPSERT | `revised_count` (increment by 1) for (`req.user.id`, user's local date) — [lib/daily-activity.ts](../src/lib/daily-activity.ts) |
@@ -742,9 +745,15 @@ UPDATE entities SET title = '<title>', recall_mode = <true|false>, edited_at = n
 UPDATE entities SET last_revised_on = '<local_yyyy_mm_dd>', updated_at = now()
 WHERE id = '<entity_id>' AND (last_revised_on IS NULL OR last_revised_on < '<local_yyyy_mm_dd>');
 
--- 2. Only if step 1 updated one row
-UPDATE entities SET recalled_since = '<local_yyyy_mm_dd>', updated_at = now()
-WHERE id = '<entity_id>' AND recalled_since IS NULL;
+-- 2. Only if step 1 updated one row: read the series start after the claim (same transaction)
+SELECT recalled_since FROM entities WHERE id = '<entity_id>';
+-- series_start = recalled_since, or the local day when it is NULL. Series = whole days from series_start to the local day:
+--   0–2 days: memory_state 'learning', next_on = series_start + 3
+--   3–6 days: memory_state 'learning', next_on = series_start + 7
+--   7 days or more: memory_state 'memorized', next_on = local day + 30   (lib/memory-state.ts)
+UPDATE entities
+SET recalled_since = '<series_start>', memory_state = '<learning | memorized>', next_on = '<next_on>', updated_at = now()
+WHERE id = '<entity_id>';
 
 INSERT INTO user_daily_activity (user_id, activity_date, recalled_count, updated_at)
 VALUES ('<user_id>', '<local_yyyy_mm_dd>', 1, now())
@@ -769,13 +778,32 @@ DO UPDATE SET revised_count = user_daily_activity.revised_count + 1, updated_at 
 - **Route:** `PATCH /api/v1/categories/:categoryId/topics/:topicId/entities/:entityId/skip`
 - **Header:** `X-Timezone` (same as revise)
 - **Transaction:** yes (`prisma.$transaction`)
-- **Behavior:** "Not yet" ends the series and counts as the card's answer for today, so a later "I remember" that day gives no drop. It never gives a drop and never lowers `recalled_count`.
+- **Behavior:** "Not yet" ends the series and counts as the card's answer for today, so a later "I remember" that day gives no drop. It never gives a drop and never lowers `recalled_count`. The card becomes `learning` and is due the day after its `last_revised_on` as it stands after the claim, so an earlier timezone cannot move the date back.
 
 | Table | Operation | Columns set |
 |-------|-----------|-------------|
 | `entities` | UPDATE (claim) | `last_revised_on` = local day, where it is null or earlier (moves forward only) |
-| `entities` | UPDATE | `skipped_count` (increment by 1), `recalled_since` = NULL |
+| `entities` | READ (after the claim, same transaction) | `last_revised_on` |
+| `entities` | UPDATE | `skipped_count` (increment by 1), `recalled_since` = NULL, `memory_state` = `learning`, `next_on` = `last_revised_on` + 1 day |
 | `user_daily_activity` | UPSERT | `skipped_count` (increment by 1) for (`req.user.id`, user's local date) |
+
+```sql
+-- 1. Claim, as in Revise (moves last_revised_on forward only)
+UPDATE entities SET last_revised_on = '<local_yyyy_mm_dd>', updated_at = now()
+WHERE id = '<entity_id>' AND (last_revised_on IS NULL OR last_revised_on < '<local_yyyy_mm_dd>');
+
+-- 2. Read last_revised_on after the claim, then end the series; next_on is the day after it
+SELECT last_revised_on FROM entities WHERE id = '<entity_id>';
+UPDATE entities
+SET skipped_count = skipped_count + 1, recalled_since = NULL, memory_state = 'learning',
+    next_on = '<last_revised_on + 1 day>', updated_at = now()
+WHERE id = '<entity_id>';
+
+INSERT INTO user_daily_activity (user_id, activity_date, skipped_count, updated_at)
+VALUES ('<user_id>', '<local_yyyy_mm_dd>', 1, now())
+ON CONFLICT (user_id, activity_date)
+DO UPDATE SET skipped_count = user_daily_activity.skipped_count + 1, updated_at = now();
+```
 
 ---
 
@@ -1286,8 +1314,10 @@ Every column across all 17 tables, and how the application uses it today.
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
 | `schedule_count` | ✅ ⬆ | Initial value on createEntity and createFirstEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
-| `recalled_since` | ✅ | reviseEntity sets it to the local day where null (after a successful claim); skipEntity sets it to NULL. Not in any DTO |
+| `recalled_since` | ✅ | reviseEntity reads it after a successful claim and sets it to the local day where null, to count the series; skipEntity sets it to NULL. Not in any DTO |
 | `last_revised_on` | ✅ 👁 | reviseEntity claims it for the local day; skipEntity moves it to the local day only where it is null or earlier. `answeredToday` in `POST /player/batch` is derived from it |
+| `memory_state` | ✅ ⚙ | Default `new` on INSERT; reviseEntity (after a successful claim) and skipEntity set `learning` or `memorized`. Not in any DTO |
+| `next_on` | ✅ | NULL on INSERT; reviseEntity (after a successful claim) and skipEntity set it. Not in any DTO |
 | `visibility` | ✅ 👁 | updateEntity, setEntityVisibility, setTopicVisibility; default `included` on create |
 | `recall_mode` | ✅ 👁 | createEntity, createFirstEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player reads it: `true` hides the blocks until "Show answer" |
 | `created_at` | ⚙ 👁 | |

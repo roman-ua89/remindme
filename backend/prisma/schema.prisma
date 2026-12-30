@@ -22,6 +22,13 @@ enum EntityVisibility {
   excluded
 }
 
+/// Memory state of a card: new = never answered, learning = answered, memorized = the series is at least 7 days long
+enum MemoryState {
+  new
+  learning
+  memorized
+}
+
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   email           String   @unique
@@ -217,6 +224,10 @@ model Entity {
   recalledSince DateTime?        @map("recalled_since") @db.Date
   /// Local day of the last answer (Done or Skip), moves forward only; a card counts as recalled once per day, when its first answer of that day is Done
   lastRevisedOn DateTime?        @map("last_revised_on") @db.Date
+  /// Memory state, saved with each answer and never by time alone; see lib/memory-state.ts
+  memoryState   MemoryState      @default(new) @map("memory_state")
+  /// Local day the card is due again: series day 3 or 7 (counted from recalledSince), today + 30 when memorized, the day after "Not yet"; null = never answered
+  nextOn        DateTime?        @map("next_on") @db.Date
   visibility    EntityVisibility @default(included)
   /// "Term first" switch: true = the Player shows the term and hides the blocks until "Show answer"; false = the whole card at once
   recallMode    Boolean          @default(true) @map("recall_mode")
