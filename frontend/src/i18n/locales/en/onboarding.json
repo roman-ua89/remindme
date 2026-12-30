@@ -53,6 +53,6 @@
     },
     "playerTip": {
         "title": "How revision works",
-        "body": "<bold>This is Revision.</bold> Read the card and try to recall it. Press <bold>I remember</bold> if you remembered it, <bold>Not yet</bold> if not: those cards come back sooner. <bold>Stop</bold> ends the session."
+        "body": "<bold>This is Revision.</bold> Read the term and recall what you know about it, then press <bold>Show answer</bold>. Press <bold>I remember</bold> if you got it, <bold>Not yet</bold> if not: those cards come back sooner. <bold>Stop</bold> ends the session."
     }
 }

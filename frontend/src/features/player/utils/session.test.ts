@@ -57,6 +57,7 @@ function makeSession(overrides: Partial<PlayerSessionState> = {}): PlayerSession
         shownEntityIds: [],
         batchTotal: 0,
         completedInBatch: 0,
+        rememberedInBatch: 0,
         status: 'playing',
         isAnswerShown: false,
         ...overrides,
@@ -70,6 +71,7 @@ describe('createEmptySession', () => {
             shownEntityIds: [],
             batchTotal: 0,
             completedInBatch: 0,
+            rememberedInBatch: 0,
             status: 'loading',
             isAnswerShown: false,
         });
@@ -159,7 +161,7 @@ describe('applyBatch', () => {
     });
 
     it('marks the session depleted and empties the pack', () => {
-        const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 1, isAnswerShown: true });
+        const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 1, rememberedInBatch: 2, isAnswerShown: true });
 
         const result = applyBatch(session, { items: [], shownEntityIds: [], depleted: true });
 
@@ -168,6 +170,7 @@ describe('applyBatch', () => {
             shownEntityIds: [],
             batchTotal: 0,
             completedInBatch: 0,
+            rememberedInBatch: 0,
             status: 'depleted',
             isAnswerShown: false,
         });
@@ -180,27 +183,54 @@ describe('applyBatch', () => {
 
         expect(result).toMatchObject({ status: 'playing', isAnswerShown: false });
     });
+
+    it('starts a new pack with nothing counted as remembered', () => {
+        const session = makeSession({ status: 'batchComplete', batchTotal: 3, completedInBatch: 3, rememberedInBatch: 2 });
+
+        const result = applyBatch(session, { items: [makeItem('e4')], shownEntityIds: [], depleted: false });
+
+        expect(result).toMatchObject({ status: 'playing', completedInBatch: 0, rememberedInBatch: 0 });
+    });
 });
 
 describe('advanceAfterAction', () => {
     it('removes the card from the queue and keeps playing while items remain', () => {
         const session = makeSession({ queue: [makeItem('e1'), makeItem('e2'), makeItem('e3')], batchTotal: 3 });
 
-        const result = advanceAfterAction(session, 'e2');
+        const result = advanceAfterAction(session, 'e2', 'done');
 
         expect(result).toMatchObject({
             status: 'playing',
             queue: [makeItem('e1'), makeItem('e3')],
             shownEntityIds: ['e2'],
             completedInBatch: 1,
+            rememberedInBatch: 1,
             batchTotal: 3,
         });
+    });
+
+    it('counts done and skip answers in the pack and ends it after the last card', () => {
+        const session = makeSession({ queue: [makeItem('e1'), makeItem('e2'), makeItem('e3')], batchTotal: 3 });
+
+        const afterDone = advanceAfterAction(session, 'e1', 'done');
+        const afterSkip = advanceAfterAction(afterDone, 'e2', 'skip');
+        const result = advanceAfterAction(afterSkip, 'e3', 'done');
+
+        expect(result).toMatchObject({ status: 'batchComplete', completedInBatch: 3, rememberedInBatch: 2 });
+    });
+
+    it('does not count a skipped card as remembered', () => {
+        const session = makeSession({ queue: [makeItem('e1'), makeItem('e2')], batchTotal: 2 });
+
+        const result = advanceAfterAction(session, 'e1', 'skip');
+
+        expect(result).toMatchObject({ status: 'playing', completedInBatch: 1, rememberedInBatch: 0 });
     });
 
     it('ends the batch once the last queued card is handled', () => {
         const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 2, completedInBatch: 1 });
 
-        const result = advanceAfterAction(session, 'e1');
+        const result = advanceAfterAction(session, 'e1', 'done');
 
         expect(result).toMatchObject({ status: 'batchComplete', queue: [], shownEntityIds: ['e0', 'e1'], completedInBatch: 2 });
     });
@@ -208,7 +238,7 @@ describe('advanceAfterAction', () => {
     it('hides the answer again for the next card after an answer', () => {
         const session = makeSession({ queue: [{ ...makeItem('e1'), blocks: [TEXT_BLOCK] }, makeItem('e2')], batchTotal: 2, isAnswerShown: true });
 
-        const result = advanceAfterAction(session, 'e1');
+        const result = advanceAfterAction(session, 'e1', 'done');
 
         expect(result).toMatchObject({ status: 'playing', isAnswerShown: false });
         expect(isAnswerHidden(result)).toBe(false);
@@ -217,7 +247,7 @@ describe('advanceAfterAction', () => {
     it('hides the answer again when the batch ends after an answer', () => {
         const session = makeSession({ queue: [makeItem('e1')], batchTotal: 1, isAnswerShown: true });
 
-        const result = advanceAfterAction(session, 'e1');
+        const result = advanceAfterAction(session, 'e1', 'done');
 
         expect(result).toMatchObject({ status: 'batchComplete', isAnswerShown: false });
     });

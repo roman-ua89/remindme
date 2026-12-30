@@ -246,7 +246,7 @@ In the interface the Player is called **Revision** (Повторення), its a
 - **Done** — increments `revised_count` for the current card; advances to the next item in the current pack.
 - **Skip** — increments `skipped_count` only (does not increment `revised_count`); advances to the next item in the current pack. Skip and Done differ only by which counter they update.
 - **Recall card** — a card with **Term first** on and at least one block shows only its title and a panel: "Try to recall it first", with a **Show answer** button. **Show answer** or **Space** opens the answer and shows the blocks. **Not yet** and **I remember** stay off until then. A card with no blocks, or with **Term first** off, is shown whole at once. Once the answer is open, focus moves to the first block. Every new recall card starts with its answer hidden. Once the answer is open, the **Blured by default** and **Blur right side by default** options no longer apply on a recall card.
-- **Pack complete** — when the current pack is exhausted, a modal offers **Get next 3** or **Go to Home**. The user stays on `/player` (no summary screen, no auto-redirect).
+- **Pack finished** — when the current pack is exhausted, a dialog shows the pack's result: two numbers, the cards answered **I remember** and the cards answered **Not yet**. It offers **Stop for today** (leaves the Player, like **Stop**) or **Next pack**. The user stays on `/player` until one of them is pressed (no auto-redirect).
 - **Round reset** — if the next pack is empty because every eligible card was already shown this round, shown ids are cleared and a new pack is dealt. Play continues.
 - **Empty scope** — if there are no eligible cards in scope, **Play** is disabled on the list row when possible; navigating to `/player` with an empty scope shows a depleted state (Home only).
 - **Keyboard** — while the answer is hidden, **Space** opens it (not when focus is on a button, link or other control, where Space keeps its own action), and **1** and **2** do nothing. When the answer is open, **1** marks Not yet (Skip) and **2** marks I remember (Done) for the card on screen. Ignored when Ctrl, Cmd, Alt or Shift is held, on key repeat, while typing in a field, while a Done or Skip request is pending, and between packs.
@@ -277,7 +277,7 @@ New-user onboarding: signed-in users see a tip that names their next step until 
 |-----|----------|------------|-------------|
 | **Tip 1 · Getting started**: the four steps (Create a category → Add a topic → Add a card → Build the card), the current one marked, and one line on what to do on this page | Home, Categories, Topics, Cards, Constructor | The user has never created a card | The user creates their first card (for good, even if they delete every card later), or presses **Got it** |
 | **Tip 2 · Ready to revise**: "Now you have something to revise.", and how to press **▶** next to a category, topic or card | The same five pages | The user has created a card, the library has one now, and the user has never opened the Player | The user opens the Player for the first time, or presses **Got it** |
-| **Tip 3 · How revision works**: Read the card, press **I remember** or **Not yet**, **Stop** ends the session | Player only, above the progress bar | The user opens the Player for the first time, while a card is on screen | The user presses **Got it** or leaves the Player. Never shown again |
+| **Tip 3 · How revision works**: Read the term and recall it, press **Show answer**, then **I remember** or **Not yet**; **Stop** ends the session | Player only, above the progress bar | The user opens the Player for the first time, while a card is on screen | The user presses **Got it** or leaves the Player. Never shown again |
 
 - **Got it** hides Tip 1 or Tip 2 for the rest of the browser tab's session. A new tab, or a visit after the tab was closed, shows the tip again as long as its rule still holds. Tip 3 has no such memory: it is tied to the first Player visit.
 - The first Player visit is recorded on the server as soon as the Player opens, so Tip 2 stays hidden after a reload or on another device. Player time or a revision is not needed.
@@ -333,7 +333,7 @@ Notes:
 2. First pack: up to 3 random cards at minimum `revised_count` in that category (only `visibility = included`)
 3. User reads the card. On a recall card the user presses **Show answer** (or Space) first, then reviews the whole card
 4. **Done** or **Skip** → matching counter incremented → next card in the current pack
-5. When the pack is empty → modal: **Get next 3** or **Go to Home**
+5. When the pack is empty → **Pack finished** dialog: the pack's two numbers, then **Stop for today** or **Next pack**
 6. Continue deals another pack, excluding cards already shown this round
 7. When a pack request is empty, the round resets and play continues from the current min pool
 
@@ -346,7 +346,7 @@ Notes:
 
 1. Topic detail → **Play** on a card row → **Player** (`/player?entityId=…`)
 2. That card is shown (pack of 1) if eligible
-3. **Done** or **Skip** → continue modal; next pack after a round reset is the same card again
+3. **Done** or **Skip** → **Pack finished** dialog; next pack after a round reset is the same card again
 
 **Stop at any time**
 

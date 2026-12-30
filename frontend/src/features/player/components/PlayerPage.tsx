@@ -156,7 +156,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             },
             {
                 onSuccess: () => {
-                    setSession((current) => advanceAfterAction(current, currentEntity.id));
+                    setSession((current) => advanceAfterAction(current, currentEntity.id, 'done'));
                 },
             },
         );
@@ -188,7 +188,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             },
             {
                 onSuccess: () => {
-                    setSession((current) => advanceAfterAction(current, currentEntity.id));
+                    setSession((current) => advanceAfterAction(current, currentEntity.id, 'skip'));
                 },
             },
         );
@@ -291,6 +291,8 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
             <PlayerBatchCompleteDialog
                 open={session.status === 'batchComplete'}
                 isLoading={fetchBatch.isPending}
+                rememberedCount={session.rememberedInBatch}
+                notYetCount={session.completedInBatch - session.rememberedInBatch}
                 onNextBatch={() => loadBatch(session.shownEntityIds)}
                 onHome={goHome}
             />

@@ -21,6 +21,7 @@ export function createEmptySession(): PlayerSessionState {
         shownEntityIds: [],
         batchTotal: 0,
         completedInBatch: 0,
+        rememberedInBatch: 0,
         status: 'loading',
         isAnswerShown: false,
     };
@@ -60,6 +61,7 @@ export function applyBatch(session: PlayerSessionState, result: FetchNextBatchRe
             shownEntityIds: [],
             batchTotal: 0,
             completedInBatch: 0,
+            rememberedInBatch: 0,
             status: 'depleted',
             isAnswerShown: false,
         };
@@ -71,15 +73,17 @@ export function applyBatch(session: PlayerSessionState, result: FetchNextBatchRe
         shownEntityIds: result.shownEntityIds,
         batchTotal: result.items.length,
         completedInBatch: 0,
+        rememberedInBatch: 0,
         status: 'playing',
         isAnswerShown: false,
     };
 }
 
-export function advanceAfterAction(session: PlayerSessionState, entityId: string): PlayerSessionState {
+export function advanceAfterAction(session: PlayerSessionState, entityId: string, answer: 'done' | 'skip'): PlayerSessionState {
     const nextQueue = session.queue.filter((item) => item.id !== entityId);
     const shownEntityIds = [...session.shownEntityIds, entityId];
     const completedInBatch = session.completedInBatch + 1;
+    const rememberedInBatch = session.rememberedInBatch + (answer === 'done' ? 1 : 0);
 
     if (nextQueue.length === 0) {
         return {
@@ -87,6 +91,7 @@ export function advanceAfterAction(session: PlayerSessionState, entityId: string
             queue: [],
             shownEntityIds,
             completedInBatch,
+            rememberedInBatch,
             status: 'batchComplete',
             isAnswerShown: false,
         };
@@ -97,6 +102,7 @@ export function advanceAfterAction(session: PlayerSessionState, entityId: string
         queue: nextQueue,
         shownEntityIds,
         completedInBatch,
+        rememberedInBatch,
         status: 'playing',
         isAnswerShown: false,
     };

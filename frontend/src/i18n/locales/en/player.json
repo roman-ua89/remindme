@@ -24,11 +24,9 @@
         "remaining_other": "{{count}} cards left in this pack"
     },
     "batchComplete": {
-        "title": "Batch complete",
-        "description_one": "You finished this pack. Get the next card or return Home.",
-        "description_other": "You finished this pack. Get the next {{count}} cards or return Home.",
-        "nextBatch_one": "Get next card",
-        "nextBatch_other": "Get next {{count}} cards"
+        "title": "Pack finished",
+        "stop": "Stop for today",
+        "next": "Next pack"
     },
     "depleted": {
         "title": "Nothing to revise",

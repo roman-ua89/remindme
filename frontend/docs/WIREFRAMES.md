@@ -1009,9 +1009,9 @@ Block previews on the card (same render as the constructor preview):
 
 Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
-### 8.2 Pack complete / depleted
+### 8.2 Pack finished / depleted
 
-**Pack complete** — the "Batch complete" dialog appears when the last card in the pack is Done or Skipped. It has no close button; the user stays on `/player`.
+**Pack finished** — this dialog appears when the last card in the pack is Done or Skipped. It shows two numbers: the cards answered **I remember** and the cards answered **Not yet**. It has no close button; the user stays on `/player` until a button is pressed.
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -1019,15 +1019,16 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
 │                                                                    │
-│                                                                    │
 │           ┌────────────────────────────────────────────┐           │
 │           │                                            │           │
-│           │ Batch complete                             │           │
+│           │ Pack finished                              │           │
 │           │                                            │           │
-│           │ You finished this pack. Get the next 3     │           │
-│           │ cards or return Home.                      │           │
+│           │ ┌──────────────────┐  ┌──────────────────┐ │           │
+│           │ │ 2                │  │ 1                │ │           │
+│           │ │ I remember       │  │ Not yet          │ │           │
+│           │ └──────────────────┘  └──────────────────┘ │           │
 │           │                                            │           │
-│           │ [ Go to Home ]   [ Get next 3 ]            │           │
+│           │ [ Stop for today ]   [ → Next pack ]       │           │
 │           │                                            │           │
 │           └────────────────────────────────────────────┘           │
 │                                                                    │
@@ -1037,8 +1038,9 @@ Search params (one required): `categoryId`, `topicId`, or `entityId`.
 
 | Element | Behavior |
 |---------|----------|
-| **Get next 3** | Accent button; fetches another pack (round reset if the scope was fully shown) |
-| **Go to Home** | Outline button; leaves the Player, like **Stop** |
+| **I remember** and **Not yet** tiles | Green and blue; each shows how many cards in this pack were answered that way |
+| **Stop for today** | Outline button; leaves the Player, like **Stop** |
+| **Next pack** | Green button with an arrow; fetches another pack (round reset if the scope was fully shown). It has the focus when the dialog opens, so a stray Space does not leave the Player |
 | **Stop** | Still available in the top bar |
 
 **Depleted** — "Nothing to revise" panel, shown when the scope has no eligible cards (on open, or after a failed round reset). Its only button is **Go to Home**.
