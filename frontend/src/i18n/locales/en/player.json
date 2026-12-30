@@ -1,14 +1,14 @@
 {
-    "title": "Player",
+    "title": "Revision",
     "stop": "Stop",
     "goHome": "Go to Home",
     "loading": "Loading revision pack…",
     "loadError": "Unable to load a revision pack.",
     "tryAgain": "Try again",
     "actions": {
-        "skip": "Skip",
-        "done": "Done",
-        "shortcuts": "Press <kbd>D</kbd> for Done or <kbd>S</kbd> for Skip"
+        "skip": "Not yet",
+        "done": "I remember",
+        "shortcuts": "Press <kbd>D</kbd> if you remember or <kbd>S</kbd> if not yet"
     },
     "progress": {
         "label": "Pack progress",
@@ -25,10 +25,10 @@
     },
     "depleted": {
         "title": "Nothing to revise",
-        "description": "This scope has no eligible cards. Add content or include cards in the Player, then try again."
+        "description": "This scope has no eligible cards. Add content or include cards in revision, then try again."
     },
     "time": {
-        "today": "Time in Player today · goal {{minutes}} min",
+        "today": "Revision time today · goal {{minutes}} min",
         "goalReached": "Daily goal of {{minutes}} min reached",
         "ofGoal": "of {{minutes}} min",
         "slashGoal": "/ {{minutes}} min"
@@ -36,7 +36,7 @@
     "nextDrop": {
         "waiting": "Next drop in {{minutes}} min",
         "capped": "{{max}}/{{max}} today",
-        "rule": "1 drop per {{minutes}} min in the Player, up to {{max}} a day"
+        "rule": "1 drop per {{minutes}} min of revision, up to {{max}} a day"
     },
     "playButton": {
         "noCards": "Category must have at least one card"

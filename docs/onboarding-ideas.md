@@ -14,7 +14,7 @@ Guests get a short section under the hero, replacing "Grow your tree" because st
 
 1. **Organize what you know.** Categories and topics, such as English › Verbs, hold your cards.
 2. **Build your cards.** Stack text, code, list and link blocks under a title.
-3. **Revise a few minutes a day.** Press Play, then mark each card Done or Skip.
+3. **Revise a few minutes a day.** Press Revise, then mark each card I remember or Not yet.
 4. **Watch your tree grow.** Daily revision earns drops that grow a sprout into an apple tree.
 
 The section has no button of its own, since sign-up stays in the hero. The tiles are compact, and below 768px the app shows its mobile placeholder, so no mobile layout is needed.
@@ -39,7 +39,7 @@ A signed-in user sees at most one tip at a time, always under the breadcrumbs an
 |-----|-------|-----------|-------------|
 | **1 · Getting started** (stepper) | Home, Categories, Topics, Cards, Constructor | No card has ever been created | The first card is created (for good), or "Got it" |
 | **2 · Now you have something to revise** | The same five pages | A card exists and the Player has never been opened | The Player is opened (for good), or "Got it" |
-| **3 · How the Player works** | Player only | The very first Player visit | Leaving the Player, or "Got it". Never again |
+| **3 · How revision works** | Player only | The very first Player visit | Leaving the Player, or "Got it". Never again |
 
 Tip 2 takes Tip 1's place once the first card exists. Tip 3 appears only inside the Player.
 
@@ -108,7 +108,7 @@ It shows while a card exists, the Player has never been opened, and "Got it" was
 
 | Page | Text after the title |
 |------|----------------------|
-| Cards | Press **▶** next to it to revise it in the Player. The same button on a category or topic starts the Player with all its cards. |
+| Cards | Press **▶** next to it to revise it. The same button on a category or a topic revises all the cards inside it. |
 | Topics | Press **▶** next to a topic to revise all its cards. The same button works on a category or a single card. |
 | Categories | Press **▶** next to a category to revise all its cards. The same button works on a topic or a single card. |
 | Home | Press **▶** next to a category, topic or card to revise it. Link "Open my categories" → `/categories`. |
@@ -120,7 +120,7 @@ The ring marks the ▶ to press next: on Cards, the first included card (hidden 
 
 **Existing accounts** are covered too: the migration sets both flags from existing data. `first_entity_created_at` comes from the earliest card, or from now if the account has daily activity but no card left; `player_opened_at` comes from any Player time or revision. An account with no cards and no history sees Tip 1; one with cards but no Player history sees Tip 2, then Tip 3.
 
-### Tip 3: "How the Player works"
+### Tip 3: "How revision works"
 
 Tip 3 appears only on the very first Player visit. Design: frame 7 of the journey stepper board.
 
@@ -128,7 +128,7 @@ It shows when the Player opens while `playerOpened` is false. That value is read
 
 It shows only while a card is on screen: not while the pack loads, on an error, when the session is depleted, or under the batch-complete dialog. A first visit with nothing to show still counts as opened, so the tip is never seen, which is accepted.
 
-It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How the Player works" and reads: "**This is the Player.** Read the card and try to recall it. Press **Done** if you remembered it, **Skip** if not: skipped cards come back sooner. **Stop** ends the session." The Skip and Done pair gets the Sun ring.
+It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How revision works" and reads: "**This is Revision.** Read the card and try to recall it. Press **I remember** if you remembered it, **Not yet** if not: those cards come back sooner. **Stop** ends the session." The Not yet and I remember pair gets the Sun ring.
 
 ### Remembering "Got it"
 
@@ -137,10 +137,10 @@ Pressing "Got it" on Tip 1 or Tip 2 sets a boolean in `sessionStorage`: `remindm
 ### Accessibility
 
 - Each tip is a labelled `<section>`, so it works as a landmark. Tips are not announced (no `aria-live`) and never take focus.
-- "Got it" is a real button. Focus moves to the next focusable element after the tip, not to `<body>`. On Tip 3 that is Done, or the next element if Done is disabled.
+- "Got it" is a real button. Focus moves to the next focusable element after the tip, not to `<body>`. On Tip 3 that is I remember, or the next element if I remember is disabled.
 - The ring is visual only, because each tip names its control in the text.
-- Tip 1's stepper is an ordered list with visually hidden state text. Tip 2's ▶ is read through its own `aria-label`, and its text says "Press ▶ (Play)" in a hidden part.
-- Tip 3 comes before the card and the Skip and Done buttons in the DOM, and takes no focus. **D** and **S** keep working while it is open.
+- Tip 1's stepper is an ordered list with visually hidden state text. Tip 2's ▶ is read through its own `aria-label`, and its text says "Press ▶ (Revise)" in a hidden part.
+- Tip 3 comes before the card and the Not yet and I remember buttons in the DOM, and takes no focus. **D** and **S** keep working while it is open.
 
 ### Implementation
 

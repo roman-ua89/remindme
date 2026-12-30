@@ -14,7 +14,7 @@
         "edited": "Edited {{date}}",
         "revised_one": "{{count}} revised",
         "revised_other": "{{count}} revised",
-        "play": "Play card",
+        "play": "Revise card",
         "edit": "Edit card",
         "remove": "Remove card",
         "removeTitle": "Remove card?",
@@ -23,8 +23,8 @@
     },
     "visibility": {
         "label": "Card visibility",
-        "shown": "Shown in the Player",
-        "hidden": "Hidden from the Player"
+        "shown": "Included in revision",
+        "hidden": "Not included in revision"
     },
     "marker": {
         "label": "Card marker",
