@@ -2,7 +2,7 @@
 
 Status: **research done 2026-12-24, plan and design settled 2026-12-30.** What is already implemented is marked in §6. Direction chosen by the user: **memory progress** (§5). All decisions are listed in §8.
 
-A real new user took RemindMe for a learning progress tracker. This document says why, what to change on each screen, and how progress fits in once the idea of the app is clear. The new screens are drawn on the canvas "RemindMe Home", in the row "After · first-impression plan" (§2). If a board and this document differ, this document is right.
+A real new user took RemindMe for a learning progress tracker. This document says why, what to change on each screen, and how progress fits in once the idea of the app is clear. The new screens are drawn on the canvas "RemindMe Home", on the boards listed in §2. If a board and this document differ, this document is right.
 
 **How it was checked.** The guest Home and the Home of an empty account were opened in the browser with the current code; the other screens were read from the code and the canvas. It is one user's reaction, so §7 repeats the test after the changes.
 
@@ -30,17 +30,19 @@ The user read the screen correctly: for a new account it is a tracker.
 
 ## 2. The design on the canvas
 
-Build from the boards in the row "After · first-impression plan". The old boards stay on the canvas for comparison only.
+Since 2026-12-30 the new design is on the main boards, under their old names. Build from these. Boards titled "Backup · …" and the files in `_backup/` are old copies: ignore them.
 
-| Build from | Replaces | What changed | Section |
-|------------|----------|--------------|---------|
-| "After · First run" | "First-run tips · Journey stepper (chosen)" | The example card instead of the tree and charts; new three-step stepper on all frames | §3.1, §3.5 |
-| "After · Guest home" | "Guest home · variant A · split hero" | Example card on the right, three steps, new footer | §3.2 |
-| "After · Revision, term first" | "Player · recall mode (proposal)" | The main Player state, with "answer shown", "already answered today" and "pack finished" | §3.4, §5.4 |
-| "After · Revision templates" | "Player · List", "Player · Text + Code + Code (hidden)", "Player · Text + Text + Link" | New buttons and sample cards (below); these are now the "answer shown" state | §3.3, §3.4 |
-| "After · Constructor" | "Constructor · colourful" | Title = term, blocks = definition or fact; "Term first" switch on by default | §3.5 |
-| "After · Card states and list rows" | "Styleguide" → *Entity list* | State chip on card rows, meter on topic and category rows | §5.2 |
-| "After · Home, state C" | "main page, logged in" | State bar instead of the three library counters; new drop texts | §5.3 |
+| Board | What is new on it | Section |
+|-------|-------------------|---------|
+| "First-run tips · Journey stepper (chosen)" | The example card instead of the tree and charts; new three-step stepper on all frames | §3.1, §3.5 |
+| "Guest home · variant A · split hero" | Example card on the right, three steps, new footer | §3.2 |
+| "Player · recall mode (proposal)" | The main Player state, with "answer shown", "already answered today" and "pack finished". No longer a proposal, despite the name | §3.4, §5.4 |
+| "Player · List", "Player · Text + Code + Code (hidden)", "Player · Text + Text + Link" | New buttons and sample cards (below); these are now the "answer shown" state | §3.3, §3.4 |
+| "Constructor · colourful" | Title = term, blocks = definition or fact; "Term first" switch on by default | §3.5 |
+| "Styleguide" → *Card states*, *Memory meter*, *List rows · after* | State chip on card rows, meter on topic and category rows | §5.1, §5.2 |
+| "main page, logged in" | State bar instead of the three library counters; new drop texts; new footer | §5.3 |
+
+**What a board does not show stays as it is in the app.** This covers the hover hints in the Constructor ("A text block will be added here"), hovered, hidden and marked list rows, and the header timer and language switcher of a signed-in user. The empty Categories, Category and Topic pages with the stepper have no board either: take their texts from §3.5.
 
 The boards are in English; the Ukrainian texts are in this document. On every board, "entity / entities" is "card / cards" (already so in the app).
 
@@ -112,7 +114,7 @@ If there is no card to revise (all deleted or hidden), "Повторити мо�
 
 ### 3.2 Guest Home
 
-Board: "After · Guest home". The base is the old "variant A · split hero", so the example card is visible at 1280×800 without scrolling. In its right column the tree and Player mock-ups are replaced by the example card with its switch.
+Board: "Guest home · variant A · split hero". The example card with its switch is in the right column, visible at 1280×800 without scrolling.
 
 | Element | Now | New |
 |---------|-----|-----|
@@ -122,7 +124,6 @@ Board: "After · Guest home". The base is the old "variant A · split hero", so 
 | Button and hint | Створити обліковий запис · Займе близько 30 секунд. | No change |
 | Second button | – | "Як це працює" / "See how it works", outline; scrolls to the three steps |
 | Caption under the example card | – | "Спробуйте: натисніть «Показати відповідь»." / "Try it: press “Show answer”." |
-| "Free", "No ads" chips on the board | – | Remove (the app no longer says "free") |
 
 "How it works" goes from four steps to three. The step about categories goes away, because they are not the point; they stay visible in the picture of step 3. The tree moves into step 3.
 
@@ -136,7 +137,7 @@ Heading: "Три кроки, щоб запам’ятати" / "Three steps to r
 
 **Picture rules:** real card text and no grey bars; no timer; no "entity"; the address bar shows only `remindme.app`; one set per language (`step-1.uk.png`, `step-1.en.png`), chosen by the current language. The pictures show the finished screens, so they are made after the rows and meters of §5.2 (§6).
 
-**Below the steps.** Variant A had two more sections, "What people use it for" and "Why it sticks". Both go away. What stays:
+**Below the steps:**
 
 | Part | Text |
 |------|------|
@@ -144,13 +145,13 @@ Heading: "Три кроки, щоб запам’ятати" / "Three steps to r
 | Dark block, text | "Запишіть термін і його визначення або факт, а завтра згадайте. Ваше дерево починається з паростка." / "Write down a term and its definition or a fact, then recall it tomorrow. Your tree starts as a sprout." |
 | Dark block, button | "Створити обліковий запис" / "Create an account" |
 | Footer, under the logo | "Ваші власні картки, кілька хвилин повторення на день." / "Your own cards, revised a few minutes a day." |
-| Footer, "Продукт" / "Product" | "Як це працює" / "How it works" → scrolls to the three steps; "Що нового" / "What's new" → nowhere yet |
+| Footer, "Продукт" / "Product" | "Як це працює" / "How it works" → for a guest, the three steps on the guest Home, from any page; for a signed-in user it leads nowhere yet; "Що нового" / "What's new" → nowhere yet |
 | Footer, "Допомога" / "Help" | "Надіслати відгук" / "Send feedback" → `/feedback`, as today; "Про застосунок" / "About" → nowhere yet |
 | Footer, bottom line | "© 2026 RemindMe", "версія …" / "version …" and the button "Знайшли помилку?" / "Found a bug?", which works as today |
 
-The pages "Що нового" and "Про застосунок" do not exist yet; the user will add them later. Until then these two links have no `href` and carry `aria-disabled="true"`, so a click does not reload the page or change the address.
+The pages "Що нового" and "Про застосунок" do not exist yet; the user will add them later. Until then these two links, and "Як це працює" for a signed-in user, have no `href` and carry `aria-disabled="true"`, so a click does not reload the page or change the address.
 
-This footer is only on the guest Home. All other pages keep the current one-line `AppFooter`, so Home still fits 1280×800 (§5.3).
+Decided on 2026-12-30: this footer goes on **every page except the Player**, which has no footer. It replaces the one-line `AppFooter` in step 8b (§6). On the boards it is drawn on every page that had a footer, and on Account settings and Administration, which had none.
 
 ### 3.3 Words
 
@@ -172,7 +173,7 @@ Only visible text changes. Names in code (`player`, `entity`, `skip`, routes, AP
 
 ### 3.4 Player: term first, then the answer
 
-Board: "After · Revision, term first". The base is the old "Player · recall mode (proposal)". This reverses decision §5.5 in [REDESIGN-PLAN.md](../frontend/docs/REDESIGN-PLAN.md), which skipped the board.
+Board: "Player · recall mode (proposal)". This reverses decision §5.5 in [REDESIGN-PLAN.md](../frontend/docs/REDESIGN-PLAN.md), which skipped the board.
 
 | | Term only | Answer shown |
 |---|-----------|--------------|
@@ -182,12 +183,11 @@ Board: "After · Revision, term first". The base is the old "Player · recall mo
 | "Ще ні" / "Пам’ятаю" | Both in place but disabled, so nothing moves | Active |
 | Hint under the buttons | "Кнопки стануть активними після відповіді." / "The buttons work once you see the answer." | "**1** – ще ні, **2** – пам’ятаю" / "**1** not yet, **2** I remember" |
 
-What differs from the old board:
+Details:
 
-- Remove the "Day 7 streak" chip; the app has no streak.
-- The button stays "Показати відповідь" and does not become "Показати визначення": the card may hold a fact, code or a list.
-- Disabled "Пам’ятаю": text `#3D5C31` on `#C3DBB6` (the app's token, 5.1:1). The board's white text is only 1.5:1.
-- "Skip" was active before the answer; now both buttons wait for it.
+- There is no streak chip; the app has no streak.
+- The button is "Показати відповідь", not "Показати визначення": the card may hold a fact, code or a list.
+- Disabled "Пам’ятаю": text `#3D5C31` on `#C3DBB6` (the app's token, 5.1:1).
 
 Rules:
 
@@ -234,7 +234,7 @@ Rules:
 - After Save the user lands on the topic page, where step 2 is current and a ring marks the card's ▶. "Назад" / "Back" returns to Home.
 - A card cannot be moved to another topic today, so renaming is the only way to reorganize. Moving cards is a separate task.
 
-**Constructor** (board "After · Constructor", for every card, not only the first):
+**Constructor** (board "Constructor · colourful", for every card, not only the first):
 
 | Element | Change |
 |---------|--------|
@@ -287,7 +287,7 @@ stateDiagram-v2
 
 ### 5.2 List rows
 
-Board "After · Card states and list rows". Only the right-hand details change; the row, buttons and markers stay.
+Board "Styleguide" → *Card states*, *Memory meter*, *List rows · after*. Only the right-hand details change; the row, buttons and markers stay.
 
 | Row | Now | New |
 |-----|-----|-----|
@@ -303,7 +303,7 @@ The old percentage goes away: it shows the current Player round and drops back t
 
 ### 5.3 Home, state C
 
-Board "After · Home, state C". The layout stays; keep it within 1280×800 without scrolling.
+Board "main page, logged in". The layout stays; everything above the footer fits within 1280×800 without scrolling. The footer (§3.2) comes below it.
 
 | Place | Change |
 |-------|--------|
@@ -394,7 +394,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 |------|------|---------|-------|
 | ✅ 2026-12-30 | 1 | Words and example names (§3.3) | – |
 | ✅ 2026-12-30 | 2a | Constructor: labels, hints and the "Term first" switch (§3.5, table "Constructor"), with the `recall_mode` column in the database and the API (§5.5). The Player does not use it yet | 1 |
-| ⬜ | 2b | Player: term first, then the answer: panel, buttons, hints, keys, focus, cards without blocks, cards with the switch off (§3.4 up to "Pack finished"). The hint for a card already answered today comes in step 3 | 2a |
+| ✅ 2026-12-30 | 2b | Player: term first, then the answer: panel, buttons, hints, keys, focus, cards without blocks, cards with the switch off (§3.4 up to "Pack finished"). The hint for a card already answered today comes in step 3 | 2a |
 | ⬜ | 2c | Player: the "Pack finished" dialog with its two numbers, and Tip 3 (§3.4), both without "tomorrow" | 2b |
 | ⬜ | 3 | Drops for recalled cards, the new tree stages, the drops chip and the "already answered today" hint in the Player (§5.4), the drop texts from §5.3, with `last_revised_on`, `recalled_since` and `recalled_count` | 2b |
 | ⬜ | 4 | First card without a category, new stepper (§3.5) | 2a |
@@ -405,9 +405,10 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ⬜ | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |
 | ⬜ | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away | 6b |
 | ⬜ | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |
-| ⬜ | 9 | **Repeat the test (§7)** | 1–8 |
+| ⬜ | 8b | The same footer on every page except the Player: it replaces `AppFooter`, and the Player shows no footer (§3.2) | 8 |
+| ⬜ | 9 | **Repeat the test (§7)** | 1–8b |
 
-Decided on 2026-12-30: steps 1–8 are all done before the test, so there are no interim texts or pictures, and new people see the final app. Do not release the steps one by one: between them a text can name something that comes later. After 2a the Constructor mentions "Show answer", which appears in 2b; after 4 the stepper on Home names "Revise my cards", which appears in 5c. Leave such texts as they are. The one exception is "tomorrow" in Tip 3 and "Pack finished": it is added only in 6b, when it becomes true.
+Decided on 2026-12-30: steps 1–8b are all done before the test, so there are no interim texts or pictures, and new people see the final app. Do not release the steps one by one: between them a text can name something that comes later. After 2a the Constructor mentions "Show answer", which appears in 2b; after 4 the stepper on Home names "Revise my cards", which appears in 5c. Leave such texts as they are. The one exception is "tomorrow" in Tip 3 and "Pack finished": it is added only in 6b, when it becomes true.
 
 Each step also updates the docs it makes outdated: [PRODUCT.md](../frontend/docs/PRODUCT.md), [PLAYER.md](../frontend/docs/PLAYER.md), [METRICS.md](../frontend/docs/METRICS.md), [WIREFRAMES.md](../frontend/docs/WIREFRAMES.md), [onboarding-ideas.md](onboarding-ideas.md), and [score-progression.md](score-progression.md), whose rules §5.4 replaces. The new card order also touches [DATABASE.md](../frontend/docs/DATABASE.md), the backend [ARCHITECTURE.md](../backend/docs/ARCHITECTURE.md) and [DATA-FLOWS.md](../backend/docs/DATA-FLOWS.md), and the Player line in [CLAUDE.md](../CLAUDE.md): all of them describe `schedule_count`.
 
@@ -415,7 +416,7 @@ Each step also updates the docs it makes outdated: [PRODUCT.md](../frontend/docs
 
 ## 7. Repeat the test
 
-Show the page to 3–5 people who have not seen the app, after steps 1–8 of §6. They see the finished design, card states included.
+Show the page to 3–5 people who have not seen the app, after steps 1–8b of §6. They see the finished design, card states included.
 
 1. **Guest Home for 5 seconds,** then hide it: "What is this app? Where do the cards in it come from? What could you put on one?"
 2. **New account:** "Do what you think you should do first." Say nothing and note the first click and where they stop.
@@ -449,9 +450,11 @@ All made by the user. There are no open questions; nothing blocks the work in §
 
 | Detail | Choice | Section |
 |--------|--------|---------|
-| Where is the new footer? | Only on the guest Home; other pages keep the current one | §3.2 |
+| Where is the new footer? | On every page except the Player, which has none (decided by the user on 2026-12-30) | §3.2 |
 | Colour of "Відкрити мої категорії" in state C | Accent, as today; green only next to "Повторити мої картки" | §3.1 |
-| Header timer in states A and B | Hidden on every page | §3.1 |
+| Header timer in states A and B | Hidden on every page. In state C it stays, although the boards do not draw it (confirmed by the user on 2026-12-30) | §3.1 |
+| "Як це працює" in the footer for a signed-in user | Leads nowhere yet (decided by the user on 2026-12-30) | §3.2 |
+| States the new boards do not draw | Stay as in the app (decided by the user on 2026-12-30) | §2 |
 | First card when a category exists but no topic does | "Мої картки › Перші картки" is created | §3.5 |
 | "Згадано" in the daily chart | Counts every press, as today, so it can differ from the drops | §5.3 |
 | "Змінено…" in the card row | Goes away; "Повторено…" takes its place | §5.2 |

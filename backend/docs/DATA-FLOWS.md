@@ -1220,7 +1220,7 @@ Every column across all 17 tables, and how the application uses it today.
 | `skipped_count` | ⬆ 👁 | skipEntity only |
 | `schedule_count` | ✅ ⬆ | Initial value on createEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
 | `visibility` | ✅ 👁 | updateEntity, setEntityVisibility, setTopicVisibility; default `included` on create |
-| `recall_mode` | ✅ 👁 | createEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player does not read it yet |
+| `recall_mode` | ✅ 👁 | createEntity, updateEntity (the "Term first" switch); default `true` on create and in the migration. The Player reads it: `true` hides the blocks until "Show answer" |
 | `created_at` | ⚙ 👁 | |
 | `updated_at` | ⚙ | Auto on UPDATE |
 

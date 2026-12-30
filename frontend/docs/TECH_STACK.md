@@ -465,7 +465,7 @@ Install extensions incrementally (e.g. `@tiptap/starter-kit`, `@tiptap/extension
 | **MVP languages** | **`javascript`** and **`typescript`** only — map to `@codemirror/lang-javascript` (`javascript()` and `javascript({ typescript: true })`) |
 | **Default language** | `javascript` when a new Code block is inserted |
 | **Basic setup** | `basicSetup={{ lineNumbers: true }}`; language highlighting via `extensions` from `getLanguageExtension(language)` — must support **`javascript`** and **`typescript`** in MVP |
-| **Preview styling** | Reuse the same CodeMirror instance/config with `editable={false}` inside block preview chrome; match editor theme via Tailwind; when `blurredByDefault` is true, apply click-to-reveal blur |
+| **Preview styling** | Reuse the same CodeMirror instance/config with `editable={false}` inside block preview chrome; match editor theme via Tailwind; when `blurredByDefault` is true, apply click-to-reveal blur. In the Player the blur applies only when **Term first** is off; a recall card shows its code once the answer is open ([PLAYER.md §4](PLAYER.md)) |
 
 Install:
 
@@ -567,6 +567,7 @@ Button variants are CVA variants in `components/ui/button.tsx`:
 | `default` | Accent (terracotta) primary actions |
 | `positive` | Green confirm actions, e.g. Done in the Player |
 | `secondary` | Light blue alternative actions, e.g. Skip in the Player |
+| `reveal` | Solid blue Show answer in the Player |
 | `stop` | Red-tinted stop action (Player Stop) |
 | `outline` | Secondary actions on a panel background, e.g. Back in the Constructor |
 | `ghost` | Low-emphasis actions |

@@ -4,7 +4,7 @@ Part 1 (guests) and part 2 (new users) are both implemented, part 2 in task 78 a
 
 **The problem.** The guest Home hero already says what RemindMe is, but not how the app is used. A new user who signs in finds empty pages that only ask for the next item, with nothing explaining the app as a whole.
 
-**Design:** canvas "RemindMe Home", boards **"Main page day (not logged in user)"** (the section in place) and **"Guest Home · How it works (variant A, chosen)"**.
+**Design:** canvas "RemindMe Home", boards **"Main page day (not logged in user)"** (the section in place) and **"Guest Home · How it works (variant A, chosen)"**. Both left the canvas on 2026-12-30 and are kept in its files as `project/_backup/2026-12-30/MainDesignCopy.dc.html` and `GuestOnboarding.dc.html`. The new guest Home, with three steps, is on the board **"Guest home · variant A · split hero"**; see [first-impression-research.md](first-impression-research.md) §3.2.
 
 ---
 
@@ -31,7 +31,7 @@ The hero's "See how it works" becomes **"Create a free account"** (with "Free. T
 
 ## 2. First-run guidance for new users
 
-**Decision: the "Getting started" journey stepper.** Design: canvas "RemindMe Home", board **"First-run tips · Journey stepper (chosen)"**. The design may still change.
+**Decision: the "Getting started" journey stepper.** Design: canvas "RemindMe Home", board **"First-run tips · Journey stepper (chosen)"**. Since 2026-12-30 this board shows the new three-step stepper, described in [first-impression-research.md](first-impression-research.md) §3.5; the four-step one below is in `project/_backup/2026-12-30/FirstRunStepper.dc.html`.
 
 A signed-in user sees at most one tip at a time, always under the breadcrumbs and title row.
 
@@ -128,7 +128,7 @@ It shows when the Player opens while `playerOpened` is false. That value is read
 
 It shows only while a card is on screen: not while the pack loads, on an error, when the session is depleted, or under the batch-complete dialog. A first visit with nothing to show still counts as opened, so the tip is never seen, which is accepted.
 
-It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How revision works" and reads: "**This is Revision.** Read the card and try to recall it. Press **I remember** if you remembered it, **Not yet** if not: those cards come back sooner. **Stop** ends the session." The Not yet and I remember pair gets the Sun ring.
+It sits under the title row, above the progress bar. "Got it" or leaving the Player hides it for the rest of the session, and it never returns once the POST has succeeded. It uses Tip 2's green panel under the header "How revision works" and reads: "**This is Revision.** Read the card and try to recall it. Press **I remember** if you remembered it, **Not yet** if not: those cards come back sooner. **Stop** ends the session." The Sun ring is on **Show answer** while the answer is hidden, and on the Not yet and I remember pair once it is shown.
 
 ### Remembering "Got it"
 
@@ -137,10 +137,10 @@ Pressing "Got it" on Tip 1 or Tip 2 sets a boolean in `sessionStorage`: `remindm
 ### Accessibility
 
 - Each tip is a labelled `<section>`, so it works as a landmark. Tips are not announced (no `aria-live`) and never take focus.
-- "Got it" is a real button. Focus moves to the next focusable element after the tip, not to `<body>`. On Tip 3 that is I remember, or the next element if I remember is disabled.
+- "Got it" is a real button. Focus moves to the next focusable element after the tip, not to `<body>`. On Tip 3 that is Show answer while the answer is hidden, then I remember, or the next element if I remember is disabled.
 - The ring is visual only, because each tip names its control in the text.
 - Tip 1's stepper is an ordered list with visually hidden state text. Tip 2's ▶ is read through its own `aria-label`, and its text says "Press ▶ (Revise)" in a hidden part.
-- Tip 3 comes before the card and the Not yet and I remember buttons in the DOM, and takes no focus. **D** and **S** keep working while it is open.
+- Tip 3 comes before the card and the Not yet and I remember buttons in the DOM, and takes no focus. The keys (Space, **1** and **2**) keep working while it is open.
 
 ### Implementation
 

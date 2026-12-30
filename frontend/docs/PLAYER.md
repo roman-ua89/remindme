@@ -10,7 +10,7 @@ Product behavior is summarized in [PRODUCT.md §3.5](PRODUCT.md). This document 
 
 ## 1. What the Player is
 
-The Player (`/player`) is where the user revises information they already added. It shows **one card at a time** as a read-only preview (title + constructor blocks).
+The Player (`/player`) is where the user revises information they already added. It shows **one card at a time** as a read-only preview (title + constructor blocks). On a recall card the blocks stay hidden until the answer is shown (§4).
 
 **Done** and **Skip** both advance to the next card. They only differ by which counter they increment:
 
@@ -66,6 +66,7 @@ Session state lives in `PlayerPage` (React state), not Zustand and not the datab
 | `batchTotal` | Pack size when the pack arrived (may be fewer than 10) |
 | `completedInBatch` | How many cards in this pack were advanced (Done or Skip) |
 | `status` | `loading` · `playing` · `batchComplete` · `depleted` · `error` |
+| `isAnswerShown` | The answer of the card on top of the queue is open. It is `false` for every new card (see Answer and keys) |
 
 `shownEntityIds` is **per round**, not per Player visit. A new round starts when the API returns an empty pack while shown ids are non-empty.
 
@@ -80,6 +81,30 @@ While a pack is active, a shadcn `Progress` bar tracks **this pack only** — no
 | Bar | `(completedInBatch / batchTotal) * 100` |
 
 After the last Done/Skip, the bar is full and the continue modal opens. **Get next 3** resets `batchTotal`, `completedInBatch`, and `queue`.
+
+### Answer and keys
+
+A card has two states. `isAnswerHidden(session)` decides which one is on screen: it is true when the card on top of the queue has `recallMode` on, has at least one block, and `isAnswerShown` is `false`.
+
+| State         | When                                         | On screen                                                                                                                                                                                                           |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Answer hidden | Recall card with blocks, answer not open     | The title and `RecallPanel`: "Try to recall it first" and **Show answer**. The blocks are not rendered. **Not yet** and **I remember** are disabled, and the hint reads "The buttons work once you see the answer." |
+| Whole card    | Recall switch off, no blocks, or answer open | The title and all blocks, as before. Both buttons are on                                                                                                                                                            |
+
+- `showAnswer(session)` sets `isAnswerShown` to `true`. It runs from **Show answer** or from Space.
+- `applyBatch` and `advanceAfterAction` set `isAnswerShown` back to `false`, so each new card starts hidden when it is a recall card.
+- On a recall card, `PlayerPreview` renders copies of the blocks made by `openBlurredBlocks` (`utils/open-blurred-blocks.ts`): code blocks drop `blurredByDefault`, and list blocks drop `blurRightSideByDefault`. So the code and the right column show at once when the answer is open. The stored card is not changed, and non-recall cards keep their blur.
+- When the answer opens, `PlayerPreview` moves focus to the wrapper of the first block (`tabIndex -1`), so the next key works on the card.
+
+Keys (window `keydown` in `PlayerPage`):
+
+| Key       | Answer hidden                                                                                                         | Answer open           |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| **Space** | Opens the answer, unless focus is on an enabled button, link or `role="button"` (there Space keeps its normal action) | Nothing               |
+| **1**     | Nothing                                                                                                               | Skip (**Not yet**)    |
+| **2**     | Nothing                                                                                                               | Done (**I remember**) |
+
+Ignored with Ctrl, Cmd, Alt or Shift, on key repeat, while typing in a field, while a Done or Skip request runs, and when the session is not `playing`.
 
 ---
 
@@ -199,8 +224,9 @@ The first Player visit shows **How revision works** (Tip 3, [PRODUCT.md §3.6](P
 - **Read once:** on mount `PlayerPage` calls `queryClient.ensureQueryData({ queryKey: queryKeys.stats.library, queryFn: getLibraryStats })`. It answers from the cache when the stats are there and fetches them otherwise (for example when `/player` is opened directly). If `playerOpened` is `false`, the tip shows and the page writes `playerOpened: true` into the cache with `setQueryData` (which also hides Tip 2 in this tab) and sends `POST /player/opened`. A failed read shows no tip. A failed `POST` is ignored: the server flag stays `false`, so the next visit shows the tip again.
 - **Held in page state:** the decision stays in `PlayerPage` state, so a later refetch (for example after the first time report) doesn't hide it. A remount, such as a scope change (the route `key`), reads the cache, which by then says `true`.
 - **Only with a card on screen:** the tip renders while `session.status === 'playing'`, so it is also hidden while a pack loads, on an error, in the depleted state and under the batch-complete dialog. A first visit with no card to show still counts as opened, so the tip is never seen.
-- **Hidden by "Got it"** (focus moves to **I remember**, or to the next focusable element when I remember is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
-- **Keyboard:** the tip never takes focus, and **D** / **S** keep working while it is open. `PlayerActions` is highlighted (`isHighlighted`) while the tip shows and exposes **Done** through `doneButtonRef`.
+- **Hidden by "Got it"** (focus moves to **Show answer** while the answer is hidden; otherwise to **I remember**, or to the next focusable element when I remember is disabled because a request is running), or when the page is left. It never comes back, because `playerOpened` is now `true`.
+- **Ring:** while the tip shows and the answer is hidden, the ring is on **Show answer** (`RecallPanel`, `isHighlighted`). Once the answer opens, the ring moves to the Not yet / I remember pair (`PlayerActions`, `isHighlighted`). A whole card gets the ring on the pair.
+- **Keyboard:** the tip never takes focus, and the keys in §4 keep working while it is open. `PlayerActions` exposes **Done** through `doneButtonRef`, and `RecallPanel` exposes **Show answer** through `showAnswerRef`.
 
 ---
 
@@ -211,7 +237,8 @@ features/player/
   constants.ts                      # PLAYER_BATCH_SIZE = 10
   api.ts                            # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
   types.ts                          # PlayerScope, PlayerSessionState, PlayerBatchItem
-  utils/session.ts                  # queue, shown ids, round reset, progress helpers
+  utils/session.ts                  # queue, shown ids, round reset, progress helpers, answer state
+  utils/open-blurred-blocks.ts      # recall card: code / list blur off once the answer is open
   queries/use-player-batch.ts       # fetch / refill pack
   queries/use-mark-done.ts          # revised_count + 1
   queries/use-mark-skip.ts          # skipped_count + 1
@@ -221,8 +248,10 @@ features/player/
   components/
     PlayerPage.tsx                  # session orchestration
     PlayerProgress.tsx              # pack Progress bar
-    PlayerPreview.tsx               # EntityReadOnlyContent
-    PlayerActions.tsx               # Done / Skip
+    PlayerPreview.tsx               # EntityReadOnlyContent; markers on the breadcrumb row; RecallPanel until the answer opens
+    PlayerActions.tsx               # Done / Skip; off while the answer is hidden
+    RecallPanel.tsx                 # "Try to recall it first" panel with Show answer
+    Kbd.tsx                         # key chip for Player hints
     PlayerBatchCompleteDialog.tsx   # Next 10 / Home
     PlayerDepleted.tsx              # empty scope
     PlayButton.tsx                  # list-row entry

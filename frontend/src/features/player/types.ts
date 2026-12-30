@@ -28,6 +28,8 @@ export type PlayerSessionState = {
     batchTotal: number;
     completedInBatch: number;
     status: PlayerSessionStatus;
+    /** The head card's answer is open; a recall-mode card with blocks hides them until then. Reset for every new card. */
+    isAnswerShown: boolean;
 };
 
 export type PlayerBatchProgress = {

@@ -22,7 +22,23 @@ export function createEmptySession(): PlayerSessionState {
         batchTotal: 0,
         completedInBatch: 0,
         status: 'loading',
+        isAnswerShown: false,
     };
+}
+
+/** Opens the answer of the card on top of the queue. */
+export function showAnswer(session: PlayerSessionState): PlayerSessionState {
+    return {
+        ...session,
+        isAnswerShown: true,
+    };
+}
+
+/** The head card hides its blocks until "Show answer": it is in recall mode, has blocks, and the answer is not open yet. */
+export function isAnswerHidden(session: PlayerSessionState): boolean {
+    const head = session.queue.at(0);
+
+    return head !== undefined && head.recallMode && head.blocks.length > 0 && !session.isAnswerShown;
 }
 
 export function getBatchProgress(session: PlayerSessionState): PlayerBatchProgress {
@@ -45,6 +61,7 @@ export function applyBatch(session: PlayerSessionState, result: FetchNextBatchRe
             batchTotal: 0,
             completedInBatch: 0,
             status: 'depleted',
+            isAnswerShown: false,
         };
     }
 
@@ -55,6 +72,7 @@ export function applyBatch(session: PlayerSessionState, result: FetchNextBatchRe
         batchTotal: result.items.length,
         completedInBatch: 0,
         status: 'playing',
+        isAnswerShown: false,
     };
 }
 
@@ -70,6 +88,7 @@ export function advanceAfterAction(session: PlayerSessionState, entityId: string
             shownEntityIds,
             completedInBatch,
             status: 'batchComplete',
+            isAnswerShown: false,
         };
     }
 
@@ -79,6 +98,7 @@ export function advanceAfterAction(session: PlayerSessionState, entityId: string
         shownEntityIds,
         completedInBatch,
         status: 'playing',
+        isAnswerShown: false,
     };
 }
 

@@ -181,7 +181,7 @@ flowchart LR
 - **On** by default, for new cards and for existing cards. **Off:** the whole card is shown at once.
 - It is saved with the card on **Save**.
 - The **Included in revision** switch is separate. It appears only when editing a card, as today.
-- The Player does not use this switch yet. When it does, **on** means: the Player shows the term and hides the blocks until **Show answer**. That comes in step 2b of the plan in `docs/first-impression-research.md` (§6).
+- The Player uses this switch. **On** means: the Player shows the term and hides the blocks until **Show answer** (see §3.5). **Off** means the whole card at once. A card with no blocks is always shown whole.
 
 **Constructor blocks**
 
@@ -203,7 +203,7 @@ Additional block types may be added in future versions; v1 supports the five typ
 
 | Option | Default | Behavior |
 |--------|---------|----------|
-| **Blured by default** | off | Code is blurred until the user clicks/taps to reveal (revision-style guess-then-check) |
+| **Blured by default** | off | Code is blurred until the user clicks/taps to reveal (revision-style guess-then-check). In the Player it counts only when **Term first** is off; with **Term first** on, the code shows at once when the answer is open |
 
 **List block:** The **+** button adds a row inside that List block (left/right values). It does not add a new top-level constructor block.
 
@@ -211,7 +211,7 @@ Additional block types may be added in future versions; v1 supports the five typ
 
 | Option | Default | Behavior |
 |--------|---------|----------|
-| **Blur right side by default** | off | Right column text is blurred until the user clicks/taps to reveal (revision-style guess-then-check) |
+| **Blur right side by default** | off | Right column text is blurred until the user clicks/taps to reveal (revision-style guess-then-check). In the Player it counts only when **Term first** is off; with **Term first** on, the right column shows at once when the answer is open |
 
 **Link block:** In preview and the Player the title (if set) is shown above the URL; the URL is a link that opens in a new tab, with an external-link icon to its right.
 
@@ -237,18 +237,19 @@ In the interface the Player is called **Revision** (Повторення), its a
 
 - **Top bar:** the **Revision** heading, a timer ring (time in Player today against the 30-minute goal), a next-drop chip ("Next drop in N min", or "3/3 today" once the daily cap is reached) and **Stop**. Stop exits the Player immediately and returns to the page it was opened from (an internal `returnTo` path), or to **Categories** when there is none. Does not change counters for the current card.
 - **Progress:** A segmented bar under the top bar (`completed of total` plus how many are left in this pack).
-- **Center — card preview:** Read-only render of the current card (Title + blocks in sequence), in a panel.
-- **Bottom — actions:** **Not yet** (secondary, left) and **I remember** (positive, right) below the preview, with one hint line under them: "Press **D** if you remember or **S** if not yet".
+- **Center — card preview:** Read-only render of the current card in a panel. The top row has the muted **Category › Topic** line on the left and the marker toggle (**Needs edit** / **To remove**) on the right. Under it come the title and the blocks in sequence. On a recall card the blocks are replaced by a panel until **Show answer** is pressed (see Behavior).
+- **Bottom — actions:** **Not yet** (secondary, left) and **I remember** (positive, right) below the preview, with one hint line under them: "**1** not yet, **2** I remember", with the numbers as key chips. While the answer is hidden both buttons are off and the hint reads "The buttons work once you see the answer."
 
 **Behavior**
 
 - The Player deals **packs of up to 3** eligible cards (fewer if the min pool is smaller). The next card is already in the client queue.
 - **Done** — increments `revised_count` for the current card; advances to the next item in the current pack.
 - **Skip** — increments `skipped_count` only (does not increment `revised_count`); advances to the next item in the current pack. Skip and Done differ only by which counter they update.
+- **Recall card** — a card with **Term first** on and at least one block shows only its title and a panel: "Try to recall it first", with a **Show answer** button. **Show answer** or **Space** opens the answer and shows the blocks. **Not yet** and **I remember** stay off until then. A card with no blocks, or with **Term first** off, is shown whole at once. Once the answer is open, focus moves to the first block. Every new recall card starts with its answer hidden. Once the answer is open, the **Blured by default** and **Blur right side by default** options no longer apply on a recall card.
 - **Pack complete** — when the current pack is exhausted, a modal offers **Get next 3** or **Go to Home**. The user stays on `/player` (no summary screen, no auto-redirect).
 - **Round reset** — if the next pack is empty because every eligible card was already shown this round, shown ids are cleared and a new pack is dealt. Play continues.
 - **Empty scope** — if there are no eligible cards in scope, **Play** is disabled on the list row when possible; navigating to `/player` with an empty scope shows a depleted state (Home only).
-- **Keyboard** — **D** marks Done and **S** marks Skip while a card from the pack is showing. Ignored when Ctrl, Cmd, Alt or Shift is held, on key repeat, while typing in a field, while a Done or Skip request is pending, and between packs.
+- **Keyboard** — while the answer is hidden, **Space** opens it (not when focus is on a button, link or other control, where Space keeps its own action), and **1** and **2** do nothing. When the answer is open, **1** marks Not yet (Skip) and **2** marks I remember (Done) for the card on screen. Ignored when Ctrl, Cmd, Alt or Shift is held, on key repeat, while typing in a field, while a Done or Skip request is pending, and between packs.
 
 **Entry points**
 
@@ -330,7 +331,7 @@ Notes:
 
 1. Categories → **Play** on a category row → **Player** (`/player?categoryId=…`)
 2. First pack: up to 3 random cards at minimum `revised_count` in that category (only `visibility = included`)
-3. User reviews the read-only preview
+3. User reads the card. On a recall card the user presses **Show answer** (or Space) first, then reviews the whole card
 4. **Done** or **Skip** → matching counter incremented → next card in the current pack
 5. When the pack is empty → modal: **Get next 3** or **Go to Home**
 6. Continue deals another pack, excluding cards already shown this round

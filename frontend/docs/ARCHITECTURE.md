@@ -643,13 +643,16 @@ features/player/
   components/
     PlayerPage.tsx
     PlayerProgress.tsx        # pack-only Progress bar
-    PlayerPreview.tsx         # read-only Title + blocks; EntityReadOnlyContent
+    PlayerPreview.tsx         # read-only Title + blocks; EntityReadOnlyContent; RecallPanel replaces the blocks until Show answer
     PlayerActions.tsx         # Done / Skip buttons
+    RecallPanel.tsx           # recall-mode panel with Show answer
+    Kbd.tsx                   # key chip for Player hints
     PlayerBatchCompleteDialog.tsx  # Next 10 / Home
     PlayerDepleted.tsx        # zero eligible cards
     PlayButton.tsx            # icon-only row action → /player with scope search param
   utils/
-    session.ts                # queue of full cards, shownEntityIds, round reset, progress
+    session.ts                # queue of full cards, shownEntityIds, round reset, progress, answer state
+    open-blurred-blocks.ts    # recall card: code / list blur copies once the answer is open
 ```
 
 | Component | Used on |
