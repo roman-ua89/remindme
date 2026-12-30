@@ -152,31 +152,42 @@ flowchart LR
 
 ### 3.4 Card constructor
 
-The Card page is a two-panel editor. The user builds revisable content from a required Title and an ordered list of constructor blocks.
+The Card page is a two-panel editor. The user builds revisable content from a required term (the card's title) and an ordered list of constructor blocks. The blocks hold the term's definition or a fact.
 
 ```mermaid
 flowchart LR
   subgraph entityPage [Card constructor]
-    PreviewPanel["Left: content preview"]
-    ConstructorPanel["Right: constructor blocks"]
+    ContentPanel["Left: term and blocks"]
+    BlockPanel["Right: switches and Add a block"]
   end
-  ConstructorPanel -->|"updates live"| PreviewPanel
+  BlockPanel -->|"adds a block"| ContentPanel
 ```
 
 **Layout**
 
-- **Left — content preview:** Read-only render of the card as configured (Title + blocks in sequence). Updates live as the user edits on the right.
-- **Right — constructor panel:** Title field, ordered block list, and type-specific editors. Used to add, remove, and reorder blocks.
+- **Left — content:** the **Term** field and the ordered block list with an editor per block type. Blocks are edited, reordered and removed here.
+- **Right — block panel:** the switches (**Included in revision** when editing, and **Term first**), **Add a block**, the block counter and, when editing, **Preview**, which shows the saved card read-only.
 
-**Title**
+**Title (the term)**
 
-- Required text field at the top of the constructor panel.
+- Required text field at the top of the left panel, labelled **Term**. A blank term cannot be saved; the message is "Term is required".
+- The title is the term only. The definition or fact goes into the blocks. The label row shows "Visible at once", and the field has the hint "The term only. Keep the definition or fact out of the title."
 - Not counted toward the block limit.
 - Shown as the card name on **Topic detail**.
+
+**Term first switch**
+
+- A setting of each card, shown in the right panel above **Add a block**. Under it the text is "Revision shows the term first and hides the rest until “Show answer”" when on, and "Visible at once" when off.
+- **On** by default, for new cards and for existing cards. **Off:** the whole card is shown at once.
+- It is saved with the card on **Save**.
+- The **Included in revision** switch is separate. It appears only when editing a card, as today.
+- The Player does not use this switch yet. When it does, **on** means: the Player shows the term and hides the blocks until **Show answer**. That comes in step 2b of the plan in `docs/first-impression-research.md` (§6).
 
 **Constructor blocks**
 
 Each card has its own ordered sequence of blocks. Types can be mixed and ordered freely per card.
+
+The block area has the heading **Definition or fact**. Its hint is **Hidden until you press “Show answer”** when the switch is on, and **Visible at once** when it is off. The block panel's hint reads **Blocks hold the definition or a fact.**
 
 | Block type | Purpose | Editor behavior |
 |------------|---------|-----------------|
@@ -208,7 +219,7 @@ Additional block types may be added in future versions; v1 supports the five typ
 
 **Block management**
 
-- User can add, remove, and reorder blocks in the right panel.
+- User adds blocks from the right panel, and reorders and removes them in the left one.
 - When the card already has **20 blocks**, adding new blocks is disabled.
 
 **Limits**

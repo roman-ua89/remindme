@@ -212,6 +212,7 @@ May exist with zero cards.
 | `skipped_count` | integer | no | Default `0`; incremented when user presses **Skip** in the Player; does not increment `revised_count` |
 | `schedule_count` | integer | no | Player ordering only (not in API DTOs). On create: min `schedule_count` of included cards in the topic, else category, else `0`; +1 on **Done** together with `revised_count` |
 | `visibility` | enum / text | no | `included` \| `excluded`; default `included` |
+| `recall_mode` | boolean | no | "Term first" switch, set in the Constructor and saved with the card. Default `true`; existing cards are `true` too. `true` = the Player shows the term and hides the blocks until “Show answer”; `false` = the whole card at once. The Player does not use it yet |
 | `marker` | smallint | yes | `NULL` = none, `1` = needs edit (blue dot), `2` = to remove (red dot); set from the Constructor or Player toggle; values mirror `ENTITY_MARKER` in contracts |
 | `created_at` | timestamptz | no | |
 | `updated_at` | timestamptz | no | Bumped on any UPDATE (incl. Done/Skip/marker) |

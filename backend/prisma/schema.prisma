@@ -212,6 +212,8 @@ model Entity {
   /// Player ordering: revisedCount + offset set at creation (min of topic, else category), so new cards join the current tier
   scheduleCount Int              @default(0) @map("schedule_count")
   visibility    EntityVisibility @default(included)
+  /// "Term first" switch: true = the Player shows the term and hides the blocks until "Show answer"; false = the whole card at once
+  recallMode    Boolean          @default(true) @map("recall_mode")
   /// null = no marker; 1 = needs edit; 2 = to remove (see ENTITY_MARKER in @remindme/contracts/entities)
   marker        Int?             @db.SmallInt
   createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)

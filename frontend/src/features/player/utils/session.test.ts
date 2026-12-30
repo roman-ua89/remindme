@@ -23,6 +23,7 @@ function makeItem(id: string): PlayerBatchItem {
         revisedCount: 0,
         skippedCount: 0,
         visibility: 'included',
+        recallMode: true,
         marker: null,
         position: 0,
         createdAt: '2026-01-01T00:00:00.000Z',

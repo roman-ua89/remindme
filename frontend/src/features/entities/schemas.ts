@@ -73,11 +73,13 @@ const entityBlockFormSchema = z.discriminatedUnion('blockType', [
 
 export const entityConstructorFormSchema = z.object({
     title: z.string().trim().min(1, 'entities.validation.titleRequired'),
+    recallMode: z.boolean(),
     blocks: z.array(entityBlockFormSchema).max(MAX_ENTITY_BLOCKS, 'entities.validation.blocksMax'),
 });
 
 export const saveEntitySchema = z.object({
     title: z.string().trim().min(1),
+    recallMode: z.boolean(),
     blocks: z
         .array(
             z.discriminatedUnion('blockType', [

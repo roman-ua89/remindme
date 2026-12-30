@@ -42,6 +42,7 @@ function toEntityListItem(entity: {
     revisedCount: number;
     skippedCount: number;
     visibility: EntityVisibility;
+    recallMode: boolean;
     marker: number | null;
     position: number;
     createdAt: Date;
@@ -55,6 +56,7 @@ function toEntityListItem(entity: {
         revisedCount: entity.revisedCount,
         skippedCount: entity.skippedCount,
         visibility: entity.visibility,
+        recallMode: entity.recallMode,
         marker: entity.marker as EntityMarker | null,
         position: entity.position,
         createdAt: entity.createdAt.toISOString(),
@@ -197,7 +199,7 @@ export async function loadEntitiesWithCategory(entityIds: string[]): Promise<Pla
     });
 }
 
-function validateBlocks(input: SaveEntityInput) {
+function validateBlocks(input: Pick<SaveEntityInput, 'blocks'>) {
     if (input.blocks.length > MAX_ENTITY_BLOCKS) {
         throw badRequest(`Maximum ${MAX_ENTITY_BLOCKS} blocks allowed`);
     }
@@ -322,6 +324,7 @@ export async function createEntity(
             data: {
                 topicId,
                 title: input.title,
+                recallMode: input.recallMode,
                 position,
                 scheduleCount,
             },
@@ -351,10 +354,7 @@ export async function updateEntity(
     await getEntityForUser(categoryId, topicId, entityId, user);
 
     if (input.blocks) {
-        validateBlocks({
-            title: input.title ?? 'placeholder',
-            blocks: input.blocks,
-        });
+        validateBlocks({ blocks: input.blocks });
     }
 
     await prisma.$transaction(async (tx) => {
@@ -362,6 +362,7 @@ export async function updateEntity(
             where: { id: entityId },
             data: {
                 ...(input.title !== undefined ? { title: input.title } : {}),
+                ...(input.recallMode !== undefined ? { recallMode: input.recallMode } : {}),
                 ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
                 editedAt: new Date(),
             },

@@ -10,6 +10,7 @@ describe('toSaveEntityPayload', () => {
     it('trims the title and numbers blocks by their order', () => {
         const values: EntityConstructorFormValues = {
             title: '  Photosynthesis  ',
+            recallMode: true,
             blocks: [
                 { clientId: 'a', blockType: 'text', contentJson: { type: 'doc' } },
                 { clientId: 'b', blockType: 'code', contentJson: { language: 'typescript', value: 'const x = 1;', blurredByDefault: true } },
@@ -18,6 +19,7 @@ describe('toSaveEntityPayload', () => {
 
         expect(toSaveEntityPayload(values)).toStrictEqual({
             title: 'Photosynthesis',
+            recallMode: true,
             blocks: [
                 { blockType: 'text', position: 0, contentJson: { type: 'doc' } },
                 { blockType: 'code', position: 1, contentJson: { language: 'typescript', value: 'const x = 1;', blurredByDefault: true } },
@@ -28,6 +30,7 @@ describe('toSaveEntityPayload', () => {
     it('sends only the media id for image blocks', () => {
         const values: EntityConstructorFormValues = {
             title: 'Diagram',
+            recallMode: true,
             blocks: [{ clientId: 'img', blockType: 'image', mediaAssetId: MEDIA_ID, previewUrl: 'blob:http://localhost/abc' }],
         };
 
@@ -37,6 +40,7 @@ describe('toSaveEntityPayload', () => {
     it('keeps list rows and link content, trimming link fields', () => {
         const values: EntityConstructorFormValues = {
             title: 'Vocabulary',
+            recallMode: true,
             blocks: [
                 {
                     clientId: 'list',
@@ -55,11 +59,23 @@ describe('toSaveEntityPayload', () => {
     });
 
     it('accepts a card without blocks', () => {
-        expect(toSaveEntityPayload({ title: 'Empty', blocks: [] })).toStrictEqual({ title: 'Empty', blocks: [] });
+        expect(toSaveEntityPayload({ title: 'Empty', recallMode: true, blocks: [] })).toStrictEqual({
+            title: 'Empty',
+            recallMode: true,
+            blocks: [],
+        });
+    });
+
+    it('keeps recallMode false in the payload', () => {
+        expect(toSaveEntityPayload({ title: 'Whole card', recallMode: false, blocks: [] })).toStrictEqual({
+            title: 'Whole card',
+            recallMode: false,
+            blocks: [],
+        });
     });
 
     it('throws when the trimmed title is empty', () => {
-        expect(() => toSaveEntityPayload({ title: '   ', blocks: [] })).toThrow(ZodError);
+        expect(() => toSaveEntityPayload({ title: '   ', recallMode: true, blocks: [] })).toThrow(ZodError);
     });
 
     it('accepts exactly 20 blocks, numbered 0 to 19', () => {
@@ -69,7 +85,7 @@ describe('toSaveEntityPayload', () => {
             contentJson: {},
         }));
 
-        const payload = toSaveEntityPayload({ title: 'Full', blocks });
+        const payload = toSaveEntityPayload({ title: 'Full', recallMode: true, blocks });
 
         expect(payload.blocks.map((block) => block.position)).toStrictEqual(Array.from({ length: 20 }, (_, index) => index));
     });
@@ -84,7 +100,7 @@ describe('toSaveEntityPayload', () => {
 
         let thrown: unknown;
         try {
-            toSaveEntityPayload({ title: 'Too many', blocks });
+            toSaveEntityPayload({ title: 'Too many', recallMode: true, blocks });
         } catch (error) {
             thrown = error;
         }
@@ -96,6 +112,7 @@ describe('toSaveEntityPayload', () => {
     it('throws when a link URL is not http or https', () => {
         const values: EntityConstructorFormValues = {
             title: 'Links',
+            recallMode: true,
             blocks: [{ clientId: 'link', blockType: 'link', contentJson: { title: 'FTP', url: 'ftp://example.com' } }],
         };
 
@@ -105,6 +122,7 @@ describe('toSaveEntityPayload', () => {
     it('throws when a list block has no rows', () => {
         const values: EntityConstructorFormValues = {
             title: 'Empty list',
+            recallMode: true,
             blocks: [{ clientId: 'list', blockType: 'list', contentJson: { blurRightSideByDefault: false }, rows: [] }],
         };
 

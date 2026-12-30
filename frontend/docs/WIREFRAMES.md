@@ -147,7 +147,7 @@ Signed-in users see a tip panel that names the next step: Tip 1 (Getting started
 |------|---------------------|
 | Home | First thing under the header, above the tree panel (Home has no breadcrumbs or title) |
 | Categories, Topics, Cards | Under the breadcrumbs and title row, above the list or the empty prompt |
-| Constructor | Under the breadcrumb row with **Back** / **Save**, above the Title field and the **Add a block** panel |
+| Constructor | Under the breadcrumb row with **Back** / **Save**, above the Term field and the **Add a block** panel |
 
 - **Stepper:** the page's own step is current (terracotta circle, bold label), earlier steps are done (green, ticked), later steps are upcoming (grey). The stepper is not on Ready to revise.
 - **Ready to revise** (Tip 2) uses the same panel in green, with the bold line **Now you have something to revise.** and no stepper.
@@ -725,40 +725,45 @@ Uses the app header and `PageContainer`.
 
 **Header row:** the breadcrumb trail (`Home` › `Category: {name}` › `Topic: {name}` › `Card: {title}`, title as typed) on the left, and **Back** (outline) and **Save** (green) on the right of the same row. **Save** is disabled until the form has changes and at least one block; on success it returns to Topic detail. **Back** returns to Topic detail and asks to discard first when there are unsaved changes.
 
-While a first-run tip applies (§2.2), a tip panel sits under the header row, above the Title field and the **Add a block** panel.
+While a first-run tip applies (§2.2), a tip panel sits under the header row, above the Term field and the **Add a block** panel.
 
 ```
-┌─ 1024px ───────────────────────────────────────────────────────────┐
-│ Home › … › Topic: Verbs › Card: Present Simple [ Back ] [ Save ]   │
-├────────────────────────────────────────────────────────────────────┤
-│ ┌─ Content ──────────────────────────────┐ ┌─ Templates ─────────┐ │
-│ │  Title *                               │ │ Included in revision│ │
-│ │  [ Present Simple ]                    │ │ [ on ]              │ │
-│ │                                        │ │                     │ │
-│ │  Text block                            │ │ Add a block         │ │
-│ │  (TipTap rich text)                    │ │ Hover to preview,   │ │
-│ │                                        │ │ click to add.       │ │
-│ │  Code block                            │ │                     │ │
-│ │  (CodeMirror, JavaScript / TypeScript) │ │ [ Text ]            │ │
-│ │                                        │ │ [ Code ]            │ │
-│ └────────────────────────────────────────┘ │ [ Image ]           │ │
-│                                            │ [ List ]            │ │
-│                                            │ [ Link ]            │ │
-│                                            │                     │ │
-│                                            │ Blocks 2 / 20       │ │
-│                                            │ ▓▓▓▓▓▓▓▓░░░░░░░░░░  │ │
-│                                            │                     │ │
-│                                            │ [ Preview ]         │ │
-│                                            └─────────────────────┘ │
-│                                                                    │
-│  [ Delete this card ]                                              │
-└────────────────────────────────────────────────────────────────────┘
+┌─ 1024px ───────────────────────────────────────────────────────────────┐
+│ Home › … › Topic: Verbs › Card: Present Simple       [ Back ] [ Save ] │
+├────────────────────────────────────────────────────────────────────────┤
+│ ┌─ Content ────────────────────────────────┐ ┌─ Templates ───────────┐ │
+│ │ Term                     Visible at once │ │ Included in revision  │ │
+│ │ [ Present Simple ]                       │ │ [ on ]                │ │
+│ │ The term only. Keep the definition or    │ │                       │ │
+│ │ fact out of the title.                   │ │ Term first            │ │
+│ │                                          │ │ [ on ]                │ │
+│ │ Definition or fact                       │ │ Revision shows the    │ │
+│ │ Hidden until you press “Show answer”     │ │ term first and hides  │ │
+│ │                                          │ │ the rest until        │ │
+│ │ Text block                               │ │ “Show answer”         │ │
+│ │ (TipTap rich text)                       │ │ ───────────────────── │ │
+│ │                                          │ │ Add a block           │ │
+│ │ Code block                               │ │ Blocks hold the       │ │
+│ │ (CodeMirror, JavaScript / TypeScript)    │ │ definition or a fact. │ │
+│ │                                          │ │ [ Text ]              │ │
+│ │                                          │ │ [ Code ]              │ │
+│ │                                          │ │ [ List ]              │ │
+│ │                                          │ │ [ Link ]              │ │
+│ │                                          │ │                       │ │
+│ │                                          │ │ Blocks 2 / 20         │ │
+│ │                                          │ │ ▓▓▓▓▓▓▓▓░░░░░░░░░░░░░ │ │
+│ │                                          │ │                       │ │
+│ │                                          │ │ [ Preview ]           │ │
+│ └──────────────────────────────────────────┘ └───────────────────────┘ │
+│                                                                        │
+│  [ Delete this card ]                                                  │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Panel | Contents |
 |-------|----------|
-| **Left — Content** | Title field (required, up to 75 symbols); in edit mode the marker toggle (Needs edit / To remove) sits beside it. Blocks follow in order |
-| **Right — Templates** | In edit mode: **Included in revision** switch and a divider. Then **Add a block** with the hint "Hover to preview, click to add.", the five templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
+| **Left — Content** | **Term** field (the card's title; required, up to 75 symbols), with "Visible at once" on its label row and the hint "The term only. Keep the definition or fact out of the title." under it. In edit mode the marker toggle (Needs edit / To remove) sits beside the field. Then the heading **Definition or fact** with the hint "Hidden until you press “Show answer”" (or "Visible at once" when the switch is off), and the blocks in order |
+| **Right — Templates** | In edit mode: **Included in revision** switch. Then the **Term first** switch with its text ("Revision shows the term first and hides the rest until “Show answer”", or "Visible at once" when off) and a divider. Then **Add a block** with the hint "Blocks hold the definition or a fact.", the four templates, a divider, the **N / 20** block counter with a thin bar, and in edit mode a **Preview** button (light blue) |
 
 The panel is a plain surface. Each template is a button with a coloured icon tile (Text grey, Code lavender, List green, Link blue; Image is hidden in the MVP, though existing image blocks still open and save), its name and a one-line description. A hovered or focused template gets a stronger border, a white background, a shadow and a + icon.
 

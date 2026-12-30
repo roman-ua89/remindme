@@ -26,6 +26,10 @@
         "shown": "Included in revision",
         "hidden": "Not included in revision"
     },
+    "recallMode": {
+        "label": "Term first",
+        "description": "Revision shows the term first and hides the rest until “Show answer”"
+    },
     "marker": {
         "label": "Card marker",
         "needsEdit": "Needs edit",
@@ -49,13 +53,18 @@
     "content": {
         "titleLabel": "Title",
         "titleLimit": "(max {{max}} symbols)",
-        "titlePlaceholder": "Card title",
+        "termLabel": "Term",
+        "termPlaceholder": "For example: Act of Declaration of Independence of Ukraine",
+        "termHint": "The term only. Keep the definition or fact out of the title.",
+        "visibleAtOnce": "Visible at once",
+        "definitionHeading": "Definition or fact",
+        "hiddenUntilShowAnswer": "Hidden until you press “Show answer”",
         "noBlocks": "No blocks yet",
         "imageInsertHint": "Image block will be inserted here"
     },
     "templates": {
         "heading": "Add a block",
-        "hint": "Hover to preview, click to add.",
+        "blocksHint": "Blocks hold the definition or a fact.",
         "maxReached": "Maximum {{max}} blocks reached",
         "blocks": "Blocks"
     },
@@ -137,7 +146,7 @@
         "blurRightByDefault": "Blur right side by default"
     },
     "validation": {
-        "titleRequired": "Title is required",
+        "titleRequired": "Term is required",
         "titleTooLong": "Title must be at most 75 symbols",
         "urlRequired": "URL is required",
         "urlTooLong": "URL must be at most 2000 symbols",

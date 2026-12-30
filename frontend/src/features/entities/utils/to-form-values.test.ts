@@ -20,6 +20,7 @@ function makeEntity(blocks: EntityBlockResponse[]): Entity {
         revisedCount: 2,
         skippedCount: 1,
         visibility: 'included',
+        recallMode: true,
         marker: null,
         position: 0,
         createdAt: '2026-01-01T00:00:00.000Z',
@@ -54,6 +55,10 @@ describe('toEntityFormValues', () => {
 
         expect(result.title).toBe('Cell structure');
         expect(result.blocks.map((block) => block.blockType)).toStrictEqual(['code', 'text', 'list', 'image', 'link']);
+    });
+
+    it('keeps recallMode false', () => {
+        expect(toEntityFormValues({ ...makeEntity(blocks), recallMode: false }).recallMode).toBe(false);
     });
 
     it('gives each block a unique client id and drops server-only fields', () => {
