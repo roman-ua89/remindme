@@ -13,7 +13,8 @@ const buttonVariants = cva(
                 positive:
                     'bg-positive text-positive-foreground shadow-positive-glow hover:bg-positive-hover disabled:bg-positive-disabled disabled:text-positive-disabled-foreground disabled:opacity-100 disabled:shadow-none',
                 secondary:
-                    'border-info-border bg-info text-info-foreground hover:border-info-border-hover hover:bg-info-hover aria-expanded:border-info-border-hover aria-expanded:bg-info-hover',
+                    'border-info-border bg-info text-info-foreground hover:border-info-border-hover hover:bg-info-hover aria-expanded:border-info-border-hover aria-expanded:bg-info-hover disabled:border-secondary-disabled-border disabled:bg-secondary-disabled disabled:text-secondary-disabled-foreground disabled:opacity-100',
+                reveal: 'bg-reveal text-reveal-foreground shadow-reveal-glow hover:bg-reveal-hover',
                 stop: 'border-stop-border bg-stop text-stop-foreground hover:border-stop-border-hover hover:bg-stop-hover',
                 outline:
                     'border-border bg-card hover:border-input hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',

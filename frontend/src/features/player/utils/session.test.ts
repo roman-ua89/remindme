@@ -3,7 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchPlayerBatch } from '@/features/player/api';
 import { PLAYER_BATCH_SIZE } from '@/features/player/constants';
 import type { PlayerBatchItem, PlayerScope, PlayerSessionState } from '@/features/player/types';
-import { advanceAfterAction, applyBatch, createEmptySession, fetchNextBatch, getBatchProgress, resetRound } from '@/features/player/utils/session';
+import {
+    advanceAfterAction,
+    applyBatch,
+    createEmptySession,
+    fetchNextBatch,
+    getBatchProgress,
+    isAnswerHidden,
+    resetRound,
+    showAnswer,
+} from '@/features/player/utils/session';
 
 vi.mock('@/features/player/api', () => ({
     fetchPlayerBatch: vi.fn(),
@@ -14,6 +23,12 @@ const fetchMock = vi.mocked(fetchPlayerBatch);
 const CATEGORY_ID = '6f1c2b8e-9a4d-4c3e-8f2a-1b2c3d4e5f60';
 const TOPIC_ID = '9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d6e';
 const scope: PlayerScope = { type: 'topic', topicId: TOPIC_ID };
+const TEXT_BLOCK: PlayerBatchItem['blocks'][number] = {
+    id: '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d',
+    blockType: 'text',
+    position: 0,
+    contentJson: { type: 'doc' },
+};
 
 function makeItem(id: string): PlayerBatchItem {
     return {
@@ -43,19 +58,60 @@ function makeSession(overrides: Partial<PlayerSessionState> = {}): PlayerSession
         batchTotal: 0,
         completedInBatch: 0,
         status: 'playing',
+        isAnswerShown: false,
         ...overrides,
     };
 }
 
 describe('createEmptySession', () => {
-    it('starts in loading with nothing queued or shown', () => {
+    it('starts in loading with nothing queued or shown and the answer hidden', () => {
         expect(createEmptySession()).toStrictEqual({
             queue: [],
             shownEntityIds: [],
             batchTotal: 0,
             completedInBatch: 0,
             status: 'loading',
+            isAnswerShown: false,
         });
+    });
+});
+
+describe('showAnswer', () => {
+    it('opens the answer and keeps the queue', () => {
+        const session = makeSession({ queue: [makeItem('e1'), makeItem('e2')], batchTotal: 2 });
+
+        expect(showAnswer(session)).toStrictEqual({ ...session, isAnswerShown: true });
+    });
+});
+
+describe('isAnswerHidden', () => {
+    it('hides the blocks of the head card in recall mode until the answer is shown', () => {
+        const session = makeSession({ queue: [{ ...makeItem('e1'), blocks: [TEXT_BLOCK] }, makeItem('e2')] });
+
+        expect(isAnswerHidden(session)).toBe(true);
+        expect(isAnswerHidden(showAnswer(session))).toBe(false);
+    });
+
+    it('does not hide a card with recall mode off', () => {
+        const session = makeSession({ queue: [{ ...makeItem('e1'), blocks: [TEXT_BLOCK], recallMode: false }] });
+
+        expect(isAnswerHidden(session)).toBe(false);
+    });
+
+    it('does not hide a card without blocks', () => {
+        const session = makeSession({ queue: [makeItem('e1')] });
+
+        expect(isAnswerHidden(session)).toBe(false);
+    });
+
+    it('looks only at the head card', () => {
+        const session = makeSession({ queue: [makeItem('e1'), { ...makeItem('e2'), blocks: [TEXT_BLOCK] }] });
+
+        expect(isAnswerHidden(session)).toBe(false);
+    });
+
+    it('does not hide when the queue is empty', () => {
+        expect(isAnswerHidden(makeSession())).toBe(false);
     });
 });
 
@@ -103,11 +159,26 @@ describe('applyBatch', () => {
     });
 
     it('marks the session depleted and empties the pack', () => {
-        const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 1 });
+        const session = makeSession({ queue: [makeItem('e1')], shownEntityIds: ['e0'], batchTotal: 1, isAnswerShown: true });
 
         const result = applyBatch(session, { items: [], shownEntityIds: [], depleted: true });
 
-        expect(result).toStrictEqual({ queue: [], shownEntityIds: [], batchTotal: 0, completedInBatch: 0, status: 'depleted' });
+        expect(result).toStrictEqual({
+            queue: [],
+            shownEntityIds: [],
+            batchTotal: 0,
+            completedInBatch: 0,
+            status: 'depleted',
+            isAnswerShown: false,
+        });
+    });
+
+    it('hides the answer again when a new pack starts', () => {
+        const session = makeSession({ shownEntityIds: ['e0'], isAnswerShown: true });
+
+        const result = applyBatch(session, { items: [makeItem('e1')], shownEntityIds: ['e0'], depleted: false });
+
+        expect(result).toMatchObject({ status: 'playing', isAnswerShown: false });
     });
 });
 
@@ -132,6 +203,23 @@ describe('advanceAfterAction', () => {
         const result = advanceAfterAction(session, 'e1');
 
         expect(result).toMatchObject({ status: 'batchComplete', queue: [], shownEntityIds: ['e0', 'e1'], completedInBatch: 2 });
+    });
+
+    it('hides the answer again for the next card after an answer', () => {
+        const session = makeSession({ queue: [{ ...makeItem('e1'), blocks: [TEXT_BLOCK] }, makeItem('e2')], batchTotal: 2, isAnswerShown: true });
+
+        const result = advanceAfterAction(session, 'e1');
+
+        expect(result).toMatchObject({ status: 'playing', isAnswerShown: false });
+        expect(isAnswerHidden(result)).toBe(false);
+    });
+
+    it('hides the answer again when the batch ends after an answer', () => {
+        const session = makeSession({ queue: [makeItem('e1')], batchTotal: 1, isAnswerShown: true });
+
+        const result = advanceAfterAction(session, 'e1');
+
+        expect(result).toMatchObject({ status: 'batchComplete', isAnswerShown: false });
     });
 });
 

@@ -3,6 +3,7 @@
 How to move the app to the new "warm paper" design. Each step below is sized to be **one task / one branch** and ends with a "Done when" check.
 
 **Design source:** the Claude Design canvas "RemindMe Home". Board names are quoted in `"…"` below.
+**Boards changed on 2026-12-30:** the canvas now shows the first-impression design, listed in [first-impression-research.md](../../docs/first-impression-research.md) §2. The boards this plan was built from are in the canvas files under `project/_backup/2026-12-30/`. Some are no longer on the canvas itself: "Main page day (not logged in user)" (`MainDesignCopy.dc.html`), now replaced by "Guest home · variant A · split hero", and "Main page night" (`MoonDesign.dc.html`). The "Styleguide" section *Card list* is now *List rows · after*.
 **Related docs:** [WIREFRAMES.md](WIREFRAMES.md) · [TECH_STACK.md](TECH_STACK.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [PLAYER.md](PLAYER.md)
 
 ---
@@ -23,7 +24,7 @@ How to move the app to the new "warm paper" design. Each step below is sized to 
 - **Score logic is not implemented.** Drops per day, total drops and the tree stage are **placeholder values** (a random number). No API, no persistence.
 - **Sun:** always render **gradation 2** ("Sun · 3 gradations", middle tile). Gradations 1 and 3 came with score logic (score task 5): logged-in users now see the gradation of their level.
 - **No night design** ("Main page night" is out of scope).
-- **Other pages are skipped:** About, Feedback, Changelog, Email template, Auth pages, Player recall mode (proposal). The footer with their links is skipped too.
+- **Other pages are skipped:** About, Feedback, Changelog, Email template, Auth pages. The footer with their links is skipped too. Player recall mode (proposal) is built in task 94.
 - **Image block is skipped** on Constructor and Player: keep the current Image editor/preview and template button exactly as they are today (they only pick up new global tokens automatically).
 
 ---
@@ -194,7 +195,7 @@ Boards: "Player · List", "Player · Text + Code + Code (hidden)", "Player · Te
 - Actions (`PlayerActions`): "Skip" (`secondary`, 52px, min 160px) and "Done" (`positive`, 52px, min 200px); shortcuts hint with `kbd` chips.
 - Restyle `PlayerBatchCompleteDialog` and `PlayerDepleted` with the same tokens.
 
-- No yellow example note under the List table (decision §5.4); no recall mode (decision §5.5).
+- No yellow example note under the List table (decision §5.4). Recall mode (decision §5.5) is built in task 94: the answer panel replaces the blocks until **Show answer**.
 
 **Done when:** `npm run ci` is green; seeded cards covering Text, Code (visible and hidden), List and Link render like the three boards (without the streak chip and the example note).
 
@@ -230,4 +231,4 @@ Steps 5, 7, 8 and 9 touch different features and can run in parallel after Step 
 2. **"See how it works" (guest Home)** — opens the login dialog until a tour exists.
 3. **Streak chip in Player** — replaced by the next-drop chip (`NextDropChip`) beside the timer: "Next drop in N min", or "3/3 today" at the daily cap. It comes with score logic.
 4. **Yellow example note** under the table in "Player · List" — dropped for now.
-5. **Recall mode** ("Player · recall mode (proposal)") — skipped for now; the "Shown in the Player" switch stays the only card-level toggle in the Constructor panel.
+5. **Recall mode** ("Player · recall mode (proposal)") — built in task 94 as the **Term first** switch in the Constructor panel, under **Included in revision**. The Player hides the blocks until **Show answer**.

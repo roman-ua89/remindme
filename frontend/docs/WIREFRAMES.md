@@ -891,7 +891,7 @@ One Code block in the left column, expanded:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-**Blured by default** blurs the snippet in preview/Player until the user clicks/taps to reveal.
+**Blured by default** blurs the snippet in preview until the user clicks/taps to reveal. In the Player it applies only when **Term first** is off.
 
 ---
 
@@ -924,9 +924,11 @@ Title is optional (hidden when empty). The whole panel is a link: it opens the U
 
 ## 8. Player — `/player`
 
-Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Revision heading, daily timer, next-drop chip and Stop) and no app header; the card shows a muted Category › Topic line above the title. It is an immersive revision mode.
+Revision page. Shows one card at a time as a read-only preview. The Player has its own top bar (Revision heading, daily timer, next-drop chip and Stop) and no app header; the card's top row shows a muted Category › Topic line and the marker toggle. On a recall card the blocks stay hidden until **Show answer** is pressed. It is an immersive revision mode.
 
 ### 8.1 Active session
+
+Answer open, or a card without recall:
 
 ```
 ┌─ 1024px ───────────────────────────────────────────────────────────┐
@@ -935,20 +937,50 @@ Revision page. Shows one card at a time as a read-only preview. The Player has i
 │  2 of 3                                       1 left in this pack  │
 │  ██████████████████ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ░░░░░░░░░░░░░░░░░░              │
 │                                                                    │
-│ ┌────────────────────────────────────────────────────────────┐     │
-│ │  Category › Topic                                          │     │
-│ │                                                            │     │
-│ │  Present Simple — usage                                    │     │
-│ │  ● Needs edit   ● To remove                                │     │
-│ │                                                            │     │
-│ │  Use for habits, facts and general truths.                 │     │
-│ │                                                            │     │
-│ │  I work       every day                                    │     │
-│ │  She works    in London                                    │     │
-│ └────────────────────────────────────────────────────────────┘     │
+│  ┌──────────────────────────────────────────────────────────────┐  │
+│  │                                                              │  │
+│  │  Category › Topic                ● Needs edit   ● To remove  │  │
+│  │                                                              │  │
+│  │  Present Simple — usage                                      │  │
+│  │                                                              │  │
+│  │  Use for habits, facts and general truths.                   │  │
+│  │                                                              │  │
+│  │  I work       every day                                      │  │
+│  │  She works    in London                                      │  │
+│  │                                                              │  │
+│  └──────────────────────────────────────────────────────────────┘  │
 │                                                                    │
 │                 [ Not yet ]        [ I remember ]                  │
-│              Press D if you remember or S if not yet               │
+│                      1 not yet, 2 I remember                       │
+│                                                                    │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+Answer hidden (recall card: **Term first** on and at least one block):
+
+```
+┌─ 1024px ───────────────────────────────────────────────────────────┐
+│  Revision                          (◔) 12:40 of 30 min   [ Stop ]  │
+├────────────────────────────────────────────────────────────────────┤
+│  2 of 3                                       1 left in this pack  │
+│  ██████████████████ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓ ░░░░░░░░░░░░░░░░░░              │
+│                                                                    │
+│  ┌──────────────────────────────────────────────────────────────┐  │
+│  │                                                              │  │
+│  │  Category › Topic                ● Needs edit   ● To remove  │  │
+│  │                                                              │  │
+│  │  Present Simple — usage                                      │  │
+│  │                                                              │  │
+│  │  ┌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┐  │  │
+│  │  ┆                 Try to recall it first                 ┆  │  │
+│  │  ┆                    [ Show answer ]                     ┆  │  │
+│  │  ┆                     or press Space                     ┆  │  │
+│  │  └╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┘  │  │
+│  │                                                              │  │
+│  └──────────────────────────────────────────────────────────────┘  │
+│                                                                    │
+│             [ Not yet ]        [ I remember ]   (off)              │
+│             The buttons work once you see the answer.              │
 │                                                                    │
 └────────────────────────────────────────────────────────────────────┘
 ```
@@ -960,17 +992,18 @@ Revision page. Shows one card at a time as a read-only preview. The Player has i
 | **Stop** | Top bar, soft coral (`stop`) button. Leaves the Player for the page it was opened from, or Categories when there is none; does not change the counters for the current card |
 | **Tip panel** | Green "How revision works" panel (Tip 3) above the progress bar. Shown only on the first Player visit, while a card is on screen; see [PLAYER.md §7.2](PLAYER.md) |
 | **Progress** | Under the top bar, while a pack plays: `{completed} of {total}` and `{left} left in this pack`. One segment per card: done (accent), current (soft coral), upcoming (grey) |
-| **Card** | 24px radius, soft shadow. Muted `Category › Topic` line above the title, title in Figtree 40px, marker toggle (Needs edit / To remove) under the title, then the blocks. A marker change does not advance |
-| **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack |
-| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack |
-| **Keyboard** | `D` = Done, `S` = Skip. The hint line under the buttons reads "Press D if you remember or S if not yet", with the letters as key chips. Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
+| **Card** | 24px radius, soft shadow. Top row: muted `Category › Topic` line on the left, marker toggle (Needs edit / To remove) on the right. Then the title in Figtree 40px and the blocks. A marker change does not advance |
+| **Recall panel** | Replaces the blocks on a recall card (**Term first** on, at least one block) until the answer is open. Dashed blue panel with a lightbulb icon, the title "Try to recall it first", a short line, a **Show answer** button (solid blue `reveal`) and the hint "or press Space" with a key chip. The ring is on **Show answer** while Tip 3 is open |
+| **I remember** | Green `positive` button (right), 52px tall, at least 200px wide. Increments `revised_count`; advances to the next card in the pack. Off while the answer is hidden |
+| **Not yet** | Light blue `secondary` button (left), 52px tall, at least 160px wide. Increments `skipped_count` only; advances to the next card in the pack. Off while the answer is hidden |
+| **Keyboard** | While the answer is hidden, `Space` opens it (not when focus is on a button or link); `1` and `2` do nothing. When it is open, `1` = Not yet and `2` = I remember. The hint line under the buttons reads "1 not yet, 2 I remember", with the digits as key chips; while the answer is hidden it reads "The buttons work once you see the answer." Ignored while typing in a field, with Ctrl, Cmd, Alt or Shift held, on key repeat, while an update is saving, and when no pack is playing |
 | **In-memory next** | The next card is already in the client pack queue: no extra request while playing |
 
 Block previews on the card (same render as the constructor preview):
 
 - **Text:** 18px body text; inline code and highlights use a soft paper chip.
-- **Code:** lavender panel. The header shows the language on the left and, while blurred, "Hidden until you reveal it" on the right. When blurred by default, a white **Show code** pill sits over the code. The reveal is one-way.
-- **List:** two-column table with thin dividers and no header row.
+- **Code:** lavender panel. The header shows the language on the left and, while blurred, "Hidden until you reveal it" on the right. When blurred by default, a white **Show code** pill sits over the code. The reveal is one-way. In the Player the blur applies only when **Term first** is off; on a recall card the code shows at once when the answer is open.
+- **List:** two-column table with thin dividers and no header row. With **Blur right side by default** on, the right column is blurred until the user clicks/taps it. In the Player that applies only when **Term first** is off; on a recall card the right column shows at once when the answer is open.
 - **Link:** blue panel (§7.6).
 - **Image:** unchanged (§7.4).
 
@@ -1098,6 +1131,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-30 | Player recall mode: with **Term first** on, a card with blocks shows its title and a **Show answer** panel until the answer opens (§8.1). Keys `1` and `2` replace `D` and `S`; the marker toggle moves to the breadcrumb row; focus moves to the first block when the answer opens |
 | 2026-12-21 | Account settings splits into one page per nav item: Profile (`/account`), Password & security (`/account/security`) and Delete account (`/account/delete`), sharing one frame. The nav drops the unbuilt Sessions, Revision, Notifications, Appearance and Your data items (§4b, §10) |
 | 2026-12-20 | Send feedback page (§4c), shared footer with the version and the **Found a bug?** pill (§2.3), and Administration › Feedback with filters, paging, read / unread and reply by email (§4d) |
 | 2026-12-05 | Password & security panel on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |

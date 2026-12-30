@@ -56,6 +56,12 @@
     --stop-border: #f5cbbf;
     --stop-hover: #fbe0d8;
     --stop-border-hover: #efb3a3;
+    --reveal: #3f72a6;
+    --reveal-hover: #2f5f8f;
+    --reveal-foreground: #ffffff;
+    --secondary-disabled: #f4f8fc;
+    --secondary-disabled-foreground: #8aa6c2;
+    --secondary-disabled-border: #dce7f2;
 
     /* blocks */
     --block-text: #6e6257;
@@ -158,6 +164,11 @@
     --timer-track: #e3eef8;
     --player-progress-current: #e3b7a5;
 
+    /* recall panel */
+    --recall-panel: #f4f8fc;
+    --recall-bulb-fill: #fbf0cf;
+    --recall-bulb-stroke: #d9a92b;
+
     /* toast */
     --toast-success: #3f6a2e;
     --toast-success-soft: #e6f0dd;
@@ -242,6 +253,12 @@ body {
     --color-stop-border: var(--stop-border);
     --color-stop-hover: var(--stop-hover);
     --color-stop-border-hover: var(--stop-border-hover);
+    --color-reveal: var(--reveal);
+    --color-reveal-hover: var(--reveal-hover);
+    --color-reveal-foreground: var(--reveal-foreground);
+    --color-secondary-disabled: var(--secondary-disabled);
+    --color-secondary-disabled-foreground: var(--secondary-disabled-foreground);
+    --color-secondary-disabled-border: var(--secondary-disabled-border);
 
     /* blocks */
     --color-block-text: var(--block-text);
@@ -344,6 +361,11 @@ body {
     --color-timer-track: var(--timer-track);
     --color-player-progress-current: var(--player-progress-current);
 
+    /* recall panel */
+    --color-recall-panel: var(--recall-panel);
+    --color-recall-bulb-fill: var(--recall-bulb-fill);
+    --color-recall-bulb-stroke: var(--recall-bulb-stroke);
+
     /* toast */
     --color-toast-success: var(--toast-success);
     --color-toast-success-soft: var(--toast-success-soft);
@@ -385,6 +407,7 @@ body {
     --radius-2xl: calc(var(--radius) * 1.5);
 
     --shadow-positive-glow: 0 6px 16px rgb(94 154 71 / 0.25);
+    --shadow-reveal-glow: 0 6px 16px rgb(63 114 166 / 0.25);
     --shadow-tile-hover: 0 6px 16px rgb(46 38 32 / 0.08);
     --shadow-list-row-hover: 0 6px 18px rgb(46 38 32 / 0.07);
     --shadow-toast: 0 12px 28px rgb(46 38 32 / 0.18);

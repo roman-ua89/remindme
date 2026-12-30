@@ -8,7 +8,14 @@
     "actions": {
         "skip": "Not yet",
         "done": "I remember",
-        "shortcuts": "Press <kbd>D</kbd> if you remember or <kbd>S</kbd> if not yet"
+        "shortcuts": "<kbd>1</kbd> not yet, <kbd>2</kbd> I remember",
+        "locked": "The buttons work once you see the answer."
+    },
+    "recall": {
+        "title": "Try to recall it first",
+        "body": "What do you remember about it? Say it to yourself, then check.",
+        "showAnswer": "Show answer",
+        "shortcut": "or press <kbd>Space</kbd>"
     },
     "progress": {
         "label": "Pack progress",

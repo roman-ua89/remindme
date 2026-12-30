@@ -22,7 +22,7 @@ import { useMarkPlayerOpened } from '@/features/player/queries/use-mark-player-o
 import { useMarkSkip } from '@/features/player/queries/use-mark-skip';
 import { usePlayerBatch } from '@/features/player/queries/use-player-batch';
 import type { PlayerScope } from '@/features/player/types';
-import { advanceAfterAction, applyBatch, createEmptySession, getBatchProgress } from '@/features/player/utils/session';
+import { advanceAfterAction, applyBatch, createEmptySession, getBatchProgress, isAnswerHidden, showAnswer } from '@/features/player/utils/session';
 import { getLibraryStats } from '@/features/stats/api';
 import type { LibraryStatsResponse } from '@/features/stats/types';
 import { queryKeys } from '@/lib/query-keys';
@@ -38,12 +38,17 @@ function isInternalPath(path: string | undefined): path is string {
     return !!path && path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/player');
 }
 
-/** Typing targets: the Done/Skip shortcuts must not fire while the user writes text. */
+/** Typing targets: the answer shortcuts must not fire while the user writes text. */
 function isEditableTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) {
         return false;
     }
     return target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
+}
+
+/** An enabled button, link or button role: Space there is the browser's click, so the Player leaves it alone. */
+function isInsideEnabledControl(target: EventTarget | null): boolean {
+    return target instanceof Element && target.closest('button:enabled, a[href], [role="button"]') !== null;
 }
 
 export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
@@ -59,8 +64,10 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     const [showPlayerTip, setShowPlayerTip] = useState(false);
     const playerTipRef = useRef<HTMLDivElement>(null);
     const doneButtonRef = useRef<HTMLButtonElement>(null);
+    const showAnswerButtonRef = useRef<HTMLButtonElement>(null);
 
     const currentEntity = session.queue.at(0);
+    const answerHidden = isAnswerHidden(session);
     const isMutating = markDone.isPending || markSkip.isPending;
     const progress = getBatchProgress(session);
     const showProgress = session.status === 'playing' || session.status === 'batchComplete';
@@ -119,6 +126,11 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     function dismissPlayerTip() {
         setShowPlayerTip(false);
 
+        // While the answer is hidden, focus "Show answer" (Done is off then).
+        if (answerHidden) {
+            showAnswerButtonRef.current?.focus();
+            return;
+        }
         // Focus Done; while it is disabled (a Done / Skip request is running), focus the element after the tip instead.
         if (isMutating) {
             findNextFocusable(playerTipRef.current)?.focus();
@@ -127,8 +139,12 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
         doneButtonRef.current?.focus();
     }
 
+    function handleShowAnswer() {
+        setSession((current) => showAnswer(current));
+    }
+
     function handleDone() {
-        if (!currentEntity || isMutating) {
+        if (!currentEntity || isMutating || answerHidden) {
             return;
         }
 
@@ -160,7 +176,7 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
     }
 
     function handleSkip() {
-        if (!currentEntity || isMutating) {
+        if (!currentEntity || isMutating || answerHidden) {
             return;
         }
 
@@ -187,13 +203,20 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
                 return;
             }
 
-            const key = event.key.toLowerCase();
-            if (key === 'd') {
-                event.preventDefault();
-                handleDone();
-            } else if (key === 's') {
+            if (answerHidden) {
+                if (event.key === ' ' && !isInsideEnabledControl(event.target)) {
+                    event.preventDefault();
+                    handleShowAnswer();
+                }
+                return;
+            }
+
+            if (event.key === '1') {
                 event.preventDefault();
                 handleSkip();
+            } else if (event.key === '2') {
+                event.preventDefault();
+                handleDone();
             }
         }
 
@@ -245,10 +268,19 @@ export const PlayerPage = ({ scope, returnTo }: PlayerPageProps) => {
 
             {session.status === 'playing' && currentEntity ? (
                 <div className='flex flex-col gap-8'>
-                    <PlayerPreview key={currentEntity.id} entity={currentEntity} onMarkerChange={handleMarkerChange} />
+                    <PlayerPreview
+                        key={currentEntity.id}
+                        entity={currentEntity}
+                        answerHidden={answerHidden}
+                        isHighlighted={showPlayerTip}
+                        showAnswerRef={showAnswerButtonRef}
+                        onShowAnswer={handleShowAnswer}
+                        onMarkerChange={handleMarkerChange}
+                    />
                     <PlayerActions
                         disabled={isMutating}
-                        isHighlighted={showPlayerTip}
+                        locked={answerHidden}
+                        isHighlighted={showPlayerTip && !answerHidden}
                         doneButtonRef={doneButtonRef}
                         onDone={handleDone}
                         onSkip={handleSkip}
