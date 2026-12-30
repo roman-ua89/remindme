@@ -163,7 +163,7 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | Card constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
 | Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
 | First card (Card constructor with no category or topic in the URL) | `/cards/new` |
-| Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId`) |
+| Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId` \| `scope=all`) |
 | Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
 | Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
 | Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
@@ -182,7 +182,7 @@ src/routes/
   feedback.tsx                  # /feedback — Send feedback page (public; search: type, from)
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
-    player.tsx                 # /player — revision (search: categoryId | topicId | entityId)
+    player.tsx                 # /player — revision (search: categoryId | topicId | entityId | scope=all)
     cards/
       new.tsx                  # /cards/new — first card; no category or topic in the URL
     categories/
@@ -679,7 +679,7 @@ features/player/
 | Next-card ready | Head of the in-memory pack (`queue[1]`) — no per-card GET or prefetch hook |
 | Session state | `PlayerPage` React state — current pack + `shownEntityIds` for the current **round**; no server session table |
 
-**Route:** `src/routes/_app/player.tsx` validates search params (`categoryId` \| `topicId` \| `entityId` — exactly one required) and renders `PlayerPage`.
+**Route:** `src/routes/_app/player.tsx` validates search params (`categoryId` \| `topicId` \| `entityId` \| `scope=all` — exactly one required) and renders `PlayerPage`.
 
 **Query keys:** `queryKeys.player.all`, `queryKeys.player.batch(scopeKey)` in `lib/query-keys.ts`. The pack itself is session state, not a cached query.
 

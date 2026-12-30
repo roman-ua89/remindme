@@ -15,6 +15,9 @@ export const playerScopeSchema = z.discriminatedUnion('type', [
     type: z.literal('entity'),
     entityId: z.string().uuid(),
   }),
+  z.object({
+    type: z.literal('all'),
+  }),
 ])
 
 export const playerBatchRequestSchema = z.object({

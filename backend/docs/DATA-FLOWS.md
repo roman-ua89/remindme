@@ -824,11 +824,11 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE id = $2;
 - **Route:** `POST /api/v1/player/batch`
 - **Header:** `X-Timezone` (sets the local day for `answeredToday`; missing/invalid → UTC)
 - **Transaction:** no
-- **Behavior:** ownership check on scope; eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. Each card gets `answeredToday`: true when its `last_revised_on` is the request's local day or later (later only after a move to an earlier timezone), that is, a Done or Skip already happened today. See [PLAYER.md](../../frontend/docs/PLAYER.md).
+- **Behavior:** ownership check on scope (`all` has none: its filter keeps only the user's own cards, through `topics` → `categories.user_id`); eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. Each card gets `answeredToday`: true when its `last_revised_on` is the request's local day or later (later only after a move to an earlier timezone), that is, a Done or Skip already happened today. See [PLAYER.md](../../frontend/docs/PLAYER.md).
 
 | Table | Operation | Notes |
 |-------|-----------|-------|
-| `entities` (+ `topics`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load (`last_revised_on` for `answeredToday`) |
+| `entities` (+ `topics`, `categories`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load (`last_revised_on` for `answeredToday`) |
 
 ---
 
