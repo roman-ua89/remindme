@@ -32,15 +32,18 @@ export const PlayerBatchCompleteDialog = ({
                 <DialogHeader>
                     <DialogTitle className='text-[26px]'>{t('player.batchComplete.title')}</DialogTitle>
                 </DialogHeader>
-                <DialogDescription render={<div />} className='flex gap-2.5'>
-                    <div className='flex flex-1 flex-col gap-0.5 rounded-[14px] bg-success p-3.5 text-success-foreground'>
-                        <span className='font-heading text-[28px] leading-none font-medium tabular-nums'>{rememberedCount}</span>
-                        <span className='text-sm font-semibold'>{t('player.actions.done')}</span>
+                <DialogDescription render={<div />} className='flex flex-col gap-4'>
+                    <div className='flex gap-2.5'>
+                        <div className='flex flex-1 flex-col gap-0.5 rounded-[14px] bg-success p-3.5 text-success-foreground'>
+                            <span className='font-heading text-[28px] leading-none font-medium tabular-nums'>{rememberedCount}</span>
+                            <span className='text-sm font-semibold'>{t('player.actions.done')}</span>
+                        </div>
+                        <div className='flex flex-1 flex-col gap-0.5 rounded-[14px] bg-info p-3.5 text-info-foreground'>
+                            <span className='font-heading text-[28px] leading-none font-medium tabular-nums'>{notYetCount}</span>
+                            <span className='text-sm font-semibold'>{t('player.actions.skip')}</span>
+                        </div>
                     </div>
-                    <div className='flex flex-1 flex-col gap-0.5 rounded-[14px] bg-info p-3.5 text-info-foreground'>
-                        <span className='font-heading text-[28px] leading-none font-medium tabular-nums'>{notYetCount}</span>
-                        <span className='text-sm font-semibold'>{t('player.actions.skip')}</span>
-                    </div>
+                    {notYetCount > 0 && <p className='text-[15px] leading-[1.55] text-muted-foreground'>{t('player.batchComplete.tomorrow')}</p>}
                 </DialogDescription>
                 <DialogFooter>
                     <Button type='button' variant='outline' onClick={onHome} disabled={isLoading}>

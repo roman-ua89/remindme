@@ -27,7 +27,8 @@
     "batchComplete": {
         "title": "Pack finished",
         "stop": "Stop for today",
-        "next": "Next pack"
+        "next": "Next pack",
+        "tomorrow": "“Not yet” cards come back tomorrow."
     },
     "depleted": {
         "title": "Nothing to revise",

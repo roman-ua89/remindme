@@ -1,6 +1,6 @@
 # RemindMe — Player
 
-How the **Player** works: a client-held session of shuffled batches of up to 10 full cards, always preferring the least-revised items in scope.
+How the **Player** works: a client-held session of shuffled packs of up to 3 full cards, picked by due date and newness within the scope.
 
 Product behavior is summarized in [PRODUCT.md §3.5](PRODUCT.md). This document is the implementation-level explanation.
 
@@ -26,16 +26,16 @@ There is **no server session table**. The frontend holds the current pack and th
 
 ## 2. How to think about it
 
-Think of the Player as dealing cards in **packs of 10**, always preferring “least revised.”
+Think of the Player as dealing cards in **packs of 3**: a new card when there is one, then the cards that are forgotten or due.
 
-1. Open Player with a **scope**: a category, topic or single card from a Play button, or `all`, which only the URL opens for now.
-2. Ask the backend for a pack: up to 10 random **full cards** that are still eligible, not already shown this round, and currently at the **lowest `schedule_count`** among what’s left (`revised_count` plus an offset set at creation — see below).
+1. Open Player with a **scope**: a category, topic or single card from a Play button, or `all` (Home’s **Revise my cards**).
+2. Ask the backend for a pack: up to 3 **full cards** that are still eligible and not already shown this round, picked in the order of §5 and then shuffled.
 3. Show `queue[0]` from memory. The next card is already in `queue[1]` — no extra fetch while playing.
 4. Done or Skip mutates that card, then drops it from the queue.
-5. When the pack is empty → **Pack finished** dialog: two numbers (**I remember**, **Not yet**), then **Stop for today** or **Next pack**.
+5. When the pack is empty → **Pack finished** dialog: two numbers (**I remember**, **Not yet**) and, when at least one card was **Not yet**, the line “Not yet” cards come back tomorrow. Then **Stop for today** or **Next pack**.
 6. If a pack request returns nothing because every eligible id was already shown → **round reset** (clear shown ids and deal again). If it is still empty, the scope has zero eligible cards.
 
-Skip does **not** raise `revised_count`, so skipped cards stay in the low pool and **re-enter** on the next round. Done cards move up a tier and appear less often until others catch up.
+**Not yet** (Skip) does **not** raise `revised_count`: the card is due tomorrow, and it **re-enters** on the next round. **I remember** (Done) sets the card’s next date by the length of its series (see §5).
 
 ---
 
@@ -56,7 +56,7 @@ Tapping a row name still opens detail. **Play** only starts the Player.
 
 ## 4. Batch session (client)
 
-Hardcoded pack size: `PLAYER_BATCH_SIZE = 10` (`features/player/constants.ts`). Later this can be read from profile settings; the server already clamps the requested limit.
+Hardcoded pack size: `PLAYER_BATCH_SIZE = 3` (`features/player/constants.ts`). Later this can be read from profile settings; the server already clamps the requested limit to 10.
 
 Session state lives in `PlayerPage` (React state), not Zustand and not the database:
 
@@ -64,7 +64,7 @@ Session state lives in `PlayerPage` (React state), not Zustand and not the datab
 |-------|---------|
 | `queue` | Remaining full cards in this pack (head is on screen) |
 | `shownEntityIds` | Card ids already Done or Skipped in the **current round** |
-| `batchTotal` | Pack size when the pack arrived (may be fewer than 10) |
+| `batchTotal` | Pack size when the pack arrived (may be fewer than 3) |
 | `completedInBatch` | How many cards in this pack were advanced (Done or Skip) |
 | `rememberedInBatch` | Cards in this pack answered **I remember** (Done). The **Not yet** number is `completedInBatch` minus this |
 | `status` | `loading` · `playing` · `batchComplete` · `depleted` · `error` |
@@ -120,7 +120,7 @@ Ignored with Ctrl, Cmd, Alt or Shift, on key repeat, while typing in a field, wh
 {
   scope: { type: 'category', categoryId } | { type: 'topic', topicId } | { type: 'entity', entityId } | { type: 'all' }
   excludeEntityIds: string[] // default []
-  limit: number               // client sends 10; server clamps to 10
+  limit: number               // client sends 3; server clamps to 10
 }
 ```
 
@@ -138,11 +138,18 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 
 1. Resolve ownership of the scope (category / topic / card belongs to the user). `all` has nothing to resolve: its filter in step 2 keeps the user's own cards.
 2. Filter eligible rows: in scope, `visibility = included`, id not in `excludeEntityIds`.
-3. Compute `minCount = MIN(schedule_count)` on that set.
-4. Take rows with `schedule_count = minCount`, shuffle, take up to `limit` ids.
+3. Pick up to `limit` ids with `pickPack` (`backend/src/lib/player-order.ts`), which `getPlayerBatch` calls. The order is:
+   - the oldest **new** card (never answered), only when `limit` is more than 1;
+   - **forgotten** cards: no series and last answered on an earlier day;
+   - **due** cards: `next_on` on or before today, oldest first;
+   - more **new** cards;
+   - the cards with the nearest `next_on`.
+
+   Equal dates are picked at random.
+4. Shuffle the picked ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-New cards are created with `schedule_count = MIN(schedule_count)` of included cards in their topic (falling back to the category, then `0`), so they join the next pack mixed with existing items instead of being served alone until they catch up. Done increments both `revised_count` and `schedule_count`; `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)); the pack order does not use them yet.
+New cards still get `schedule_count` when they are created (`MIN(schedule_count)` of included cards in their topic, falling back to the category, then `0`), and Done still increments it with `revised_count`. The pack no longer reads it: only the category `completion` does, until step 7 of the plan ([first-impression-research.md §6](../../docs/first-impression-research.md)) removes both the column and `getInitialScheduleCount`. `revised_count` stays the true lifetime stat shown in the UI. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
 
 Done and Skip reuse existing endpoints:
 
@@ -160,7 +167,7 @@ An empty `items: []` response is not always “nothing to revise.”
 | `shownEntityIds` is non-empty | Every eligible card was shown this round | Clear `shownEntityIds`, refetch with `excludeEntityIds: []` → **new round** |
 | `shownEntityIds` is already empty (open or after reset) | Zero eligible cards in scope | **Depleted** UI — Home only |
 
-Reset runs **at most once** per continue action. A second empty response means the scope is truly empty. Database counters persist across rounds; each new pack re-queries the current min pool.
+Reset runs **at most once** per continue action. A second empty response means the scope is truly empty. Database counters persist across rounds; each new pack is picked again from the eligible cards.
 
 ```mermaid
 flowchart TD
@@ -193,11 +200,11 @@ flowchart TD
 
 | Situation | Behavior |
 |-----------|----------|
-| Fewer than 10 in the min pool | Return fewer; play until that short queue empties → same modal |
+| Fewer than 3 eligible cards | Return fewer; play until that short queue empties → same modal |
 | Continue returns `[]` (round complete) | Clear shown ids, fetch a new round; user stays in Player |
 | Continue returns `[]` twice | Depleted UI (Home only) |
 | Empty scope on open | First fetch is `[]` with empty shown ids → depleted |
-| 20 cards, 10 + 10 then `[]` | Round reset; skipped cards are eligible again |
+| 20 cards, packs until all are shown, then `[]` | Round reset; skipped cards are eligible again |
 | Single-card scope | Pack of 1; continue with exclude → `[]` → reset → same card again |
 | **Stop** mid-card | Leaves at once: to `returnTo`, else Home for `all`, else `/categories`; current counters unchanged |
 | Batch size from profile | Not implemented — named constant + server clamp only |
@@ -236,7 +243,7 @@ The first Player visit shows **How revision works** (Tip 3, [PRODUCT.md §3.6](P
 
 ```
 features/player/
-  constants.ts                      # PLAYER_BATCH_SIZE = 10
+  constants.ts                      # PLAYER_BATCH_SIZE = 3
   api.ts                            # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
   types.ts                          # PlayerScope, PlayerSessionState, PlayerBatchItem
   utils/session.ts                  # queue, shown ids, round reset, progress helpers, answer state

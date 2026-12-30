@@ -852,11 +852,11 @@ UPDATE entities SET visibility = $1, updated_at = now() WHERE id = $2;
 - **Route:** `POST /api/v1/player/batch`
 - **Header:** `X-Timezone` (sets the local day for `answeredToday`; missing/invalid → UTC)
 - **Transaction:** no
-- **Behavior:** ownership check on scope (`all` has none: its filter keeps only the user's own cards, through `topics` → `categories.user_id`); eligible rows (`visibility = included`, not in `excludeEntityIds`); sample up to `limit` ids from the minimum `schedule_count` pool (shuffled); load full cards with blocks + `categoryId`. Each card gets `answeredToday`: true when its `last_revised_on` is the request's local day or later (later only after a move to an earlier timezone), that is, a Done or Skip already happened today. See [PLAYER.md](../../frontend/docs/PLAYER.md).
+- **Behavior:** ownership check on scope (`all` has none: its filter keeps only the user's own cards, through `topics` → `categories.user_id`); eligible rows (`visibility = included`, not in `excludeEntityIds`); pick up to `limit` ids with `pickPack` (`lib/player-order.ts`: the oldest new card when `limit` is more than 1, then forgotten cards, due cards oldest first, more new cards, nearest `next_on`; equal dates at random; shuffled); load full cards with blocks + `categoryId`. Each card gets `answeredToday`: true when its `last_revised_on` is the request's local day or later (later only after a move to an earlier timezone), that is, a Done or Skip already happened today. See [PLAYER.md](../../frontend/docs/PLAYER.md).
 
 | Table | Operation | Notes |
 |-------|-----------|-------|
-| `entities` (+ `topics`, `categories`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Min-pool sample, then full card load (`last_revised_on` for `answeredToday`) |
+| `entities` (+ `topics`, `categories`, `entity_blocks`, `list_block_rows`, `media_assets`) | READ | Pack pick (`pickPack`), then full card load (`last_revised_on` for `answeredToday`) |
 
 ---
 
@@ -1313,7 +1313,7 @@ Every column across all 17 tables, and how the application uses it today.
 | `position` | ✅ ➕ 👁 | Set on create; no reorder API |
 | `revised_count` | ⬆ 👁 | reviseEntity only |
 | `skipped_count` | ⬆ 👁 | skipEntity only |
-| `schedule_count` | ✅ ⬆ | Initial value on createEntity and createFirstEntity; +1 in reviseEntity; Player min-pool ordering, not exposed in DTOs |
+| `schedule_count` | ✅ ⬆ | Initial value on createEntity and createFirstEntity; +1 in reviseEntity; category `completion` only, not exposed in DTOs |
 | `recalled_since` | ✅ | reviseEntity reads it after a successful claim and sets it to the local day where null, to count the series; skipEntity sets it to NULL. Not in any DTO |
 | `last_revised_on` | ✅ 👁 | reviseEntity claims it for the local day; skipEntity moves it to the local day only where it is null or earlier. `answeredToday` in `POST /player/batch` is derived from it |
 | `memory_state` | ✅ ⚙ | Default `new` on INSERT; reviseEntity (after a successful claim) and skipEntity set `learning` or `memorized`. Not in any DTO |

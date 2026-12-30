@@ -263,11 +263,11 @@ In the interface the Player is called **Revision** (Повторення), its a
 
 **Behavior**
 
-- The Player deals **packs of up to 3** eligible cards (fewer if the min pool is smaller). The next card is already in the client queue.
+- The Player deals **packs of up to 3** eligible cards (fewer if fewer cards are eligible). The next card is already in the client queue.
 - **Done** — increments `revised_count` for the current card. If that Done is the card's first answer of the local day, it also counts one recalled card (one drop); advances to the next item in the current pack.
 - **Skip** — increments `skipped_count` (does not increment `revised_count`) and gives no drop; it ends the card's series of **I remember** answers. Advances to the next item in the current pack. Done and Skip differ in the counters they update, and only Done can give a drop.
 - **Recall card** — a card with **Term first** on and at least one block shows only its title and a panel: "Try to recall it first", with a **Show answer** button. **Show answer** or **Space** opens the answer and shows the blocks. **Not yet** and **I remember** stay off until then. A card with no blocks, or with **Term first** off, is shown whole at once. Once the answer is open, focus moves to the first block. Every new recall card starts with its answer hidden. Once the answer is open, the **Blured by default** and **Blur right side by default** options no longer apply on a recall card.
-- **Pack finished** — when the current pack is exhausted, a dialog shows the pack's result: two numbers, the cards answered **I remember** and the cards answered **Not yet**. It offers **Stop for today** (leaves the Player, like **Stop**) or **Next pack**. The user stays on `/player` until one of them is pressed (no auto-redirect).
+- **Pack finished** — when the current pack is exhausted, a dialog shows the pack's result: two numbers, the cards answered **I remember** and the cards answered **Not yet**. When at least one card was **Not yet**, it also says “Not yet” cards come back tomorrow. It offers **Stop for today** (leaves the Player, like **Stop**) or **Next pack**. The user stays on `/player` until one of them is pressed (no auto-redirect).
 - **Round reset** — if the next pack is empty because every eligible card was already shown this round, shown ids are cleared and a new pack is dealt. Play continues.
 - **Empty scope** — if there are no eligible cards in scope, **Play** is disabled on the list row when possible; navigating to `/player` with an empty scope shows a depleted state (Home only).
 - **Keyboard** — while the answer is hidden, **Space** opens it (not when focus is on a button, link or other control, where Space keeps its own action), and **1** and **2** do nothing. When the answer is open, **1** marks Not yet (Skip) and **2** marks I remember (Done) for the card on screen. Ignored when Ctrl, Cmd, Alt or Shift is held, on key repeat, while typing in a field, while a Done or Skip request is pending, and between packs.
@@ -286,10 +286,10 @@ Tapping a row name still navigates to detail; **Play** navigates to `/player` wi
 **Scheduling**
 
 1. Only cards with `visibility = included` are eligible (see [DATABASE.md](DATABASE.md)).
-2. Each pack is a random sample from cards at the **minimum** `revised_count` among those not yet shown this round.
+2. Each pack has up to 3 cards, picked from those not yet shown this round in this order (the full rules are in [first-impression-research.md §9.3](../../docs/first-impression-research.md)): the oldest new card (only when the pack has room for more than one), forgotten cards (no series, last answered **Not yet** on an earlier day), cards whose date has come (oldest first), more new cards, then the cards with the nearest date. Cards with equal dates are picked at random, and the pack is shuffled.
 3. A card is shown at most once per **round** (the current pass through the scope). A new round starts when every eligible card has been shown.
-4. After Done, that card’s `revised_count` rises, so it is less likely to appear until others catch up.
-5. After Skip, `revised_count` stays the same, so the card stays in the low pool and can re-enter on the next round.
+4. After **I remember** (Done), that card’s `revised_count` rises and its next date moves out by the length of its series.
+5. After **Not yet** (Skip), `revised_count` stays the same and the card is due tomorrow; it can re-enter on the next round.
 
 ### 3.6 First-run tips
 
@@ -353,12 +353,12 @@ Notes:
 **Start from a category (Categories)**
 
 1. Categories → **Play** on a category row → **Player** (`/player?categoryId=…`)
-2. First pack: up to 3 random cards at minimum `revised_count` in that category (only `visibility = included`)
+2. First pack: up to 3 cards in that category, picked in the order of §3.5 (only `visibility = included`)
 3. User reads the card. On a recall card the user presses **Show answer** (or Space) first, then reviews the whole card
 4. **Done** or **Skip** → matching counter incremented → next card in the current pack
-5. When the pack is empty → **Pack finished** dialog: the pack's two numbers, then **Stop for today** or **Next pack**
+5. When the pack is empty → **Pack finished** dialog: the pack's two numbers (and the “Not yet” tomorrow line, when there is one), then **Stop for today** or **Next pack**
 6. Continue deals another pack, excluding cards already shown this round
-7. When a pack request is empty, the round resets and play continues from the current min pool
+7. When a pack request is empty, the round resets and play continues
 
 **Start from a topic (Category detail)**
 
@@ -404,7 +404,7 @@ Notes:
 - **Revision (Player):**
   - **Done** increments `revised_count`; **Skip** increments `skipped_count` only
   - Cards with `visibility = excluded` are not eligible for the Player
-  - Packs of up to 3 from the minimum `revised_count` pool; each eligible card at most once per round (see §3.5 and [PLAYER.md](PLAYER.md))
+  - Packs of up to 3, picked by due date and newness; each eligible card at most once per round (see §3.5 and [PLAYER.md](PLAYER.md))
   - **Play** disabled on list rows when scope has zero eligible cards
 
 ### Feedback
