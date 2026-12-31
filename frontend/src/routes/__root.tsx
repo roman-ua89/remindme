@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, redirect, useRouterState } from '@tanstack/react-router';
+import { Outlet, createRootRouteWithContext, notFound, redirect, useRouterState } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { currentUserQueryOptions } from '@/features/auth/queries/current-user-qu
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { AccountLanguageSync } from '@/features/language/components/AccountLanguageSync';
 import { MobileGate } from '@/features/mobile-placeholder/components/MobileGate';
+import { NotFoundPage } from '@/features/not-found/components/NotFoundPage';
 import { useScore } from '@/features/score/queries/use-score';
 import { getAuthRedirect } from '@/lib/auth';
 import { queryClient } from '@/lib/query-client';
@@ -20,8 +21,12 @@ import '../index.css';
 export const Route = createRootRouteWithContext<{
     queryClient: QueryClient;
 }>()({
-    beforeLoad: async ({ context, location }) => {
+    beforeLoad: async ({ context, location, matches }) => {
         const user = await context.queryClient.fetchQuery(currentUserQueryOptions());
+
+        // An address no route matches gets the 404 page for guests and signed-in users alike. Thrown before the guard below,
+        // so the guard cannot redirect it first.
+        if (matches.some((match) => match.globalNotFound)) throw notFound();
 
         const authRedirect = getAuthRedirect({
             isAuthenticated: user !== null,
@@ -31,6 +36,7 @@ export const Route = createRootRouteWithContext<{
         // A guest is sent to sign in with the page they asked for, so sign-in can open it.
         if (authRedirect) throw redirect({ to: '/', search: authRedirect.openLogin ? { auth: 'login', redirect: location.href } : {} });
     },
+    notFoundComponent: NotFoundPage,
     component: RootComponent,
 });
 

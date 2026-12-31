@@ -13,6 +13,7 @@ import home from './home.json';
 import language from './language.json';
 import memory from './memory.json';
 import mobilePlaceholder from './mobilePlaceholder.json';
+import notFound from './notFound.json';
 import onboarding from './onboarding.json';
 import player from './player.json';
 import shared from './shared.json';
@@ -34,6 +35,7 @@ const uk = {
     language,
     memory,
     mobilePlaceholder,
+    notFound,
     onboarding,
     player,
     shared,
