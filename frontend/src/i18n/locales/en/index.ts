@@ -9,6 +9,7 @@ import entities from './entities.json';
 import feedback from './feedback.json';
 import header from './header.json';
 import home from './home.json';
+import howItWorks from './howItWorks.json';
 import language from './language.json';
 import memory from './memory.json';
 import mobilePlaceholder from './mobilePlaceholder.json';
@@ -31,6 +32,7 @@ const en = {
     feedback,
     header,
     home,
+    howItWorks,
     language,
     memory,
     mobilePlaceholder,

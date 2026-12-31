@@ -166,6 +166,7 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId` \| `scope=all`) |
 | Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
 | About (guests and signed-in users) | `/about` |
+| How it works (guests and signed-in users) | `/how-it-works` |
 | Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
 | Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
 
@@ -181,6 +182,7 @@ src/routes/
     reset-password.tsx         # /auth/reset-password?token= — opened from the reset email
     verify-email.tsx           # /auth/verify-email?token= — opened from the verification email
   about.tsx                     # /about — About page (public; no search params)
+  how-it-works.tsx              # /how-it-works — How it works page (public; no search params)
   feedback.tsx                  # /feedback — Send feedback page (public; search: type, from)
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
@@ -588,6 +590,30 @@ features/not-found/
 - The colours the design gives without a matching token are `not-found-*` tokens in `index.css`: `not-found-ground` for the ground line, `not-found-sun-ring` for the ring, and `shadow-not-found-sun` for the sun's lower shade.
 - Strings go through `locales/{en,uk}/notFound.json`. The feedback line is a `Trans` with a `feedback` tag.
 
+### 5.2j `features/how-it-works/`
+
+The How it works page (`/how-it-works`): the app in five numbered pictures and a closing block. Public, for guests and signed-in users. It reads the current user (for the closing block) and makes no API calls.
+
+```
+features/how-it-works/
+  components/
+    HowItWorksPage.tsx          # the page: AppHeader, breadcrumb, title, the five PictureSections, then the closing block (not while the user loads)
+    HowItWorksPage.test.tsx     # Vitest: title and five headings in both languages; the closing block for a guest, a signed-in user and while loading; the tree's drop texts
+    PictureSection.tsx          # number badge, heading, short text, then the picture in a card
+    LoopPicture.tsx             # picture 1: the three steps, with the stage 4 tree over the Learning and Memorized chips
+    ScopePicture.tsx            # picture 2: the coloured areas for Home, a category, a topic and a card
+    PackPicture.tsx             # picture 3: the five groups, the curves and the next pack
+    TimelinePicture.tsx         # picture 4: one card's answers, day by day
+    TreePicture.tsx             # picture 5: the six stages and three facts about the tree
+    FactChip.tsx                # the small fact chips under a picture (muted, strong, success)
+    PlayGlyph.tsx               # the ▶ inside a sentence; the locale text holds it as <play/>
+```
+
+- `routes/how-it-works.tsx` has no search params and renders `HowItWorksPage` directly. `/how-it-works` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
+- The footer's **How it works** link (`components/layout/SiteFooter.tsx`) opens it for guests and signed-in users; on the page itself it is plain current-page text.
+- The pictures are HTML, not screenshots. They reuse `MemoryChip` (`features/entities`), `TreeIllustration` and `DropIcon` (`components/brand/`), and the drop limits from `LEVEL_DROPS` (`@remindme/contracts/score`).
+- Strings go through `locales/{en,uk}/howItWorks.json`. The colours the design gives without a matching token are `how-*` tokens in `index.css`: the area fills and borders, and the arrow.
+
 ### 5.3 `features/topics/`
 
 Category detail (topics list), topic detail (card list), add topic.
@@ -780,7 +806,7 @@ components/layout/
   AppShell.tsx        # nav + header + outlet slot
   AuthLayout.tsx      # centered panel layout for auth routes
   SiteFooter.tsx      # footer on every page except the Player: logo and tagline, Product and Help links, version and Found a bug? pill; rendered by PageFooter in routes/__root.tsx, which leaves it out on /player
-  SiteFooter.test.tsx # Vitest: What's new has no href; About links to /about, and is plain text on that page; How it works links to the steps for a guest and has no href for a signed-in user; Send feedback is plain text on its own page
+  SiteFooter.test.tsx # Vitest: What's new has no href; About links to /about; How it works links to /how-it-works, for a guest and for a signed-in user; each is plain text on its own page, as Send feedback is on its page
   FoundBugButton.tsx  # the Found a bug? pill, used by SiteFooter
   use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
   MainNav.tsx         # tabs / drawer links (Home)
@@ -987,3 +1013,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-12-31 | Footer on every page except the Player: `PageFooter` in `__root.tsx` renders `SiteFooter.tsx` everywhere but `/player`, and `AppFooter.tsx` is removed. For a signed-in user **How it works** has no `href`; on `/feedback` **Send feedback** is plain text |
 | 2026-12-31 | Add `/about` (`routes/about.tsx`, `features/about/`): the public About page for guests and signed-in users, with the **See how it works** button (no handler, on purpose) and **Log in** for guests only; `locales/{en,uk}/about.json`; `about-*` theme tokens in `index.css`; `/about` in `PUBLIC_PATHNAMES`; the footer **About** link points there (plain text on that page) |
 | 2026-12-31 | Add the 404 page (`features/not-found/`, §5.2i): `notFoundComponent` in `routes/__root.tsx` shows `NotFoundPage` for any address no route matches, to guests and signed-in users alike; the root `beforeLoad` throws `notFound()` after the user is fetched and before the auth redirect, so a guest is no longer sent to sign in for such an address; `notFoundMode: 'root'` in `main.tsx`; `not-found-*` tokens in `index.css`; `locales/{en,uk}/notFound.json` |
+| 2026-12-31 | Add `/how-it-works` (`routes/how-it-works.tsx`, `features/how-it-works/`, §5.2j): the public How it works page for guests and signed-in users, with five HTML pictures and a closing block; `locales/{en,uk}/howItWorks.json`; `how-*` theme tokens in `index.css`; `/how-it-works` in `PUBLIC_PATHNAMES`. The footer's **How it works** link opens it for both; `SiteFooter` no longer reads the current user or calls `scrollToSection` |

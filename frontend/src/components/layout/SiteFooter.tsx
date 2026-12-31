@@ -1,26 +1,14 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SproutLogo } from '@/components/brand/SproutLogo';
 import { FoundBugButton } from '@/components/layout/FoundBugButton';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { useFeedbackFrom } from '@/components/layout/use-feedback-from';
-import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { APP_VERSION } from '@/lib/app-version';
-import { scrollToSection } from '@/lib/scroll-to-section';
 
 const LINK_CLASS_NAME = 'rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
-
-/**
- * On the page that has the steps, the link scrolls to them, as the hero button does, on every click. From another page
- * the link is not prevented, so it navigates to the Home with the hash and the router scrolls there. A click with a
- * modifier key keeps the browser's own behaviour, such as a new tab.
- */
-const onHowItWorksClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (scrollToSection('how-it-works')) event.preventDefault();
-};
 
 /** A link that leads nowhere yet: no href, so a click does nothing and the address stays. */
 const DisabledLink = ({ children }: { children: ReactNode }) => (
@@ -33,8 +21,7 @@ const DisabledLink = ({ children }: { children: ReactNode }) => (
 export const SiteFooter = () => {
     const { t } = useTranslation();
     const from = useFeedbackFrom();
-    const { data: user } = useCurrentUser();
-    const isSignedIn = typeof user?.id === 'string';
+    const isHowItWorksPage = useRouterState({ select: (state) => state.location.pathname === '/how-it-works' });
     const isFeedbackPage = useRouterState({ select: (state) => state.location.pathname === '/feedback' });
     const isAboutPage = useRouterState({ select: (state) => state.location.pathname === '/about' });
 
@@ -48,10 +35,12 @@ export const SiteFooter = () => {
 
                 <div className='flex flex-col gap-2.5'>
                     <span className='text-[13px] font-semibold text-foreground'>{t('common.footer.product')}</span>
-                    {isSignedIn ? (
-                        <DisabledLink>{t('common.footer.howItWorks')}</DisabledLink>
+                    {isHowItWorksPage ? (
+                        <span aria-current='page' className='text-sm font-semibold text-foreground'>
+                            {t('common.footer.howItWorks')}
+                        </span>
                     ) : (
-                        <Link to='/' hash='how-it-works' className={LINK_CLASS_NAME} onClick={onHowItWorksClick}>
+                        <Link to='/how-it-works' className={LINK_CLASS_NAME}>
                             {t('common.footer.howItWorks')}
                         </Link>
                     )}

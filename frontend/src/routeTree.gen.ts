@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as FeedbackRouteImport } from './routes/feedback'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
@@ -34,6 +35,11 @@ import { Route as AppCategoriesCategoryIdTopicsTopicIdIndexRouteImport } from '.
 import { Route as AppCategoriesCategoryIdTopicsTopicIdEntitiesNewRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/entities/new'
 import { Route as AppCategoriesCategoryIdTopicsTopicIdEntitiesEntityIdRouteImport } from './routes/_app/categories/$categoryId/topics/$topicId/entities/$entityId'
 
+const HowItWorksRoute = HowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FeedbackRoute = FeedbackRouteImport.update({
   id: '/feedback',
   path: '/feedback',
@@ -165,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/feedback': typeof FeedbackRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
@@ -189,6 +196,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/feedback': typeof FeedbackRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
@@ -215,6 +223,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/feedback': typeof FeedbackRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/_app/player': typeof AppPlayerRoute
   '/auth/confirm-email-change': typeof AuthConfirmEmailChangeRoute
   '/auth/login': typeof AuthLoginRoute
@@ -242,6 +251,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/about'
     | '/feedback'
+    | '/how-it-works'
     | '/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/feedback'
+    | '/how-it-works'
     | '/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
@@ -291,6 +302,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/about'
     | '/feedback'
+    | '/how-it-works'
     | '/_app/player'
     | '/auth/confirm-email-change'
     | '/auth/login'
@@ -318,10 +330,18 @@ export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   FeedbackRoute: typeof FeedbackRoute
+  HowItWorksRoute: typeof HowItWorksRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/how-it-works': {
+      id: '/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof HowItWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/feedback': {
       id: '/feedback'
       path: '/feedback'
@@ -571,6 +591,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   FeedbackRoute: FeedbackRoute,
+  HowItWorksRoute: HowItWorksRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
