@@ -48,8 +48,8 @@
         "discard": "Відкинути"
     },
     "firstCard": {
-        "categoryName": "Мої картки",
-        "topicName": "Перші картки",
+        "categoryName": "Моя категорія",
+        "topicName": "Моя тема",
         "saveBefore": "Збережемо в «",
         "pathSeparator": " › ",
         "saveAfter": "». Назви можна змінити пізніше."

@@ -10,7 +10,7 @@ import { useFirstEntityTarget } from '@/features/entities/queries/use-first-enti
 import type { SaveEntityPayload } from '@/features/entities/types';
 import { useOnboarding } from '@/features/onboarding/hooks/use-onboarding';
 
-/** The first card: no category or topic is needed up front. The server creates "My cards › First cards" when the user has no topic yet. */
+/** The first card: no category or topic is needed up front. The server creates "My category › My topic" when the user has no topic yet. */
 export const FirstEntityPage = () => {
     const navigate = useNavigate();
     const { t } = useTranslation();

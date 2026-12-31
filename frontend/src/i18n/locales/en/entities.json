@@ -48,8 +48,8 @@
         "discard": "Discard"
     },
     "firstCard": {
-        "categoryName": "My cards",
-        "topicName": "First cards",
+        "categoryName": "My category",
+        "topicName": "My topic",
         "saveBefore": "We’ll save it in “",
         "pathSeparator": " › ",
         "saveAfter": "”. You can rename them later."

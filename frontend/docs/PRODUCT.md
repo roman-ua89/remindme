@@ -150,9 +150,9 @@ flowchart LR
 **First card** (`/cards/new`)
 
 - The Card constructor for a user's first card, with no category or topic in the URL. Opened with **Create my first card** on Home.
-- The card goes into the user's earliest created topic, across their own categories. A category with no topics does not count. If the user has no topic, **Save** creates a category **My cards** and a topic **First cards** and puts the card in it. These names are in the user's language, and they are ignored when a topic already exists.
+- The card goes into the user's earliest created topic, across their own categories. A category with no topics does not count. If the user has no topic, **Save** creates a category **My category** and a topic **My topic** and puts the card in it. These names are in the user's language, and they are ignored when a topic already exists.
 - Nothing is created until **Save**, which creates the category, the topic and the card together. Leaving the page without saving leaves nothing behind.
-- A line above the panels says where the card will be saved: "We'll save it in “My cards › First cards”. You can rename them later." When a topic exists, it names that topic.
+- A line above the panels says where the card will be saved: "We'll save it in “My category › My topic”. You can rename them later." When a topic exists, it names that topic.
 - Until the category and topic exist, the breadcrumb shows them as plain text, not links.
 - **Save** opens the topic page. **Back** returns to Home.
 
