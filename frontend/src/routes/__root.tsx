@@ -5,7 +5,6 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { SunGlow } from '@/components/brand/SunGlow';
-import { AppFooter } from '@/components/layout/AppFooter';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
@@ -46,12 +45,11 @@ const SunForUser = () => {
     return <SunGlow gradation={gradation === 1 || gradation === 3 ? gradation : 2} />;
 };
 
-/** The guest Home has its own footer; every other page keeps AppFooter. */
+/** Every page has the footer except the Player, which has none. */
 const PageFooter = () => {
-    const { data: user } = useCurrentUser();
-    const isHomePage = useRouterState({ select: (state) => state.location.pathname === '/' });
+    const isPlayerPage = useRouterState({ select: (state) => state.location.pathname === '/player' });
 
-    return !user && isHomePage ? <SiteFooter /> : <AppFooter />;
+    return isPlayerPage ? null : <SiteFooter />;
 };
 
 function RootComponent() {

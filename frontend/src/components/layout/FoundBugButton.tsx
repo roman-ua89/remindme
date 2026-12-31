@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useFeedbackFrom } from '@/components/layout/use-feedback-from';
 import { cn } from '@/lib/utils';
 
-/** "Found a bug?" pill: opens the feedback page with the bug type, from the page the user is on. Shared by AppFooter and SiteFooter. */
+/** "Found a bug?" pill: opens the feedback page with the bug type, from the page the user is on. Used by SiteFooter. */
 export const FoundBugButton = ({ className }: { className?: string }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();

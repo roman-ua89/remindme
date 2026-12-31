@@ -17,7 +17,7 @@ The guest Home has a split hero, three steps and a sign-up block. The design is 
 - **Pictures:** screenshots of the app with sample cards, one set per language, `frontend/src/assets/onboarding/step-1.uk.png` to `step-3.en.png` (1024×620). They show the Constructor, the Player with only the term, and the Categories page. Retake them when those screens change.
 - **Sign-up block:** a dark block under the steps, with "Make your first card today." and **Create an account**.
 
-The guest footer is `components/layout/SiteFooter.tsx`: the logo and tagline, Product and Help links, and the **Found a bug?** pill. Every other page keeps the one-line `AppFooter`.
+The footer is `components/layout/SiteFooter.tsx` on every page except the Player: the logo and tagline, Product and Help links, and the **Found a bug?** pill. The Player has no footer.
 
 Implementation: `features/home/components/HowItWorks.tsx` (the three steps, each picture chosen by the current language), `GuestHome.tsx` (hero, then the steps, then the sign-up block), `GuestCallToAction.tsx` (the sign-up block). No API calls.
 

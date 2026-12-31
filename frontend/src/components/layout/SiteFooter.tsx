@@ -1,11 +1,12 @@
-import { Link } from '@tanstack/react-router';
-import type { MouseEvent } from 'react';
+import { Link, useRouterState } from '@tanstack/react-router';
+import type { MouseEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SproutLogo } from '@/components/brand/SproutLogo';
 import { FoundBugButton } from '@/components/layout/FoundBugButton';
 import { PageContainer } from '@/components/layout/PageContainer';
 import { useFeedbackFrom } from '@/components/layout/use-feedback-from';
+import { useCurrentUser } from '@/features/auth/queries/use-current-user';
 import { APP_VERSION } from '@/lib/app-version';
 import { scrollToSection } from '@/lib/scroll-to-section';
 
@@ -21,10 +22,20 @@ const onHowItWorksClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (scrollToSection('how-it-works')) event.preventDefault();
 };
 
-/** Footer of the guest Home: logo, Product and Help columns, then the version line with "Found a bug?". Other pages keep AppFooter. */
+/** A link that leads nowhere yet: no href, so a click does nothing and the address stays. */
+const DisabledLink = ({ children }: { children: ReactNode }) => (
+    <a role='link' aria-disabled='true' className='cursor-default text-sm text-muted-foreground'>
+        {children}
+    </a>
+);
+
+/** Footer on every page except the Player: logo, Product and Help columns, then the version line with "Found a bug?". */
 export const SiteFooter = () => {
     const { t } = useTranslation();
     const from = useFeedbackFrom();
+    const { data: user } = useCurrentUser();
+    const isSignedIn = typeof user?.id === 'string';
+    const isFeedbackPage = useRouterState({ select: (state) => state.location.pathname === '/feedback' });
 
     return (
         <footer className='mt-6 border-t border-border'>
@@ -36,24 +47,28 @@ export const SiteFooter = () => {
 
                 <div className='flex flex-col gap-2.5'>
                     <span className='text-[13px] font-semibold text-foreground'>{t('common.footer.product')}</span>
-                    <Link to='/' hash='how-it-works' className={LINK_CLASS_NAME} onClick={onHowItWorksClick}>
-                        {t('common.footer.howItWorks')}
-                    </Link>
-                    {/* Not built yet: no href, so a click does nothing and the address stays. */}
-                    <a role='link' aria-disabled='true' className='cursor-default text-sm text-muted-foreground'>
-                        {t('common.footer.whatsNew')}
-                    </a>
+                    {isSignedIn ? (
+                        <DisabledLink>{t('common.footer.howItWorks')}</DisabledLink>
+                    ) : (
+                        <Link to='/' hash='how-it-works' className={LINK_CLASS_NAME} onClick={onHowItWorksClick}>
+                            {t('common.footer.howItWorks')}
+                        </Link>
+                    )}
+                    <DisabledLink>{t('common.footer.whatsNew')}</DisabledLink>
                 </div>
 
                 <div className='flex flex-col gap-2.5'>
                     <span className='text-[13px] font-semibold text-foreground'>{t('common.footer.help')}</span>
-                    <Link to='/feedback' search={{ type: 'idea', from }} className={LINK_CLASS_NAME}>
-                        {t('common.footer.sendFeedback')}
-                    </Link>
-                    {/* Not built yet: no href, so a click does nothing and the address stays. */}
-                    <a role='link' aria-disabled='true' className='cursor-default text-sm text-muted-foreground'>
-                        {t('common.footer.about')}
-                    </a>
+                    {isFeedbackPage ? (
+                        <span aria-current='page' className='text-sm font-semibold text-foreground'>
+                            {t('common.footer.sendFeedback')}
+                        </span>
+                    ) : (
+                        <Link to='/feedback' search={{ type: 'idea', from }} className={LINK_CLASS_NAME}>
+                            {t('common.footer.sendFeedback')}
+                        </Link>
+                    )}
+                    <DisabledLink>{t('common.footer.about')}</DisabledLink>
                 </div>
             </PageContainer>
 

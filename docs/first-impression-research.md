@@ -405,7 +405,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |
 | ✅ 2026-12-31 | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away. The `schedule_count` column itself was dropped in a separate change after that deploy | 6b |
 | ✅ 2026-12-31 | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |
-| ⬜ | 8b | The same footer on every page except the Player: it replaces `AppFooter`, and the Player shows no footer (§3.2) | 8 |
+| ✅ 2026-12-31 | 8b | The same footer on every page except the Player: it replaces `AppFooter`, and the Player shows no footer (§3.2) | 8 |
 | ⬜ | 9 | **Repeat the test (§7)** | 1–8b |
 
 Decided on 2026-12-30: steps 1–8b are all done before the test, so there are no interim texts or pictures, and new people see the final app. Do not release the steps one by one: between them a text can name something that comes later. After 2a the Constructor mentions "Show answer", which appears in 2b; after 4 the stepper on Home names "Revise my cards", which appears in 5c. Leave such texts as they are. The one exception is "tomorrow" in Tip 3 and "Pack finished": it is added only in 6b, when it becomes true.
