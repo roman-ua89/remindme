@@ -36,6 +36,7 @@ export const SiteFooter = () => {
     const { data: user } = useCurrentUser();
     const isSignedIn = typeof user?.id === 'string';
     const isFeedbackPage = useRouterState({ select: (state) => state.location.pathname === '/feedback' });
+    const isAboutPage = useRouterState({ select: (state) => state.location.pathname === '/about' });
 
     return (
         <footer className='mt-6 border-t border-border'>
@@ -68,7 +69,15 @@ export const SiteFooter = () => {
                             {t('common.footer.sendFeedback')}
                         </Link>
                     )}
-                    <DisabledLink>{t('common.footer.about')}</DisabledLink>
+                    {isAboutPage ? (
+                        <span aria-current='page' className='text-sm font-semibold text-foreground'>
+                            {t('common.footer.about')}
+                        </span>
+                    ) : (
+                        <Link to='/about' className={LINK_CLASS_NAME}>
+                            {t('common.footer.about')}
+                        </Link>
+                    )}
                 </div>
             </PageContainer>
 

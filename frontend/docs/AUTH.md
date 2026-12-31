@@ -306,7 +306,7 @@ Once the cookie is set, the app treats the user as authenticated without storing
 flowchart TD
     Start([User navigates to any URL]) --> RootLoad["__root beforeLoad"]
     RootLoad --> FetchMe["fetchQuery GET /auth/me<br/>a 401 is cached as null"]
-    FetchMe --> PublicCheck{"Public page?<br/>/, /auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
+    FetchMe --> PublicCheck{"Public page?<br/>/, /about, /feedback,<br/>/auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
 
     PublicCheck -->|Yes| ShowPage([Render page])
     PublicCheck -->|No| AuthedCheck{Signed in?}

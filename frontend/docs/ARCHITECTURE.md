@@ -165,6 +165,7 @@ Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hier
 | First card (Card constructor with no category or topic in the URL) | `/cards/new` |
 | Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId` \| `scope=all`) |
 | Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
+| About (guests and signed-in users) | `/about` |
 | Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
 | Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
 
@@ -179,6 +180,7 @@ src/routes/
     login.tsx                  # legacy /auth/login — redirects to /?auth=login
     reset-password.tsx         # /auth/reset-password?token= — opened from the reset email
     verify-email.tsx           # /auth/verify-email?token= — opened from the verification email
+  about.tsx                     # /about — About page (public; no search params)
   feedback.tsx                  # /feedback — Send feedback page (public; search: type, from)
   _app/
     route.tsx                  # pathless layout — nav, header, outlet
@@ -553,6 +555,22 @@ features/admin/
 - The Feedback nav item is a link in `AccountSettingsNav` (`features/account/`) with the unread count from `use-admin-feedback-unread-count`.
 - The keys are in `lib/query-keys.ts` (`queryKeys.admin.feedback`). Mark read / unread refetches the lists and the unread count.
 
+### 5.2h `features/about/`
+
+The About page (`/about`): what RemindMe is, why it exists, how it works, the tree, the principles and a call to action. Public, for guests and signed-in users. It reads the current user (for **Log in**) and makes no API calls.
+
+```
+features/about/
+  components/
+    AboutPage.tsx               # the page: AppHeader, then the sections in one column (max 760px)
+    AboutPage.test.tsx          # Vitest: Log in for guests only, opens the sign-in dialog; See how it works does nothing; both languages render
+```
+
+- `routes/about.tsx` has no search params and renders `AboutPage` directly. `/about` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
+- The footer's **About** link (`components/layout/SiteFooter.tsx`) opens it; on the page itself **About** is plain current-page text.
+- Strings go through `locales/{en,uk}/about.json`. The sprout is `TreeIllustration` at stage 1.
+- The colours the design gives without a matching token are `about-*` tokens in `index.css`.
+
 ### 5.3 `features/topics/`
 
 Category detail (topics list), topic detail (card list), add topic.
@@ -745,7 +763,7 @@ components/layout/
   AppShell.tsx        # nav + header + outlet slot
   AuthLayout.tsx      # centered panel layout for auth routes
   SiteFooter.tsx      # footer on every page except the Player: logo and tagline, Product and Help links, version and Found a bug? pill; rendered by PageFooter in routes/__root.tsx, which leaves it out on /player
-  SiteFooter.test.tsx # Vitest: What's new and About have no href; How it works links to the steps for a guest and has no href for a signed-in user; Send feedback is plain text on its own page
+  SiteFooter.test.tsx # Vitest: What's new has no href; About links to /about, and is plain text on that page; How it works links to the steps for a guest and has no href for a signed-in user; Send feedback is plain text on its own page
   FoundBugButton.tsx  # the Found a bug? pill, used by SiteFooter
   use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
   MainNav.tsx         # tabs / drawer links (Home)
@@ -950,3 +968,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-12-31 | Card rows show `MemoryChip` and the "Revised {when}" meta line (`utils/when.ts`); category and topic rows show `components/shared/MemoryMeter.tsx`; Home state C shows `MemoryBar` in `TreeCard` instead of `LibraryStats`; the Player's Done/Skip mark `stats.library` stale without a refetch; `completion` is gone in favour of `memory` counts |
 | 2026-12-31 | Guest Home: split hero with `ExampleCard`, three steps in `HowItWorks` (pictures per language, `assets/onboarding/step-N.<lang>.png`), the sign-up block `GuestCallToAction.tsx`, and the footer `components/layout/SiteFooter.tsx`, which `PageFooter` in `__root.tsx` shows to guests on `/` (every other page keeps `AppFooter`); `FoundBugButton.tsx` and `use-feedback-from.ts` move out of `AppFooter.tsx`; `lib/scroll-to-section.ts` for links to a part of the same page |
 | 2026-12-31 | Footer on every page except the Player: `PageFooter` in `__root.tsx` renders `SiteFooter.tsx` everywhere but `/player`, and `AppFooter.tsx` is removed. For a signed-in user **How it works** has no `href`; on `/feedback` **Send feedback** is plain text |
+| 2026-12-31 | Add `/about` (`routes/about.tsx`, `features/about/`): the public About page for guests and signed-in users, with the **See how it works** button (no handler, on purpose) and **Log in** for guests only; `locales/{en,uk}/about.json`; `about-*` theme tokens in `index.css`; `/about` in `PUBLIC_PATHNAMES`; the footer **About** link points there (plain text on that page) |

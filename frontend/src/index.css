@@ -213,6 +213,13 @@
 
     /* admin feedback */
     --admin-reply-surface: #fcf9f3;
+
+    /* about */
+    --about-prose: #4a3f36;
+    --about-panel: #eef4e8;
+    --about-panel-border: #d6e8c8;
+    --about-dot-violet: #9c86cf;
+    --about-dot-amber: #e0b43a;
 }
 
 body {
@@ -421,6 +428,13 @@ body {
 
     /* admin feedback */
     --color-admin-reply-surface: var(--admin-reply-surface);
+
+    /* about */
+    --color-about-prose: var(--about-prose);
+    --color-about-panel: var(--about-panel);
+    --color-about-panel-border: var(--about-panel-border);
+    --color-about-dot-violet: var(--about-dot-violet);
+    --color-about-dot-amber: var(--about-dot-amber);
 
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.75);

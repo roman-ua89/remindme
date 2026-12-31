@@ -146,10 +146,10 @@ Heading: "Три кроки, щоб запам’ятати" / "Three steps to r
 | Dark block, button | "Створити обліковий запис" / "Create an account" |
 | Footer, under the logo | "Ваші власні картки, кілька хвилин повторення на день." / "Your own cards, revised a few minutes a day." |
 | Footer, "Продукт" / "Product" | "Як це працює" / "How it works" → for a guest, the three steps on the guest Home, from any page; for a signed-in user it leads nowhere yet; "Що нового" / "What's new" → nowhere yet |
-| Footer, "Допомога" / "Help" | "Надіслати відгук" / "Send feedback" → `/feedback`, as today; "Про застосунок" / "About" → nowhere yet |
+| Footer, "Допомога" / "Help" | "Надіслати відгук" / "Send feedback" → `/feedback`, as today; "Про застосунок" / "About" → `/about` (since task 109) |
 | Footer, bottom line | "© 2026 RemindMe", "версія …" / "version …" and the button "Знайшли помилку?" / "Found a bug?", which works as today |
 
-The pages "Що нового" and "Про застосунок" do not exist yet; the user will add them later. Until then these two links, and "Як це працює" for a signed-in user, have no `href` and carry `aria-disabled="true"`, so a click does not reload the page or change the address.
+The page "Що нового" does not exist yet; the user will add it later ("Про застосунок" is at `/about` since task 109). Until then this link, and "Як це працює" for a signed-in user, have no `href` and carry `aria-disabled="true"`, so a click does not reload the page or change the address.
 
 Decided on 2026-12-30: this footer goes on **every page except the Player**, which has no footer. It replaces the one-line `AppFooter` in step 8b (§6). On the boards it is drawn on every page that had a footer, and on Account settings and Administration, which had none.
 

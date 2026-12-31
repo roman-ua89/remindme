@@ -1,0 +1,45 @@
+{
+    "eyebrow": "About RemindMe",
+    "title": "A quiet place for what you already know",
+    "intro": "RemindMe helps you hold on to things you've learned — words, facts, formulas, recipes — with your own cards and a few minutes of recalling a day.",
+    "why": {
+        "title": "Why it exists",
+        "fades": "Most of what we learn fades within weeks. Not because it wasn't important, but because we never came back to it. Courses, books and notes are great at putting knowledge in; very few tools help you keep it.",
+        "secondHalf": "RemindMe is built for the second half. It doesn't try to teach you anything new. Instead, it gives you a calm, simple place to collect what you've already learned and bring it back in front of you, little by little, so it stays fresh.",
+        "habit": "No feeds, no followers, no streak anxiety. Just your own cards and a short daily habit."
+    },
+    "howItWorks": {
+        "title": "How it works",
+        "steps": {
+            "make": {
+                "title": "Make a card",
+                "text": "Put a term in the title and its definition or a fact below it: text, code, a list or a link. What the card is about is up to you."
+            },
+            "recall": {
+                "title": "Recall the answer",
+                "text": "You see only the term first. Recall the rest, then open the answer and press “I remember” or “Not yet”."
+            },
+            "stick": {
+                "title": "Make it stick",
+                "text": "“Not yet” cards come back tomorrow. A card you still recall a week later is memorized."
+            }
+        }
+    },
+    "tree": {
+        "title": "A tree that grows with you",
+        "text": "Each card you recall gives one drop of water, once a day. Your tree starts as a sprout, grows leaves, and eventually bears apples. It never shrinks, so you can take a break and come back any time."
+    },
+    "principles": {
+        "title": "What we care about",
+        "content": "<strong>Your content, your way.</strong> You decide what a card looks like.",
+        "short": "<strong>Short sessions.</strong> A pack takes minutes, not an evening.",
+        "calm": "<strong>Calm by design.</strong> Warm colours, no noise, no pressure.",
+        "private": "<strong>Private.</strong> Your library is yours alone — nothing is shared."
+    },
+    "cta": {
+        "title": "Ready to plant your first card?",
+        "seeHowItWorks": "See how it works",
+        "logIn": "Log in",
+        "feedback": "Have an idea or found a bug? <feedback>Send us feedback</feedback>."
+    }
+}
