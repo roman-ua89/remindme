@@ -41,12 +41,12 @@ flowchart LR
 <td width="50%" valign="top" align="center">
 <a href="docs/images/home-guest.png" target="_blank"><img src="docs/images/home-guest.png" width="400" alt="Home, signed out" /></a><br />
 <b>Home, signed out</b><br />
-<sub>What a new visitor sees: the idea and how the tree grows.</sub>
+<sub>What a new visitor sees: the idea, three steps and a way to sign up.</sub>
 </td>
 <td width="50%" valign="top" align="center">
 <a href="docs/images/home-user.png" target="_blank"><img src="docs/images/home-user.png" width="400" alt="Home, signed in" /></a><br />
 <b>Home, signed in</b><br />
-<sub>Your tree and its drops, library totals and monthly activity charts.</sub>
+<sub>Your tree and its drops, memory states and monthly activity charts.</sub>
 </td>
 </tr>
 <tr>
@@ -58,19 +58,19 @@ flowchart LR
 <td width="50%" valign="top" align="center">
 <a href="docs/images/entities.png" target="_blank"><img src="docs/images/entities.png" width="400" alt="Cards" /></a><br />
 <b>Cards</b><br />
-<sub>Search, revision counts and a switch to hide a card from the Player.</sub>
+<sub>Search, each card's memory state and a switch to hide it from the Player.</sub>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top" align="center">
 <a href="docs/images/constructor.png" target="_blank"><img src="docs/images/constructor.png" width="400" alt="Card constructor" /></a><br />
 <b>Card constructor</b><br />
-<sub>Build a card from text, code, image, list and link blocks; drag to reorder.</sub>
+<sub>Build a card from text, code, list and link blocks; drag to reorder.</sub>
 </td>
 <td width="50%" valign="top" align="center">
 <a href="docs/images/player.png" target="_blank"><img src="docs/images/player.png" width="400" alt="Player" /></a><br />
 <b>Player</b><br />
-<sub>Revise one card at a time: <kbd>D</kbd> for Done, <kbd>S</kbd> for Skip.</sub>
+<sub>Revise one card at a time: <kbd>Space</kbd> shows the answer, then <kbd>1</kbd> for Not yet, <kbd>2</kbd> for I remember.</sub>
 </td>
 </tr>
 </table>
