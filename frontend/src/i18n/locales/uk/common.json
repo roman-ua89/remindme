@@ -13,7 +13,14 @@
         "version": "версія {{version}}",
         "separator": "·",
         "sendFeedback": "Надіслати відгук",
-        "foundBug": "Знайшли помилку?"
+        "foundBug": "Знайшли помилку?",
+        "copyright": "© 2026 RemindMe",
+        "tagline": "Ваші власні картки, кілька хвилин повторення на день.",
+        "product": "Продукт",
+        "howItWorks": "Як це працює",
+        "whatsNew": "Що нового",
+        "help": "Допомога",
+        "about": "Про застосунок"
     },
     "breadcrumb": {
         "home": "Головна"

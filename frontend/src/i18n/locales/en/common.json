@@ -13,7 +13,14 @@
         "version": "version {{version}}",
         "separator": "·",
         "sendFeedback": "Send feedback",
-        "foundBug": "Found a bug?"
+        "foundBug": "Found a bug?",
+        "copyright": "© 2026 RemindMe",
+        "tagline": "Your own cards, revised a few minutes a day.",
+        "product": "Product",
+        "howItWorks": "How it works",
+        "whatsNew": "What's new",
+        "help": "Help",
+        "about": "About"
     },
     "breadcrumb": {
         "home": "Home"

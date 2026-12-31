@@ -411,14 +411,17 @@ features/categories/
 
 ### 5.2b `features/home/`
 
-Public Home page (`/`). Guests see the hero and **How it works**. Logged-in users see the first-card panel until they have ever created a card; then the tree panel, with the charts once the Player has been opened.
+Public Home page (`/`). Guests see the hero with the example card, **How it works** (three steps) and the sign-up block. Logged-in users see the first-card panel until they have ever created a card; then the tree panel, with the charts once the Player has been opened.
 
 ```
 features/home/
   components/
     HomePage.tsx            # header, then GuestHome or SignedInHome
-    GuestHome.tsx           # guest hero with the sign-up button, then HowItWorks
-    HowItWorks.tsx          # the four steps with pictures
+    GuestHome.tsx           # guest split hero (text, Create an account, See how it works; ExampleCard on the right), then HowItWorks and GuestCallToAction
+    GuestHome.test.tsx      # Vitest: See how it works scrolls to the steps, without navigating; reduced motion scrolls at once
+    HowItWorks.tsx          # the three steps with pictures, one per language (step-N.uk.png / step-N.en.png)
+    HowItWorks.test.tsx     # Vitest: three steps; the pictures follow the current language
+    GuestCallToAction.tsx   # dark block at the foot of the guest Home: title, text, Create an account, decorative tree
     SignedInHome.tsx        # tip, then FirstCardPanel, or TreeCard alone until playerOpened, then TreeCard + charts; by firstEntityCreated and playerOpened from the library stats, which also feed includedEntitiesCount to TreeCard
     SignedInHome.test.tsx   # Vitest
     SignedInHome.stats-error.test.tsx  # Vitest, with the real TreeCard: a failed stats request must not loop
@@ -516,7 +519,7 @@ features/feedback/
 ```
 
 - `routes/feedback.tsx` validates the `type` search param (default `idea`) and `from` (`getSafeRedirect`). `/feedback` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
-- The footer (`components/layout/AppFooter.tsx`) links here with the current path as `from`.
+- The footers (`components/layout/AppFooter.tsx`, `SiteFooter.tsx`) and the **Found a bug?** pill (`FoundBugButton.tsx`) link here with the current path as `from`.
 - Strings go through `locales/{en,uk}/feedback.json`.
 
 ### 5.2g `features/admin/`
@@ -741,7 +744,11 @@ components/layout/
   PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
   AppShell.tsx        # nav + header + outlet slot
   AuthLayout.tsx      # centered panel layout for auth routes
-  AppFooter.tsx       # shared footer: version, Send feedback, Found a bug? pill; rendered once in routes/__root.tsx
+  AppFooter.tsx       # one-line footer on every page except the guest Home: version, Send feedback, Found a bug? pill; rendered once in routes/__root.tsx
+  SiteFooter.tsx      # footer of the guest Home: logo and tagline, Product and Help links, version and Found a bug? pill; chosen by PageFooter in routes/__root.tsx
+  SiteFooter.test.tsx # Vitest: What's new and About have no href; How it works scrolls on the Home page
+  FoundBugButton.tsx  # the Found a bug? pill, shared by AppFooter and SiteFooter
+  use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
   MainNav.tsx         # tabs / drawer links (Home)
   PageHeader.tsx      # optional reusable page title + actions bar
 ```
@@ -777,6 +784,7 @@ src/lib/
   app-version.ts      # APP_VERSION: the frontend/package.json version, set at build time (Vite define __APP_VERSION__)
   utils.ts            # cn() — clsx + tailwind-merge
   auth.ts             # auth helpers: getAuthRedirect (route guard), getSafeRedirect, getApiErrorMessage, toastApiError (error toast for mutations), isUnauthorizedError
+  scroll-to-section.ts # scrollToSection(id): scrolls an element of this page into view (smooth, or at once with reduced motion); false when the page has no such element
 ```
 
 | Module | Responsibility |
@@ -941,3 +949,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-12-19 | i18next: `src/i18n/` locales (`uk` default, `en`) with typed keys; add `features/language/` (header switcher); account language saved with `PATCH /auth/me/settings` |
 | 2026-12-20 | Add `features/feedback/` (Send feedback page, `/feedback`) and the admin Feedback section (`features/admin/`, `/account/admin/feedback`); shared `AppFooter` in `__root`; app version from `package.json` via Vite `define` |
 | 2026-12-31 | Card rows show `MemoryChip` and the "Revised {when}" meta line (`utils/when.ts`); category and topic rows show `components/shared/MemoryMeter.tsx`; Home state C shows `MemoryBar` in `TreeCard` instead of `LibraryStats`; the Player's Done/Skip mark `stats.library` stale without a refetch; `completion` is gone in favour of `memory` counts |
+| 2026-12-31 | Guest Home: split hero with `ExampleCard`, three steps in `HowItWorks` (pictures per language, `assets/onboarding/step-N.<lang>.png`), the sign-up block `GuestCallToAction.tsx`, and the footer `components/layout/SiteFooter.tsx`, which `PageFooter` in `__root.tsx` shows to guests on `/` (every other page keeps `AppFooter`); `FoundBugButton.tsx` and `use-feedback-from.ts` move out of `AppFooter.tsx`; `lib/scroll-to-section.ts` for links to a part of the same page |

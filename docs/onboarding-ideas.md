@@ -10,22 +10,16 @@ Part 1 (guests) and part 2 (new users) are both implemented, part 2 in task 78 a
 
 ## 1. "How it works" for guests
 
-Guests get a short section under the hero, replacing "Grow your tree" because step 4 covers the tree. It has four steps, each with a screenshot:
+The guest Home has a split hero, three steps and a sign-up block. The design is in [first-impression-research.md](first-impression-research.md) §3.2; this section describes what is built.
 
-1. **Organize what you know.** Categories and topics, such as English › Verbs, hold your cards.
-2. **Build your cards.** Stack text, code, list and link blocks under a title.
-3. **Revise a few minutes a day.** Press Revise, then mark each card I remember or Not yet.
-4. **Watch your tree grow.** Daily revision earns drops that grow a sprout into an apple tree.
+- **Hero:** the title "Make cards. Recall them. Remember.", a subtitle, **Create an account** (opens the register dialog at `/?auth=register`) and **See how it works**, which scrolls to the steps without changing the address. The example card to try sits on the right; below 1024px it sits under the text.
+- **Three steps:** make a card, recall the answer, make it stick. Each has a picture, a number, a title and one sentence. A tile zooms to 1.4× on hover or keyboard focus; with reduced motion the zoom has no transition.
+- **Pictures:** screenshots of the app with sample cards, one set per language, `frontend/src/assets/onboarding/step-1.uk.png` to `step-3.en.png` (1024×620). They show the Constructor, the Player with only the term, and the Categories page. Retake them when those screens change.
+- **Sign-up block:** a dark block under the steps, with "Make your first card today." and **Create an account**.
 
-The section has no button of its own, since sign-up stays in the hero. The tiles are compact, and below 768px the app shows its mobile placeholder, so no mobile layout is needed.
+The guest footer is `components/layout/SiteFooter.tsx`: the logo and tagline, Product and Help links, and the **Found a bug?** pill. Every other page keeps the one-line `AppFooter`.
 
-On hover or keyboard focus, a tile scales to 1.4× and lifts above its neighbours. The first grows to the right, the last to the left, and the middle two from the centre. Reduced motion keeps the zoom without the transition. Touch screens get no zoom.
-
-The hero's "See how it works" becomes **"Create a free account"** (with "Free. Takes about 30 seconds." beneath), opening the register dialog at `/?auth=register`.
-
-**Screenshots.** Start with real screenshots of a demo account, exported at 2× as WebP (about 1040×660 px) to `frontend/src/assets/onboarding/step-1.webp` through `step-4.webp`. They need retaking when the UI changes. Live mini-components always match the styles, but cost more and make Home heavier.
-
-**Implementation.** A new `features/home/components/HowItWorks.tsx` holds the section. `GuestHome.tsx` renders it under the hero, drops "Grow your tree" and changes the button. No API calls.
+Implementation: `features/home/components/HowItWorks.tsx` (the three steps, each picture chosen by the current language), `GuestHome.tsx` (hero, then the steps, then the sign-up block), `GuestCallToAction.tsx` (the sign-up block). No API calls.
 
 ---
 
