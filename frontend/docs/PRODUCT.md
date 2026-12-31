@@ -64,6 +64,7 @@ flowchart TD
 | **Send feedback** | Idea, Bug or Other message to the team, from the footer link or the **Found a bug?** pill (`/feedback`, §3.3). Guests and signed-in users |
 | **Administration › Feedback** | Admins only: the inbox of feedback messages, opened, marked read or unread, and answered by email (§3.3) |
 | **About** | Public page for guests and signed-in users, from the footer's **About** link (`/about`, §3.3): what RemindMe is, how it works, the tree, the principles and a call to action |
+| **Page not found** | Shown for any address no route matches, to guests and signed-in users alike, with the address kept (§3.3) |
 
 ### 3.2 Navigation map
 
@@ -184,6 +185,13 @@ flowchart LR
 - Public, for guests and signed-in users. The app header and the footer are shown. Opened from the footer's **About** link.
 - The intro: the eyebrow "About RemindMe", the title "A quiet place for what you already know" and one paragraph. Then four sections: **Why it exists** (three short paragraphs), **How it works** (the same three steps as on Home, as numbered text without pictures), **A tree that grows with you** (the sprout beside a paragraph on drops, the tree never shrinking) and **What we care about** (four points: your content, short sessions, calm by design, private).
 - Last, a light green panel: "Ready to plant your first card?", then **See how it works**, which does nothing when clicked, on purpose, and **Log in**. **Log in** opens the sign-in dialog on Home (`/?auth=login`). It shows only to a guest: it stays hidden while the user loads and for a signed-in user. Below them: "Have an idea or found a bug? Send us feedback.", where the link opens Send feedback with Idea selected and this page as `from`.
+
+**Page not found** (any address no route matches)
+
+- Shown to guests and signed-in users alike, for any address no route matches. The address stays in the address bar, and a guest is not sent to sign in for it. The app header and the footer are shown.
+- Missing categories, topics and cards keep their own messages. This page is only for an address that no route matches.
+- The number 404 is large, with the sun standing in for the 0 and a small tree beneath it. Then the eyebrow "Page not found", the title "Nothing has grown here yet.", the line "The page you're looking for doesn't exist or was moved. Check the address, or go back to the home page." and **Go to Home**, which opens Home (`/`).
+- Below them: "Followed a broken link? Send feedback", where the link opens Send feedback with Bug selected and the address that was not found as `from`.
 
 ### 3.4 Card constructor
 

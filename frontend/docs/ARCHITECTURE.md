@@ -571,6 +571,23 @@ features/about/
 - Strings go through `locales/{en,uk}/about.json`. The sprout is `TreeIllustration` at stage 1.
 - The colours the design gives without a matching token are `about-*` tokens in `index.css`.
 
+### 5.2i `features/not-found/`
+
+The 404 page, shown for an address no route matches, to guests and signed-in users alike. It makes no API calls. The feedback link reads the current address through `components/layout/use-feedback-from.ts`.
+
+```
+features/not-found/
+  components/
+    NotFoundPage.tsx            # the page: AppHeader, then the 404 figure, eyebrow, title, body, Go to Home and the feedback line
+    NotFoundPage.test.tsx       # Vitest: Go to Home opens /; the feedback link opens Bug with the address as from; both languages render
+    NotFoundRouting.test.tsx    # Vitest: a guest sees the page at an unmatched address and a signed-in user is not redirected from it; /categories still sends a guest to sign in
+```
+
+- `routes/__root.tsx` sets `notFoundComponent: NotFoundPage`. Its `beforeLoad` throws `notFound()` when a match carries `globalNotFound`, after the current user is fetched and before the auth redirect, so the guard cannot send a guest to sign in first.
+- `main.tsx` sets `notFoundMode: 'root'`, so the page renders from the root route and is not nested in a child layout such as `_app`.
+- The colours the design gives without a matching token are `not-found-*` tokens in `index.css`: `not-found-ground` for the ground line, `not-found-sun-ring` for the ring, and `shadow-not-found-sun` for the sun's lower shade.
+- Strings go through `locales/{en,uk}/notFound.json`. The feedback line is a `Trans` with a `feedback` tag.
+
 ### 5.3 `features/topics/`
 
 Category detail (topics list), topic detail (card list), add topic.
@@ -969,3 +986,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-12-31 | Guest Home: split hero with `ExampleCard`, three steps in `HowItWorks` (pictures per language, `assets/onboarding/step-N.<lang>.png`), the sign-up block `GuestCallToAction.tsx`, and the footer `components/layout/SiteFooter.tsx`, which `PageFooter` in `__root.tsx` shows to guests on `/` (every other page keeps `AppFooter`); `FoundBugButton.tsx` and `use-feedback-from.ts` move out of `AppFooter.tsx`; `lib/scroll-to-section.ts` for links to a part of the same page |
 | 2026-12-31 | Footer on every page except the Player: `PageFooter` in `__root.tsx` renders `SiteFooter.tsx` everywhere but `/player`, and `AppFooter.tsx` is removed. For a signed-in user **How it works** has no `href`; on `/feedback` **Send feedback** is plain text |
 | 2026-12-31 | Add `/about` (`routes/about.tsx`, `features/about/`): the public About page for guests and signed-in users, with the **See how it works** button (no handler, on purpose) and **Log in** for guests only; `locales/{en,uk}/about.json`; `about-*` theme tokens in `index.css`; `/about` in `PUBLIC_PATHNAMES`; the footer **About** link points there (plain text on that page) |
+| 2026-12-31 | Add the 404 page (`features/not-found/`, §5.2i): `notFoundComponent` in `routes/__root.tsx` shows `NotFoundPage` for any address no route matches, to guests and signed-in users alike; the root `beforeLoad` throws `notFound()` after the user is fetched and before the auth redirect, so a guest is no longer sent to sign in for such an address; `notFoundMode: 'root'` in `main.tsx`; `not-found-*` tokens in `index.css`; `locales/{en,uk}/notFound.json` |

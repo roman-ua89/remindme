@@ -306,7 +306,9 @@ Once the cookie is set, the app treats the user as authenticated without storing
 flowchart TD
     Start([User navigates to any URL]) --> RootLoad["__root beforeLoad"]
     RootLoad --> FetchMe["fetchQuery GET /auth/me<br/>a 401 is cached as null"]
-    FetchMe --> PublicCheck{"Public page?<br/>/, /about, /feedback,<br/>/auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
+    FetchMe --> NotFoundCheck{"Matches no route?"}
+    NotFoundCheck -->|Yes| ShowNotFound([Render 404 page])
+    NotFoundCheck -->|No| PublicCheck{"Public page?<br/>/, /about, /feedback,<br/>/auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
 
     PublicCheck -->|Yes| ShowPage([Render page])
     PublicCheck -->|No| AuthedCheck{Signed in?}
@@ -326,7 +328,7 @@ flowchart TD
 
 | Guard | Location | Behavior |
 |-------|----------|----------|
-| Global | `routes/__root.tsx` | Fetches the current user. Public pages open for everyone. Signed-in users on other `/auth/*` pages go to `/`; guests on any other page go to `/?auth=login&redirect=<that page>` |
+| Global | `routes/__root.tsx` | Fetches the current user. An address no route matches shows the 404 page to guests and signed-in users alike, with no redirect. Public pages open for everyone. Signed-in users on other `/auth/*` pages go to `/`; guests on any other page go to `/?auth=login&redirect=<that page>` |
 | App shell | `routes/_app/route.tsx` | Ensures a signed-in user before any child route (`/categories`, `/player`, etc.); guests go to `/?auth=login&redirect=<that page>` |
 | API | `middleware/auth.ts` | Protected backend routes read cookie, verify JWT, set `req.user` |
 | Open tab | `lib/api-client.ts` → `features/auth/utils/session-ended.ts` | A `401` from any request outside `/auth`, or from a signed-in profile, email-change or password request, means the session ended elsewhere: the tab becomes a guest and the sign-in view opens with `redirect` set to the current page |

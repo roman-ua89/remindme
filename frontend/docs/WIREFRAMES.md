@@ -653,6 +653,22 @@ Guests and signed-in users. Opened from the footer's **About** link. The page ha
 
 ---
 
+## 4f. Page not found — any address no route matches
+
+Guests and signed-in users, for any address no route matches. The page has the app header and the footer (§2.3), and no breadcrumb. Everything sits in one centered column.
+
+| Element | Behavior |
+|---------|----------|
+| **404** | The digits 4 and 4 in the heading font, very large, with the sun between them in place of the 0: a disc with a soft ring and a halo. Screen readers read the figure as "404" |
+| **Tree** | A small tree on a pale ground line, just under the figure. Decoration only, hidden from screen readers |
+| **Eyebrow** | "Page not found" in small uppercase text, in the accent colour |
+| **Title** | "Nothing has grown here yet." as the page heading |
+| **Body** | One paragraph in muted text: "The page you're looking for doesn't exist or was moved. Check the address, or go back to the home page." |
+| **Go to Home** | A large button. Opens Home (`/`) |
+| **Feedback line** | "Followed a broken link? Send feedback", in muted text, with the link underlined and in the accent colour. Opens Send feedback with Bug selected and the address that was not found as `from` |
+
+---
+
 ## 5. Category detail — `/categories/$categoryId`
 
 Lists topics in one category.
@@ -1181,6 +1197,7 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
 | Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
 | About (§4e) | `/about` | App |
+| Page not found (§4f) | Any address no route matches | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId` \| `?scope=all`) | Own top bar, no app header |
 | Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
 | Card constructor (modal, not built) | — (§7.2) | Dialog |
@@ -1233,6 +1250,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | Page not found (§4f): any address no route matches shows the 404 page to guests and signed-in users alike, with the address kept; a guest is no longer sent to sign in for such an address. **Go to Home** opens `/`; the feedback line opens Send feedback with Bug selected and the address as `from` |
 | 2026-12-31 | About page (`/about`, §4e), opened from the footer's **About** link, which is a link now |
 | 2026-12-31 | Footer on every page except the Player (§2.3, §4, §8): one footer table replaces the one-line footer and the guest footer. For a guest **How it works** leads to the steps on Home from any page; for a signed-in user it is not a link yet. On the Send feedback page **Send feedback** is plain text |
 | 2026-12-31 | Guest Home (§4): a two-column hero with the example card on the right, three steps with pictures per language, a dark sign-up block at the foot, and the guest footer (§2.3) on that page only; every other page keeps the one-line footer |

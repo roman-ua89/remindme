@@ -220,6 +220,11 @@
     --about-panel-border: #d6e8c8;
     --about-dot-violet: #9c86cf;
     --about-dot-amber: #e0b43a;
+
+    /* not found */
+    --not-found-ground: #e3d6c3;
+    --not-found-sun-ring: rgb(244 207 114 / 0.32);
+    --not-found-sun-shade: rgb(162 122 18 / 0.18);
 }
 
 body {
@@ -435,6 +440,11 @@ body {
     --color-about-panel-border: var(--about-panel-border);
     --color-about-dot-violet: var(--about-dot-violet);
     --color-about-dot-amber: var(--about-dot-amber);
+
+    /* not found */
+    --color-not-found-ground: var(--not-found-ground);
+    --color-not-found-sun-ring: var(--not-found-sun-ring);
+    --shadow-not-found-sun: inset 0 -6px 0 var(--not-found-sun-shade);
 
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.75);
