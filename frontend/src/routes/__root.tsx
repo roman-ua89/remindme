@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, redirect } from '@tanstack/react-router';
+import { Outlet, createRootRouteWithContext, redirect, useRouterState } from '@tanstack/react-router';
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { TanStackDevtools } from '@tanstack/react-devtools';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -6,6 +6,7 @@ import type { QueryClient } from '@tanstack/react-query';
 
 import { SunGlow } from '@/components/brand/SunGlow';
 import { AppFooter } from '@/components/layout/AppFooter';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { Toaster } from '@/components/ui/sonner';
 import { currentUserQueryOptions } from '@/features/auth/queries/current-user-query';
 import { useCurrentUser } from '@/features/auth/queries/use-current-user';
@@ -45,6 +46,14 @@ const SunForUser = () => {
     return <SunGlow gradation={gradation === 1 || gradation === 3 ? gradation : 2} />;
 };
 
+/** The guest Home has its own footer; every other page keeps AppFooter. */
+const PageFooter = () => {
+    const { data: user } = useCurrentUser();
+    const isHomePage = useRouterState({ select: (state) => state.location.pathname === '/' });
+
+    return !user && isHomePage ? <SiteFooter /> : <AppFooter />;
+};
+
 function RootComponent() {
     return (
         <QueryClientProvider client={queryClient}>
@@ -56,7 +65,7 @@ function RootComponent() {
                     <div className='flex flex-1 flex-col'>
                         <Outlet />
                     </div>
-                    <AppFooter />
+                    <PageFooter />
                 </div>
                 <Toaster />
             </MobileGate>

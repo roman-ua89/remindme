@@ -404,7 +404,7 @@ One step is one session. Read §1, §2 and the sections named in the step, open 
 | ✅ 2026-12-30 | 6a | Card states on the server: `memory_state` and `next_on`, what each answer changes, existing cards (§5.1, §5.5). Nothing new on the screen | 3 |
 | ✅ 2026-12-30 | 6b | The new card order in the Player (§9.3); the words about tomorrow in "Pack finished" and Tip 3 (§3.4) | 2c, 6a |
 | ✅ 2026-12-31 | 7 | Rows and Home bar (§5.2, §5.3); `completion` and `schedule_count` go away. The `schedule_count` column itself was dropped in a separate change after that deploy | 6b |
-| ⬜ | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |
+| ✅ 2026-12-31 | 8 | Guest Home, its footer and the new pictures (§3.2) | 5b, 7 |
 | ⬜ | 8b | The same footer on every page except the Player: it replaces `AppFooter`, and the Player shows no footer (§3.2) | 8 |
 | ⬜ | 9 | **Repeat the test (§7)** | 1–8b |
 

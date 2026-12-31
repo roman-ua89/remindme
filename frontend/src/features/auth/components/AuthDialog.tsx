@@ -53,7 +53,7 @@ export const AuthDialog = ({ triggerLabel }: AuthDialogProps) => {
     const { titleKey, descriptionKey, Form } = VIEWS[auth ?? lastView];
 
     const handleOpenChange = (open: boolean) => {
-        void navigate({ to: '/', search: open ? { auth: 'login' } : {}, replace: !open });
+        void navigate({ to: '/', search: open ? { auth: 'login' } : {}, replace: !open, resetScroll: false });
     };
 
     return (

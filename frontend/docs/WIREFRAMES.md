@@ -156,7 +156,9 @@ Signed-in users see a tip panel that names the next step: Tip 1 (Getting started
 
 ### 2.3 Footer
 
-One footer on every page, the Player and the auth pages included. It sits under the page content, scrolls with the page and is not fixed.
+Two footers. Every page except the guest Home has the one-line footer, the Player and the auth pages included. The guest Home has its own footer. Both sit under the page content, scroll with the page and are not fixed.
+
+**One-line footer** (`AppFooter`)
 
 | Element | Behavior |
 |---------|----------|
@@ -164,7 +166,16 @@ One footer on every page, the Player and the auth pages included. It sits under 
 | **Send feedback** | Text link after the version, centered. Opens the Send feedback page with **Idea** selected. On the Send feedback page itself it is plain current-page text, not a link |
 | **Found a bug?** | Pill button aligned right to the content width, with a bug icon. Opens the Send feedback page with **Bug** selected. Last in tab order |
 
-Both links pass the current path and search as `from`, so a successful send returns to the page the user came from ([PRODUCT.md §3.3](PRODUCT.md)).
+**Guest footer** (`SiteFooter`, guest Home only)
+
+| Element | Behavior |
+|---------|----------|
+| **Logo and tagline** | The logo, then "Your own cards, revised a few minutes a day." under it |
+| **Product** | Heading, then **How it works**, which scrolls to the steps on the Home page without changing the address, and **What's new**, which is not a link yet: no address, and a click does nothing |
+| **Help** | Heading, then **Send feedback** (opens the Send feedback page with **Idea** selected) and **About**, which is not a link yet, as What's new is |
+| **Bottom line** | "© 2026 RemindMe · version 1.0.0", plain text, and the **Found a bug?** pill aligned right (opens the Send feedback page with **Bug** selected). Last in tab order |
+
+Send feedback and Found a bug? pass the current path and search as `from`, so a successful send returns to the page the user came from ([PRODUCT.md §3.3](PRODUCT.md)).
 
 ---
 
@@ -340,7 +351,7 @@ Opened from the link sent to the new address. It uses the auth layout and opens 
 
 ## 4. Home — `/`
 
-Public landing page. Guests see the hero and the "How it works" steps. Logged-in users see the tree panel and the library counts; once they have opened the Player, the memory bar replaces the counts and the two activity charts appear. Before their first card, an example card to try instead.
+Public landing page. Guests see a hero with an example card, the "How it works" steps, a sign-up block and the guest footer. Logged-in users see the tree panel and the library counts; once they have opened the Player, the memory bar replaces the counts and the two activity charts appear. Before their first card, an example card to try instead.
 
 **Guest** — the header shows **Log in** instead of the user menu. No stats.
 
@@ -349,32 +360,44 @@ Public landing page. Guests see the hero and the "How it works" steps. Logged-in
 │  RemindMe                                [ UA | ENG ]  [ Log in ]  │
 ├────────────────────────────────────────────────────────────────────┤
 │                                                                    │
-│                        A FEW MINUTES A DAY                         │
-│                   Remember what you've learned.                    │
-│     Make your own cards, review them in short daily sessions,      │
-│         and watch your tree grow as your knowledge sticks.         │
-│                                                                    │
-│                     [ Create a free account ]                      │
-│                    Free. Takes about 30 seconds.                   │
+│  REVISION CARDS                      ┌──────────────────────────┐  │
+│  Make cards. Recall them.            │ Act of Declaration of    │  │
+│  Remember.                           │ Independence of Ukraine  │  │
+│                                      │                          │  │
+│  (subtitle)                          │ ┌──────────────────────┐ │  │
+│                                      │ │  (recall prompt)     │ │  │
+│  [ Create an account ]               │ │  [ Show answer ]     │ │  │
+│  [ See how it works ]  (side by side)│ └──────────────────────┘ │  │
+│  Takes about 30 seconds.             └──────────────────────────┘  │
 │                                                                    │
 │                            HOW IT WORKS                            │
-│                    Four steps to remember more                     │
-│               From your first card to a growing tree.              │
+│                      Three steps to remember                       │
 │                                                                    │
-│ ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐ │
-│ │  (picture)  │  │  (picture)  │  │  (picture)  │  │  (picture)  │ │
-│ │ 1 Organize  │  │ 2 Build     │  │ 3 Revise    │  │ 4 Watch     │ │
-│ │   + text    │  │   + text    │  │   + text    │  │   + text    │ │
-│ └─────────────┘  └─────────────┘  └─────────────┘  └─────────────┘ │
+│  ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────┐  │
+│  │   (picture)      │  │   (picture)      │  │   (picture)      │  │
+│  │                  │  │                  │  │                  │  │
+│  │ 1 Make a card    │  │ 2 Recall it      │  │ 3 Make it stick  │  │
+│  └──────────────────┘  └──────────────────┘  └──────────────────┘  │
 │                                                                    │
+│  (dark block)                                                      │
+│  Make your first card today.                                       │
+│  (one sentence)                                          (tree)    │
+│  [ Create an account ]                                             │
+│                                                                    │
+├────────────────────────────────────────────────────────────────────┤
+│  Guest footer (§2.3)                                               │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
 | Element | Behavior |
 |---------|----------|
-| **Hero** | Centred: accent eyebrow, H1 in Figtree, muted subtitle |
-| **Create a free account** | Extra-large accent button. Opens the auth dialog on the create-account view (`/?auth=register`, §3.1); the muted line "Free. Takes about 30 seconds." sits under it |
-| **How it works** | Four tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are static images rendered from the design mock-ups (`src/assets/onboarding/`). On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
+| **Hero** | From 1024px two columns: on the left the accent eyebrow "Revision cards", the H1, the muted subtitle, the buttons and the hint; on the right the example card. Below 1024px the card moves under the text |
+| **Create an account** | Large accent button with an arrow. Opens the auth dialog on the create-account view (`/?auth=register`, §3.1); the muted line "Takes about 30 seconds." sits under it |
+| **See how it works** | Outline button. Scrolls to the **How it works** steps on this page without changing the address; every click scrolls again. With reduced motion the scroll is instant |
+| **Example card** | The example card of the first-card panel (§4, logged in before the first card): the subject switch above it and "Try it: press “Show answer”." under it. Nothing is saved |
+| **How it works** | Eyebrow "How it works", the title "Three steps to remember", then three tiles in one row: picture, step number in a block colour, title, one sentence. Pictures are screenshots of the app with sample cards, one set per language (`src/assets/onboarding/step-N.uk.png` and `step-N.en.png`), chosen by the current language. The third picture has a small tree over its corner. On hover or keyboard focus a tile zooms to 1.4× above its neighbours (the first grows to the right, the last to the left); with reduced motion the zoom has no transition |
+| **Sign-up block** | Dark block under the steps: "Make your first card today.", one sentence and **Create an account**, with a decorative tree on the right |
+| **Footer** | The guest footer (§2.3) |
 | **Log in** | Header button (§2) |
 
 **Logged in, before the first card** — until the user has ever created a card, the page has no tree, library counts or charts.
@@ -1169,7 +1192,9 @@ When building UI, wire layouts to these components (see [ARCHITECTURE.md §6.2](
 | `PageContainer` | 1024px centered wrapper (`components/layout/PageContainer.tsx`) |
 | `AuthLayout` | Full-viewport centering for auth panel |
 | `AppHeader` | Header: logo, today's Player time (logged in), the language switcher, and the user menu or **Log in** |
-| `AppFooter` | Footer on every page: version, **Send feedback** link and **Found a bug?** pill (`components/layout/AppFooter.tsx`, rendered once in `routes/__root.tsx`) |
+| `AppFooter` | One-line footer on every page except the guest Home: version, **Send feedback** link and **Found a bug?** pill (`components/layout/AppFooter.tsx`, rendered once in `routes/__root.tsx`) |
+| `SiteFooter` | Footer of the guest Home: logo and tagline, Product and Help links, the version line and the **Found a bug?** pill (`components/layout/SiteFooter.tsx`, chosen in `routes/__root.tsx`) |
+| `FoundBugButton` | The **Found a bug?** pill, shared by `AppFooter` and `SiteFooter` (`components/layout/FoundBugButton.tsx`) |
 | `AppBreadcrumbs` | Shared shadcn breadcrumb trail — import on every app-layout page, placed above the title |
 | `PlayButton` | Icon-only play action on category, topic, and card list rows → `/player` with scope search param |
 | `ListRow` | Row for the Categories, Topics and Cards lists (`components/shared/ListRow.tsx`) |
@@ -1203,6 +1228,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | Guest Home (§4): a two-column hero with the example card on the right, three steps with pictures per language, a dark sign-up block at the foot, and the guest footer (§2.3) on that page only; every other page keeps the one-line footer |
 | 2026-12-31 | Card rows show the memory chip (New, Learning with dots, Memorized) and the "Revised {when}" meta line instead of `N revised` and "Edited"; category and topic rows show the memory meter instead of the completion percentage; Home after the Player was opened shows the memory bar in the tree panel (§4) |
 | 2026-12-30 | Home after the first card, before the Player was opened (§4): the tree panel with the first-recall line, **Revise my cards** above a green **Open my categories**, and no charts. The header timer appears only once the user has a card and has opened the Player (§2) |
 | 2026-12-30 | Home before the first card (§4): an example card with a subject switch and **Create my first card** replace the tree panel, the library counts and the charts |
