@@ -60,14 +60,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('SiteFooter', () => {
-    it('leaves "What\'s new" and "About" without an href, and marks them disabled', () => {
+    it('leaves "What\'s new" without an href, and marks it disabled', () => {
         render(<SiteFooter />);
 
-        for (const name of [en.common.footer.whatsNew, en.common.footer.about]) {
-            const link = screen.getByRole('link', { name });
-            expect(link.hasAttribute('href')).toBe(false);
-            expect(link.getAttribute('aria-disabled')).toBe('true');
-        }
+        const link = screen.getByRole('link', { name: en.common.footer.whatsNew });
+        expect(link.hasAttribute('href')).toBe(false);
+        expect(link.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('links "About" to the About page', () => {
+        render(<SiteFooter />);
+
+        expect(screen.getByRole('link', { name: en.common.footer.about }).getAttribute('href')).toBe('/about');
+    });
+
+    it('shows "About" as the current page, not a link, on the About page', () => {
+        mocks.routerState.location.pathname = '/about';
+        render(<SiteFooter />);
+
+        expect(screen.queryByRole('link', { name: en.common.footer.about })).toBeNull();
+        expect(screen.getByText(en.common.footer.about).getAttribute('aria-current')).toBe('page');
     });
 
     it('opens the feedback page with the bug type from "Found a bug?"', () => {

@@ -34,6 +34,10 @@ describe('getAuthRedirect', () => {
     it('lets a guest open /auth/login', () => {
         expect(getAuthRedirect({ isAuthenticated: false, pathname: '/auth/login' })).toBeNull();
     });
+
+    it('lets a guest open /about', () => {
+        expect(getAuthRedirect({ isAuthenticated: false, pathname: '/about' })).toBeNull();
+    });
 });
 
 describe('getSafeRedirect', () => {

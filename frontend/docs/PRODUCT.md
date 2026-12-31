@@ -63,6 +63,7 @@ flowchart TD
 | **Player** | Revise cards one at a time; **Done** / **Skip** update counters (see §3.5) |
 | **Send feedback** | Idea, Bug or Other message to the team, from the footer link or the **Found a bug?** pill (`/feedback`, §3.3). Guests and signed-in users |
 | **Administration › Feedback** | Admins only: the inbox of feedback messages, opened, marked read or unread, and answered by email (§3.3) |
+| **About** | Public page for guests and signed-in users, from the footer's **About** link (`/about`, §3.3): what RemindMe is, how it works, the tree, the principles and a call to action |
 
 ### 3.2 Navigation map
 
@@ -161,7 +162,7 @@ flowchart LR
 - Every page except the Player has the same footer, the auth pages included. It scrolls with the page and is not fixed. On the left, the logo with the line "Your own cards, revised a few minutes a day." Then two columns: **Product**, with **How it works** and **What's new**; and **Help**, with **Send feedback** and **About**. Below a thin rule, another line: "© 2026 RemindMe · version 1.0.0", and the **Found a bug?** pill on the right. It is the last thing in tab order.
 - The Player has no footer.
 - For a guest, **How it works** leads to the three steps on the Home page, from any page. On the Home page it scrolls to them without changing the address. For a signed-in user it is not a link yet: it has no address, and a click does nothing.
-- **What's new** and **About** are not links yet. They have no address, and a click does nothing.
+- **What's new** is not a link yet. It has no address, and a click does nothing. **About** opens the About page (`/about`, below); on that page "About" is plain current-page text, not a link.
 - **Send feedback** opens the Send feedback page with Idea selected; **Found a bug?** opens it with Bug selected. Both pass the current page as `from`. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link.
 
 **Send feedback** (`/feedback?type=idea|bug|other&from=…`)
@@ -177,6 +178,12 @@ flowchart LR
 - **Filters:** All · N, Unread · N, Bug, Idea, Other. The list shows 5 messages per page, newest first, with **Newer** and **Older** paging. Unread messages carry a **New** chip.
 - **Open** shows the whole message and marks it read. A Bug message also shows what was attached ("Attached automatically": page, app version, browser, screen size). **Mark as unread** returns the message to unread, and the button then reads **Mark as read**, which marks it read again: the button toggles between the two.
 - **Reply** (under an open message): **Title** (prefilled "Re: " and the subject, required, 3–80 characters) and **Message** (required, 5–2000 characters), both counted after trimming, then **Send reply**, which is disabled (pale green `#C3DBB6`, white text) until both are long enough. The reply is emailed to the sender in the language the page was in when they sent it; the admin's title and text go out as written. A message is answered once: afterwards the Reply box shows `Sent: <date> to <email>` with the title and text that were sent, and no second reply is offered.
+
+**About** (`/about`)
+
+- Public, for guests and signed-in users. The app header and the footer are shown. Opened from the footer's **About** link.
+- The intro: the eyebrow "About RemindMe", the title "A quiet place for what you already know" and one paragraph. Then four sections: **Why it exists** (three short paragraphs), **How it works** (the same three steps as on Home, as numbered text without pictures), **A tree that grows with you** (the sprout beside a paragraph on drops, the tree never shrinking) and **What we care about** (four points: your content, short sessions, calm by design, private).
+- Last, a light green panel: "Ready to plant your first card?", then **See how it works**, which does nothing when clicked, on purpose, and **Log in**. **Log in** opens the sign-in dialog on Home (`/?auth=login`). It shows only to a guest: it stays hidden while the user loads and for a signed-in user. Below them: "Have an idea or found a bug? Send us feedback.", where the link opens Send feedback with Idea selected and this page as `from`.
 
 ### 3.4 Card constructor
 

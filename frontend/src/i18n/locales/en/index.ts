@@ -1,3 +1,4 @@
+import about from './about.json';
 import account from './account.json';
 import activity from './activity.json';
 import apiMessages from './apiMessages.json';
@@ -18,6 +19,7 @@ import topics from './topics.json';
 
 /** The English `translation` namespace: one top-level key per area, each area in its own JSON file. */
 const en = {
+    about,
     account,
     activity,
     apiMessages,

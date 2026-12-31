@@ -1,4 +1,5 @@
 import type en from '../en';
+import about from './about.json';
 import account from './account.json';
 import activity from './activity.json';
 import apiMessages from './apiMessages.json';
@@ -19,6 +20,7 @@ import topics from './topics.json';
 
 /** The Ukrainian `translation` namespace, with the same areas as en. `satisfies` makes a key missing from any area a type error. */
 const uk = {
+    about,
     account,
     activity,
     apiMessages,

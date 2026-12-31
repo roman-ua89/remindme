@@ -162,7 +162,7 @@ Every page except the Player has the footer, the auth pages included. The Player
 |---------|----------|
 | **Logo and tagline** | The logo, then "Your own cards, revised a few minutes a day." under it |
 | **Product** | Heading, then **How it works** and **What's new**. For a guest, **How it works** leads to the three steps on the Home page from any page; on the Home page it scrolls to them without changing the address. For a signed-in user it is not a link yet: no address, and a click does nothing. **What's new** is not a link yet either |
-| **Help** | Heading, then **Send feedback** (opens the Send feedback page with **Idea** selected) and **About**, which is not a link yet. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link |
+| **Help** | Heading, then **Send feedback** (opens the Send feedback page with **Idea** selected) and **About** (opens the About page, §4e; on that page it is plain current-page text). On the Send feedback page itself, "Send feedback" is plain current-page text, not a link |
 | **Bottom line** | "© 2026 RemindMe · version 1.0.0", plain text, the number from `frontend/package.json`, and the **Found a bug?** pill aligned right (opens the Send feedback page with **Bug** selected). Last in tab order |
 
 Send feedback and Found a bug? pass the current path and search as `from`, so a successful send returns to the page the user came from ([PRODUCT.md §3.3](PRODUCT.md)).
@@ -635,6 +635,21 @@ Admins only (`users:manage`), under **Administration** in the account settings n
 | **Mark as read** / **Mark as unread** | One toggle on the open message: **Mark as unread** returns it to the unread state, and the button then reads **Mark as read**, which marks it read again |
 | **Reply form** | Under the message until it is answered: **Title** (prefilled "Re: " and the subject, 3–80 characters) and **Message** (5–2000 characters), both counted after trimming, with live counters and **Send reply**, which is disabled (pale green `#C3DBB6`, white text) until both are valid. The reply is emailed to the sender |
 | **Replied** | After a reply, the Reply box shows `Sent: <date> to <email>` with the title and text that were sent. No form |
+
+---
+
+## 4e. About — `/about`
+
+Guests and signed-in users. Opened from the footer's **About** link. The page has the app header and the footer (§2.3), and no breadcrumb. Everything sits in one column, 760px wide.
+
+| Element | Behavior |
+|---------|----------|
+| **Intro** | Centered: the eyebrow "About RemindMe" in the accent colour, the title "A quiet place for what you already know" and one paragraph |
+| **Why it exists** | Heading and three short paragraphs |
+| **How it works** | Heading, then three tiles side by side. Each has a number badge (blue, violet, green, as on Home), a title and two short sentences. Text only, no pictures |
+| **Tree** | A pale green panel: the sprout (120px) beside the heading "A tree that grows with you" and one paragraph |
+| **What we care about** | Heading and four points in two columns, each with a coloured dot |
+| **Call to action** | A pale green panel: "Ready to plant your first card?", then **See how it works** (green button) and **Log in** (blue button), then "Have an idea or found a bug? Send us feedback." **See how it works** has no action: a click does nothing, on purpose. **Log in** opens the sign-in dialog on Home (`/?auth=login`) and shows only to a guest, not while the user loads. **Send us feedback** opens Send feedback with Idea selected and this page as `from` |
 
 ---
 
@@ -1165,6 +1180,7 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Account settings: Delete account (§4b) | `/account/delete` | App |
 | Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
 | Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
+| About (§4e) | `/about` | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId` \| `?scope=all`) | Own top bar, no app header |
 | Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
 | Card constructor (modal, not built) | — (§7.2) | Dialog |
@@ -1217,6 +1233,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | About page (`/about`, §4e), opened from the footer's **About** link, which is a link now |
 | 2026-12-31 | Footer on every page except the Player (§2.3, §4, §8): one footer table replaces the one-line footer and the guest footer. For a guest **How it works** leads to the steps on Home from any page; for a signed-in user it is not a link yet. On the Send feedback page **Send feedback** is plain text |
 | 2026-12-31 | Guest Home (§4): a two-column hero with the example card on the right, three steps with pictures per language, a dark sign-up block at the foot, and the guest footer (§2.3) on that page only; every other page keeps the one-line footer |
 | 2026-12-31 | Card rows show the memory chip (New, Learning with dots, Memorized) and the "Revised {when}" meta line instead of `N revised` and "Edited"; category and topic rows show the memory meter instead of the completion percentage; Home after the Player was opened shows the memory bar in the tree panel (§4) |
