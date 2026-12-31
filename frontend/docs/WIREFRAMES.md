@@ -161,7 +161,7 @@ Every page except the Player has the footer, the auth pages included. The Player
 | Element | Behavior |
 |---------|----------|
 | **Logo and tagline** | The logo, then "Your own cards, revised a few minutes a day." under it |
-| **Product** | Heading, then **How it works** and **What's new**. For a guest, **How it works** leads to the three steps on the Home page from any page; on the Home page it scrolls to them without changing the address. For a signed-in user it is not a link yet: no address, and a click does nothing. **What's new** is not a link yet either |
+| **Product** | Heading, then **How it works** and **What's new**. **How it works** opens the How it works page (§4g) for guests and signed-in users alike; on that page it is plain current-page text. **What's new** is not a link yet: no address, and a click does nothing |
 | **Help** | Heading, then **Send feedback** (opens the Send feedback page with **Idea** selected) and **About** (opens the About page, §4e; on that page it is plain current-page text). On the Send feedback page itself, "Send feedback" is plain current-page text, not a link |
 | **Bottom line** | "© 2026 RemindMe · version 1.0.0", plain text, the number from `frontend/package.json`, and the **Found a bug?** pill aligned right (opens the Send feedback page with **Bug** selected). Last in tab order |
 
@@ -666,6 +666,23 @@ Guests and signed-in users, for any address no route matches. The page has the a
 | **Body** | One paragraph in muted text: "The page you're looking for doesn't exist or was moved. Check the address, or go back to the home page." |
 | **Go to Home** | A large button. Opens Home (`/`) |
 | **Feedback line** | "Followed a broken link? Send feedback", in muted text, with the link underlined and in the accent colour. Opens Send feedback with Bug selected and the address that was not found as `from` |
+
+---
+
+## 4g. How it works — `/how-it-works`
+
+Guests and signed-in users. Opened from the footer's **How it works** link; on the page itself that footer link is plain current-page text. The page has the app header, the breadcrumb `Home` › `How it works` above the title, and the footer (§2.3). The content sits in the 1024px column, the intro is 720px wide and the sections are 64px apart. The pictures are HTML built from the app's own labels and components, not screenshots, so they follow the page's language.
+
+| Element | Behavior |
+|---------|----------|
+| **Title** | The H1 "Write it down. Recall it. Keep it.", then the muted line "The whole app in five pictures." |
+| **Sections 1 to 5** | Each has a number badge in a pale accent circle, a heading, a short text and the picture in a bordered card. The number is hidden from screen readers; the heading names the section |
+| **1 The loop** | Three columns, each with a picture, a title and a sentence: make a card, recall it, make it stick. An arrow sits in the gap before steps 2 and 3. The third picture shows a small tree over the Learning and Memorized chips, side by side with an arrow between them; below 1024px the chips stack with a down arrow |
+| **2 What goes into a revision** | Four coloured areas, each inside the one above: Home, a category, a topic and a card. Each has its label and what one **Revise** press on it sends to the Player. A card with "Included in revision" off is crossed out, with a dashed chip that says why |
+| **3 The next pack** | From 1024px three columns: the five groups (New, Forgotten, Due, More new, Nearest day) on the left, the curves between them, and the next pack on the right with three places. Below 1024px the curves are hidden, the groups stack, and the pack goes below them with its three places in a row. Four fact chips sit under the pack |
+| **4 One card, day by day** | Six columns, one for each answer of one card: day 1, 4, 5, 8 and 12, then six months later. A line runs behind the dots. Each column has the answer (**I remember** or **Not yet**), a dot, the memory chip and a note. Three fact chips sit under it |
+| **5 The tree** | Six columns, one for each stage from the sprout to the apples, with its name and the drops that open it; the trees stand on one bottom line. Then three fact tiles: one recalled card gives one drop, once per card per day, and the tree never shrinks |
+| **Closing block** | A dark block: the title and a sentence on the left, a white button on the right. A guest sees "Ready to make your first card?" and **Create an account** (`/?auth=register`). A signed-in user sees "Ready to make a card?" and **Open my categories** (`/categories`). Neither shows while the user loads |
 
 ---
 
@@ -1197,6 +1214,7 @@ Used for destructive actions: delete category, delete topic, remove card. The co
 | Send feedback (§4c) | `/feedback` (`?type=idea` \| `bug` \| `other`, `&from=…`) | App |
 | Administration › Feedback (§4d) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` | App |
 | About (§4e) | `/about` | App |
+| How it works (§4g) | `/how-it-works` | App |
 | Page not found (§4f) | Any address no route matches | App |
 | Player | `/player` (`?categoryId` \| `?topicId` \| `?entityId` \| `?scope=all`) | Own top bar, no app header |
 | Card constructor (full page) | `/categories/…/topics/…/entities/new` or `…/$entityId` | App |
@@ -1250,6 +1268,7 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | How it works page (`/how-it-works`, §4g) for guests and signed-in users: five pictures and a closing block. The footer's **How it works** link opens it for both, and is plain current-page text on it (§2.3) |
 | 2026-12-31 | Page not found (§4f): any address no route matches shows the 404 page to guests and signed-in users alike, with the address kept; a guest is no longer sent to sign in for such an address. **Go to Home** opens `/`; the feedback line opens Send feedback with Bug selected and the address as `from` |
 | 2026-12-31 | About page (`/about`, §4e), opened from the footer's **About** link, which is a link now |
 | 2026-12-31 | Footer on every page except the Player (§2.3, §4, §8): one footer table replaces the one-line footer and the guest footer. For a guest **How it works** leads to the steps on Home from any page; for a signed-in user it is not a link yet. On the Send feedback page **Send feedback** is plain text |

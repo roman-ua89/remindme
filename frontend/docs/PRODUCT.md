@@ -64,6 +64,7 @@ flowchart TD
 | **Send feedback** | Idea, Bug or Other message to the team, from the footer link or the **Found a bug?** pill (`/feedback`, §3.3). Guests and signed-in users |
 | **Administration › Feedback** | Admins only: the inbox of feedback messages, opened, marked read or unread, and answered by email (§3.3) |
 | **About** | Public page for guests and signed-in users, from the footer's **About** link (`/about`, §3.3): what RemindMe is, how it works, the tree, the principles and a call to action |
+| **How it works** | Public page for guests and signed-in users, from the footer's **How it works** link (`/how-it-works`, §3.3): the app in five pictures, then a closing block |
 | **Page not found** | Shown for any address no route matches, to guests and signed-in users alike, with the address kept (§3.3) |
 
 ### 3.2 Navigation map
@@ -162,7 +163,7 @@ flowchart LR
 
 - Every page except the Player has the same footer, the auth pages included. It scrolls with the page and is not fixed. On the left, the logo with the line "Your own cards, revised a few minutes a day." Then two columns: **Product**, with **How it works** and **What's new**; and **Help**, with **Send feedback** and **About**. Below a thin rule, another line: "© 2026 RemindMe · version 1.0.0", and the **Found a bug?** pill on the right. It is the last thing in tab order.
 - The Player has no footer.
-- For a guest, **How it works** leads to the three steps on the Home page, from any page. On the Home page it scrolls to them without changing the address. For a signed-in user it is not a link yet: it has no address, and a click does nothing.
+- **How it works** opens the How it works page (`/how-it-works`, below) for guests and signed-in users alike, from any page. On that page "How it works" is plain current-page text, not a link.
 - **What's new** is not a link yet. It has no address, and a click does nothing. **About** opens the About page (`/about`, below); on that page "About" is plain current-page text, not a link.
 - **Send feedback** opens the Send feedback page with Idea selected; **Found a bug?** opens it with Bug selected. Both pass the current page as `from`. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link.
 
@@ -185,6 +186,13 @@ flowchart LR
 - Public, for guests and signed-in users. The app header and the footer are shown. Opened from the footer's **About** link.
 - The intro: the eyebrow "About RemindMe", the title "A quiet place for what you already know" and one paragraph. Then four sections: **Why it exists** (three short paragraphs), **How it works** (the same three steps as on Home, as numbered text without pictures), **A tree that grows with you** (the sprout beside a paragraph on drops, the tree never shrinking) and **What we care about** (four points: your content, short sessions, calm by design, private).
 - Last, a light green panel: "Ready to plant your first card?", then **See how it works**, which does nothing when clicked, on purpose, and **Log in**. **Log in** opens the sign-in dialog on Home (`/?auth=login`). It shows only to a guest: it stays hidden while the user loads and for a signed-in user. Below them: "Have an idea or found a bug? Send us feedback.", where the link opens Send feedback with Idea selected and this page as `from`.
+
+**How it works** (`/how-it-works`)
+
+- Public, for guests and signed-in users. The app header and the footer are shown. Opened from the footer's **How it works** link.
+- The breadcrumb `Home` › `How it works`, then the title "Write it down. Recall it. Keep it." and the line "The whole app in five pictures." Five numbered sections follow, each with a heading, a short text and a picture: the loop of making, recalling and keeping a card; what the **Revise** button sends to the Player, where a card with "Included in revision" off never comes up; how the next pack of three cards is picked; one card's answers day by day; and the tree that grows from recalled cards.
+- The pictures are built from the app's own labels and components, not from screenshots, so they follow the page's language.
+- Last, a dark block, shown once the user has loaded and hidden while they load. A guest sees "Ready to make your first card?" and **Create an account**, which opens the create-account dialog on Home (`/?auth=register`). A signed-in user sees "Ready to make a card?" and **Open my categories** (`/categories`).
 
 **Page not found** (any address no route matches)
 

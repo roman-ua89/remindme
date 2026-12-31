@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { initReactI18next } from 'react-i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -24,20 +24,8 @@ vi.mock('@/features/auth/queries/use-current-user', () => ({
 vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => mocks.navigate,
     useRouterState: ({ select }: { select: (state: unknown) => unknown }) => select(mocks.routerState),
-    Link: ({
-        to,
-        hash,
-        children,
-        className,
-        onClick,
-    }: {
-        to: string;
-        hash?: string;
-        children: ReactNode;
-        className?: string;
-        onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-    }) => (
-        <a href={hash ? `${to}#${hash}` : to} className={className} onClick={onClick}>
+    Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
+        <a href={to} className={className}>
             {children}
         </a>
     ),
@@ -55,7 +43,6 @@ beforeEach(() => {
     mocks.navigate.mockReset();
     mocks.routerState.location.pathname = '/';
     mocks.user = null;
-    window.matchMedia = vi.fn().mockReturnValue({ matches: false });
 });
 afterEach(cleanup);
 
@@ -90,38 +77,25 @@ describe('SiteFooter', () => {
         expect(mocks.navigate).toHaveBeenCalledWith({ to: '/feedback', search: { type: 'bug', from: '/' } });
     });
 
-    it('scrolls to the steps from "How it works" on every click when they are on the page', () => {
-        render(
-            <>
-                <section id='how-it-works' />
-                <SiteFooter />
-            </>,
-        );
-        const steps = document.getElementById('how-it-works') as HTMLElement;
-        steps.scrollIntoView = vi.fn();
-        const link = screen.getByRole('link', { name: en.common.footer.howItWorks });
-
-        expect(link.getAttribute('href')).toBe('/#how-it-works');
-        expect(fireEvent.click(link)).toBe(false);
-        expect(fireEvent.click(link)).toBe(false);
-        expect(fireEvent.click(link, { metaKey: true })).toBe(true);
-        expect(steps.scrollIntoView).toHaveBeenCalledTimes(2);
-        expect(mocks.navigate).not.toHaveBeenCalled();
-    });
-
-    it('leaves "How it works" to navigate when the steps are not on the page', () => {
+    it('links "How it works" to its page for a guest', () => {
         render(<SiteFooter />);
 
-        expect(fireEvent.click(screen.getByRole('link', { name: en.common.footer.howItWorks }))).toBe(true);
+        expect(screen.getByRole('link', { name: en.common.footer.howItWorks }).getAttribute('href')).toBe('/how-it-works');
     });
 
-    it('leaves "How it works" without an href and marked disabled for a signed-in user', () => {
+    it('links "How it works" to its page for a signed-in user', () => {
         mocks.user = { id: 'user-1' };
         render(<SiteFooter />);
 
-        const link = screen.getByRole('link', { name: en.common.footer.howItWorks });
-        expect(link.hasAttribute('href')).toBe(false);
-        expect(link.getAttribute('aria-disabled')).toBe('true');
+        expect(screen.getByRole('link', { name: en.common.footer.howItWorks }).getAttribute('href')).toBe('/how-it-works');
+    });
+
+    it('shows "How it works" as the current page, not a link, on its page', () => {
+        mocks.routerState.location.pathname = '/how-it-works';
+        render(<SiteFooter />);
+
+        expect(screen.queryByRole('link', { name: en.common.footer.howItWorks })).toBeNull();
+        expect(screen.getByText(en.common.footer.howItWorks).getAttribute('aria-current')).toBe('page');
     });
 
     it('shows "Send feedback" as the current page, not a link, on the feedback page', () => {

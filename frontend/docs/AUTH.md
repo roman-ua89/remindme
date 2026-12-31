@@ -308,7 +308,7 @@ flowchart TD
     RootLoad --> FetchMe["fetchQuery GET /auth/me<br/>a 401 is cached as null"]
     FetchMe --> NotFoundCheck{"Matches no route?"}
     NotFoundCheck -->|Yes| ShowNotFound([Render 404 page])
-    NotFoundCheck -->|No| PublicCheck{"Public page?<br/>/, /about, /feedback,<br/>/auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
+    NotFoundCheck -->|No| PublicCheck{"Public page?<br/>/, /about, /feedback,<br/>/how-it-works,<br/>/auth/reset-password,<br/>/auth/verify-email,<br/>/auth/confirm-email-change"}
 
     PublicCheck -->|Yes| ShowPage([Render page])
     PublicCheck -->|No| AuthedCheck{Signed in?}

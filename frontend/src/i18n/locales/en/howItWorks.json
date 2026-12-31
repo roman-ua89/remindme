@@ -1,0 +1,143 @@
+{
+    "title": "Write it down. Recall it. Keep it.",
+    "intro": "The whole app in five pictures.",
+    "play": "Revise",
+    "loop": {
+        "title": "The loop",
+        "text": "You make the cards. RemindMe brings them back.",
+        "steps": {
+            "make": {
+                "title": "Make a card",
+                "text": "A term on top, its definition or a fact below."
+            },
+            "recall": {
+                "title": "Recall it",
+                "text": "You see the term. Recall, then check."
+            },
+            "stick": {
+                "title": "Make it stick",
+                "text": "Still remembered a week later? Memorized."
+            }
+        },
+        "path": "History of Ukraine › Independence",
+        "answer": "Adopted by the Verkhovna Rada on 24 August 1991…"
+    },
+    "names": {
+        "history": "History of Ukraine",
+        "independence": "Independence",
+        "act": "Act of Declaration of Independence of Ukraine",
+        "sovereignty": "Declaration of State Sovereignty of Ukraine",
+        "constitution": "Constitution of Ukraine",
+        "kyivanRus": "Kyivan Rus",
+        "baptism": "Baptism of Rus",
+        "biology": "Biology",
+        "plants": "Plants",
+        "photosynthesis": "Photosynthesis",
+        "arrayMap": "Array.map()",
+        "konotop": "Battle of Konotop"
+    },
+    "scope": {
+        "title": "What goes into a revision",
+        "text": "Where you press <play/> decides which cards come up.",
+        "home": "Home",
+        "all": "all your cards",
+        "category": {
+            "label": "Category",
+            "text": "cards of all its topics"
+        },
+        "topic": {
+            "label": "Topic",
+            "text": "only this topic's cards"
+        },
+        "card": {
+            "label": "Card",
+            "text": "only this card"
+        },
+        "excluded": "“Included in revision” off · never shown",
+        "note": "Each coloured area is what one <play/> sends to Revision. A card with “Included in revision” off stays out of all of them."
+    },
+    "pack": {
+        "title": "How Revision picks the next 3 cards",
+        "text": "One place for a new card, two for the cards that need you most.",
+        "groups": {
+            "new": {
+                "title": "New",
+                "text": "never answered, oldest first"
+            },
+            "forgotten": {
+                "title": "1 · Forgotten",
+                "text": "“Not yet” on an earlier day"
+            },
+            "due": {
+                "title": "2 · Due",
+                "text": "its day has come, oldest first"
+            },
+            "moreNew": {
+                "title": "3 · More new",
+                "text": "if a place is still free"
+            },
+            "nearest": {
+                "title": "4 · Nearest day",
+                "text": "so there is always something to show"
+            }
+        },
+        "meta": {
+            "photosynthesis": "Created 2 days ago",
+            "baptism": "Revised yesterday · Not yet",
+            "act": "Revised 3 days ago",
+            "sovereignty": "Revised 30 days ago",
+            "arrayMap": "Created today",
+            "konotop": "Revised today · back in 2 days"
+        },
+        "next": "Next pack · 3 cards",
+        "slot": "Slot {{number}}",
+        "facts": {
+            "states": "All three states can come up: New, Learning and Memorized",
+            "order": "Same day → random order",
+            "single": "<play/> on one card shows it anyway",
+            "noNew": "No new cards? Slot 1 is filled like the others"
+        }
+    },
+    "timeline": {
+        "title": "One card, day by day",
+        "text": "Cards you remember come back later. Forgotten ones come back tomorrow.",
+        "day": "Day {{number}}",
+        "later": "6 months later",
+        "notes": {
+            "remembered": "Remembered",
+            "forgotten": "Forgotten, starts over",
+            "again": "Remembered again",
+            "gettingThere": "Getting there",
+            "week": "Remembered for a week",
+            "still": "Still memorized"
+        },
+        "facts": {
+            "once": "“I remember” twice on one day counts once",
+            "answer": "Only an answer changes the state, never time",
+            "memorized": "Memorized = a series of 7 days or more"
+        }
+    },
+    "tree": {
+        "title": "Your tree grows from recalled cards",
+        "text": "Recall cards and watch it grow.",
+        "facts": {
+            "drop": {
+                "title": "1 recalled card = 1 drop",
+                "text": "“I remember” on a card"
+            },
+            "once": {
+                "title": "Once per card per day",
+                "text": "pressing again gives nothing"
+            },
+            "keeps": {
+                "title": "The tree never shrinks",
+                "text": "idle days take nothing away"
+            }
+        }
+    },
+    "cta": {
+        "guestTitle": "Ready to make your first card?",
+        "userTitle": "Ready to make a card?",
+        "text": "Write a term and its definition, then recall it tomorrow."
+    }
+}

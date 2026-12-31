@@ -38,6 +38,10 @@ describe('getAuthRedirect', () => {
     it('lets a guest open /about', () => {
         expect(getAuthRedirect({ isAuthenticated: false, pathname: '/about' })).toBeNull();
     });
+
+    it('lets a guest open /how-it-works', () => {
+        expect(getAuthRedirect({ isAuthenticated: false, pathname: '/how-it-works' })).toBeNull();
+    });
 });
 
 describe('getSafeRedirect', () => {

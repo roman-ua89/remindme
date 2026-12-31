@@ -145,11 +145,11 @@ Heading: "Три кроки, щоб запам’ятати" / "Three steps to r
 | Dark block, text | "Запишіть термін і його визначення або факт, а завтра згадайте. Ваше дерево починається з паростка." / "Write down a term and its definition or a fact, then recall it tomorrow. Your tree starts as a sprout." |
 | Dark block, button | "Створити обліковий запис" / "Create an account" |
 | Footer, under the logo | "Ваші власні картки, кілька хвилин повторення на день." / "Your own cards, revised a few minutes a day." |
-| Footer, "Продукт" / "Product" | "Як це працює" / "How it works" → for a guest, the three steps on the guest Home, from any page; for a signed-in user it leads nowhere yet; "Що нового" / "What's new" → nowhere yet |
+| Footer, "Продукт" / "Product" | "Як це працює" / "How it works" → `/how-it-works` for guests and signed-in users, from any page (since task 111); "Що нового" / "What's new" → nowhere yet |
 | Footer, "Допомога" / "Help" | "Надіслати відгук" / "Send feedback" → `/feedback`, as today; "Про застосунок" / "About" → `/about` (since task 109) |
 | Footer, bottom line | "© 2026 RemindMe", "версія …" / "version …" and the button "Знайшли помилку?" / "Found a bug?", which works as today |
 
-The page "Що нового" does not exist yet; the user will add it later ("Про застосунок" is at `/about` since task 109). Until then this link, and "Як це працює" for a signed-in user, have no `href` and carry `aria-disabled="true"`, so a click does not reload the page or change the address.
+The page "Що нового" does not exist yet; the user will add it later ("Про застосунок" is at `/about` since task 109, "Як це працює" at `/how-it-works` since task 111). Until then this link has no `href` and carries `aria-disabled="true"`, so a click does not reload the page or change the address.
 
 Decided on 2026-12-30: this footer goes on **every page except the Player**, which has no footer. It replaces the one-line `AppFooter` in step 8b (§6). On the boards it is drawn on every page that had a footer, and on Account settings and Administration, which had none.
 
@@ -453,7 +453,7 @@ All made by the user. There are no open questions; nothing blocks the work in §
 | Where is the new footer? | On every page except the Player, which has none (decided by the user on 2026-12-30) | §3.2 |
 | Colour of "Відкрити мої категорії" in state C | Accent, as today; green only next to "Повторити мої картки" | §3.1 |
 | Header timer in states A and B | Hidden on every page. In state C it stays, although the boards do not draw it (confirmed by the user on 2026-12-30) | §3.1 |
-| "Як це працює" in the footer for a signed-in user | Leads nowhere yet (decided by the user on 2026-12-30) | §3.2 |
+| "Як це працює" in the footer for a signed-in user | Superseded on 2026-12-31 (task 111): it opens `/how-it-works` for everyone. It led nowhere for a signed-in user until then (decided by the user on 2026-12-30) | §3.2 |
 | States the new boards do not draw | Stay as in the app (decided by the user on 2026-12-30) | §2 |
 | First card when a category exists but no topic does | "Мої картки › Перші картки" is created | §3.5 |
 | "Згадано" in the daily chart | Counts every press, as today, so it can differ from the drops | §5.3 |

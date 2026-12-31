@@ -221,6 +221,17 @@
     --about-dot-violet: #9c86cf;
     --about-dot-amber: #e0b43a;
 
+    /* how it works */
+    --how-area-home: #f3f8ee;
+    --how-area-home-border: #bcd9a8;
+    --how-area-category: #eef4fb;
+    --how-area-category-border: #afcbe7;
+    --how-area-topic: #f3effa;
+    --how-area-topic-border: #cbbfe6;
+    --how-area-card: #fbede6;
+    --how-area-card-border: #e7bba8;
+    --how-arrow: #c9bdae;
+
     /* not found */
     --not-found-ground: #e3d6c3;
     --not-found-sun-ring: rgb(244 207 114 / 0.32);
@@ -440,6 +451,17 @@ body {
     --color-about-panel-border: var(--about-panel-border);
     --color-about-dot-violet: var(--about-dot-violet);
     --color-about-dot-amber: var(--about-dot-amber);
+
+    /* how it works */
+    --color-how-area-home: var(--how-area-home);
+    --color-how-area-home-border: var(--how-area-home-border);
+    --color-how-area-category: var(--how-area-category);
+    --color-how-area-category-border: var(--how-area-category-border);
+    --color-how-area-topic: var(--how-area-topic);
+    --color-how-area-topic-border: var(--how-area-topic-border);
+    --color-how-area-card: var(--how-area-card);
+    --color-how-area-card-border: var(--how-area-card-border);
+    --color-how-arrow: var(--how-arrow);
 
     /* not found */
     --color-not-found-ground: var(--not-found-ground);
