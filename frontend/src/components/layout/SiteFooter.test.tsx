@@ -11,10 +11,15 @@ import uk from '@/i18n/locales/uk';
 const mocks = vi.hoisted(() => ({
     navigate: vi.fn(),
     routerState: { location: { pathname: '/', searchStr: '', search: {} } },
+    user: null as { id: string } | null,
 }));
 
 // The build defines __APP_VERSION__ in vite.config.ts; the test config does not, so the constant is stubbed here.
 vi.mock('@/lib/app-version', () => ({ APP_VERSION: '1.0.0' }));
+
+vi.mock('@/features/auth/queries/use-current-user', () => ({
+    useCurrentUser: () => ({ data: mocks.user }),
+}));
 
 vi.mock('@tanstack/react-router', () => ({
     useNavigate: () => mocks.navigate,
@@ -48,6 +53,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
     mocks.navigate.mockReset();
+    mocks.routerState.location.pathname = '/';
+    mocks.user = null;
     window.matchMedia = vi.fn().mockReturnValue({ matches: false });
 });
 afterEach(cleanup);
@@ -94,5 +101,22 @@ describe('SiteFooter', () => {
         render(<SiteFooter />);
 
         expect(fireEvent.click(screen.getByRole('link', { name: en.common.footer.howItWorks }))).toBe(true);
+    });
+
+    it('leaves "How it works" without an href and marked disabled for a signed-in user', () => {
+        mocks.user = { id: 'user-1' };
+        render(<SiteFooter />);
+
+        const link = screen.getByRole('link', { name: en.common.footer.howItWorks });
+        expect(link.hasAttribute('href')).toBe(false);
+        expect(link.getAttribute('aria-disabled')).toBe('true');
+    });
+
+    it('shows "Send feedback" as the current page, not a link, on the feedback page', () => {
+        mocks.routerState.location.pathname = '/feedback';
+        render(<SiteFooter />);
+
+        expect(screen.queryByRole('link', { name: en.common.footer.sendFeedback })).toBeNull();
+        expect(screen.getByText(en.common.footer.sendFeedback).getAttribute('aria-current')).toBe('page');
     });
 });

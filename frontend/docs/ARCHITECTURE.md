@@ -519,7 +519,7 @@ features/feedback/
 ```
 
 - `routes/feedback.tsx` validates the `type` search param (default `idea`) and `from` (`getSafeRedirect`). `/feedback` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
-- The footers (`components/layout/AppFooter.tsx`, `SiteFooter.tsx`) and the **Found a bug?** pill (`FoundBugButton.tsx`) link here with the current path as `from`.
+- The footer (`components/layout/SiteFooter.tsx`) and the **Found a bug?** pill (`FoundBugButton.tsx`) link here with the current path as `from`.
 - Strings go through `locales/{en,uk}/feedback.json`.
 
 ### 5.2g `features/admin/`
@@ -744,10 +744,9 @@ components/layout/
   PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
   AppShell.tsx        # nav + header + outlet slot
   AuthLayout.tsx      # centered panel layout for auth routes
-  AppFooter.tsx       # one-line footer on every page except the guest Home: version, Send feedback, Found a bug? pill; rendered once in routes/__root.tsx
-  SiteFooter.tsx      # footer of the guest Home: logo and tagline, Product and Help links, version and Found a bug? pill; chosen by PageFooter in routes/__root.tsx
-  SiteFooter.test.tsx # Vitest: What's new and About have no href; How it works scrolls on the Home page
-  FoundBugButton.tsx  # the Found a bug? pill, shared by AppFooter and SiteFooter
+  SiteFooter.tsx      # footer on every page except the Player: logo and tagline, Product and Help links, version and Found a bug? pill; rendered by PageFooter in routes/__root.tsx, which leaves it out on /player
+  SiteFooter.test.tsx # Vitest: What's new and About have no href; How it works links to the steps for a guest and has no href for a signed-in user; Send feedback is plain text on its own page
+  FoundBugButton.tsx  # the Found a bug? pill, used by SiteFooter
   use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
   MainNav.tsx         # tabs / drawer links (Home)
   PageHeader.tsx      # optional reusable page title + actions bar
@@ -950,3 +949,4 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | 2026-12-20 | Add `features/feedback/` (Send feedback page, `/feedback`) and the admin Feedback section (`features/admin/`, `/account/admin/feedback`); shared `AppFooter` in `__root`; app version from `package.json` via Vite `define` |
 | 2026-12-31 | Card rows show `MemoryChip` and the "Revised {when}" meta line (`utils/when.ts`); category and topic rows show `components/shared/MemoryMeter.tsx`; Home state C shows `MemoryBar` in `TreeCard` instead of `LibraryStats`; the Player's Done/Skip mark `stats.library` stale without a refetch; `completion` is gone in favour of `memory` counts |
 | 2026-12-31 | Guest Home: split hero with `ExampleCard`, three steps in `HowItWorks` (pictures per language, `assets/onboarding/step-N.<lang>.png`), the sign-up block `GuestCallToAction.tsx`, and the footer `components/layout/SiteFooter.tsx`, which `PageFooter` in `__root.tsx` shows to guests on `/` (every other page keeps `AppFooter`); `FoundBugButton.tsx` and `use-feedback-from.ts` move out of `AppFooter.tsx`; `lib/scroll-to-section.ts` for links to a part of the same page |
+| 2026-12-31 | Footer on every page except the Player: `PageFooter` in `__root.tsx` renders `SiteFooter.tsx` everywhere but `/player`, and `AppFooter.tsx` is removed. For a signed-in user **How it works** has no `href`; on `/feedback` **Send feedback** is plain text |

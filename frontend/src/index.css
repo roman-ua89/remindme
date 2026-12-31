@@ -210,7 +210,6 @@
 
     /* footer */
     --footer-pill-icon: #8f8378;
-    --footer-link-decoration: #d8c6b4;
 
     /* admin feedback */
     --admin-reply-surface: #fcf9f3;
@@ -419,7 +418,6 @@ body {
 
     /* footer */
     --color-footer-pill-icon: var(--footer-pill-icon);
-    --color-footer-link-decoration: var(--footer-link-decoration);
 
     /* admin feedback */
     --color-admin-reply-surface: var(--admin-reply-surface);

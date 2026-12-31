@@ -54,7 +54,7 @@ flowchart TD
 | **Sign in, create account, forgot password, check your email** | One dialog on Home (`/?auth=login`, `/?auth=register`, `/?auth=forgot`, `/?auth=check-email`), opened from **Log in** or when a guest opens a protected page (signing in then opens that page). The four are views of the same dialog, not separate pages |
 | **Reset password** | Set a new password from the link in the reset email (`/auth/reset-password?token=`); opens whether or not the user is signed in |
 | **Verify email** | Confirm the address from the link in the verification email (`/auth/verify-email?token=`), then sign in with email and password; opens whether or not the user is signed in |
-| **Home** | Public landing page: slogan, an example card to try, **Log in**, **Create an account** and a three-step **How it works** guide for guests, with a sign-up block and a footer of its own; logged-in users see the tree panel, **Open my categories** and the **Your library** counts; once they have opened the Player, the **memory bar** replaces the counts and the **Daily activity** and **Revision time** charts appear. Before that, the tree panel can hold **Revise my cards**. Before their first card, an example card to try and **Create my first card** |
+| **Home** | Public landing page: slogan, an example card to try, **Log in**, **Create an account** and a three-step **How it works** guide for guests, with a sign-up block and the footer; logged-in users see the tree panel, **Open my categories** and the **Your library** counts; once they have opened the Player, the **memory bar** replaces the counts and the **Daily activity** and **Revision time** charts appear. Before that, the tree panel can hold **Revise my cards**. Before their first card, an example card to try and **Create my first card** |
 | **Categories** | List categories; add category via popover |
 | **Category detail** | List topics in a category; **Add topic**; open a topic |
 | **Topic detail** | List cards in a topic; **Add card** (full page); edit or remove each card |
@@ -102,7 +102,7 @@ flowchart LR
 
 - Guests: a hero in two columns. On the left: the eyebrow "Revision cards", the title "Make cards. Recall them. Remember.", a short subtitle, **Create an account** (opens the dialog on the create-account view, `/?auth=register`) with "Takes about 30 seconds." under it, and **See how it works**, which scrolls down to the steps without changing the address. On the right: the example card of the first-card panel below, with "Try it: press “Show answer”." under it. Below 1024px the card sits under the text. **Log in** is in the header and opens the sign-in dialog (`/?auth=login`).
     - **How it works** shows three steps, each a picture, a number, a title and one sentence: make a card, recall the answer, make it stick. The pictures are screenshots of the app with sample cards, one set per language, and the set follows the language of the page. A step tile zooms to 1.4× on hover or keyboard focus.
-    - Last, a dark block: "Make your first card today.", one sentence and **Create an account**. Below it comes the guest footer (see Footer).
+    - Last, a dark block: "Make your first card today.", one sentence and **Create an account**. Below it comes the footer (see Footer).
 - Logged in, before the first card: the page shows the first-card panel instead of the tree, the library counts and both charts, which have nothing to measure yet. It lasts until the user has ever created a card (`firstEntityCreated`), so it does not come back when every card is deleted. **Got it** hides only the tip above it. While the stats load, neither version is shown; if they fail to load, the full page is.
     - On the left: "Make a card, then recall it", a short text, **Create my first card** (→ `/cards/new`) and the link **Start with a category** (→ `/categories`).
     - On the right: an **example card** that behaves like the Player with **Term first** on. It shows the term and **Show answer**, then the answer with **Not yet** and **I remember**, and after either of them "Your own cards work the same way." with **Try again**. Nothing is saved, and the card keeps its height in every state.
@@ -156,12 +156,13 @@ flowchart LR
 - Until the category and topic exist, the breadcrumb shows them as plain text, not links.
 - **Save** opens the topic page. **Back** returns to Home.
 
-**Footer** (every page; the guest Home has its own)
+**Footer** (every page except the Player)
 
-- Every page except the guest Home has the same one-line footer, the Player and the auth pages included. It scrolls with the page and is not fixed. Centered: "version 1.0.0 · Send feedback", where the version is plain text. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link. On the right, the **Found a bug?** pill. It is the last thing in tab order.
-- The guest Home has its own footer, below a thin rule. On the left, the logo with the line "Your own cards, revised a few minutes a day." Then two columns: **Product**, with **How it works** (scrolls to the steps on the page without changing the address) and **What's new**; and **Help**, with **Send feedback** and **About**. Below another line: "© 2026 RemindMe · version 1.0.0", and the **Found a bug?** pill on the right.
+- Every page except the Player has the same footer, the auth pages included. It scrolls with the page and is not fixed. On the left, the logo with the line "Your own cards, revised a few minutes a day." Then two columns: **Product**, with **How it works** and **What's new**; and **Help**, with **Send feedback** and **About**. Below a thin rule, another line: "© 2026 RemindMe · version 1.0.0", and the **Found a bug?** pill on the right. It is the last thing in tab order.
+- The Player has no footer.
+- For a guest, **How it works** leads to the three steps on the Home page, from any page. On the Home page it scrolls to them without changing the address. For a signed-in user it is not a link yet: it has no address, and a click does nothing.
 - **What's new** and **About** are not links yet. They have no address, and a click does nothing.
-- **Send feedback** opens the Send feedback page with Idea selected; **Found a bug?** opens it with Bug selected. Both pass the current page as `from`.
+- **Send feedback** opens the Send feedback page with Idea selected; **Found a bug?** opens it with Bug selected. Both pass the current page as `from`. On the Send feedback page itself, "Send feedback" is plain current-page text, not a link.
 
 **Send feedback** (`/feedback?type=idea|bug|other&from=…`)
 
@@ -516,7 +517,7 @@ Changes made when structuring [ABOUT.md](ABOUT.md):
 
 | Topic | Previous | Updated |
 |-------|----------|---------|
-| Feedback | No way to send a report or an idea | **Send feedback** page from the footer link and the **Found a bug?** pill on every page; guests give an email, signed-in users use their account email. Administration › Feedback lists and filters messages, marks them read or unread, and answers them by email |
+| Feedback | No way to send a report or an idea | **Send feedback** page from the footer link and the **Found a bug?** pill on every page except the Player; guests give an email, signed-in users use their account email. Administration › Feedback lists and filters messages, marks them read or unread, and answers them by email |
 
 ### Memory states (2026-12-31)
 
