@@ -72,8 +72,6 @@ Detailed docs (read the relevant one before changing that area):
 - [METRICS.md](frontend/docs/METRICS.md) — user metrics and progress tracking
 - [WIREFRAMES.md](frontend/docs/WIREFRAMES.md) — page layouts for every MVP screen
 
-Some frontend docs describe planned files that don't exist yet (e.g. `stores/`, `hooks/`, register/forgot-password pages) — trust the code.
-
 **A change to an API shape usually touches three places:** `packages/contracts/src/<domain>.ts` → `backend/src/modules/<domain>/` → `frontend/src/features/<domain>/`. Contracts import only `zod`; never hand-duplicate DTO types on either side.
 
 ### Backend (`backend/src`)

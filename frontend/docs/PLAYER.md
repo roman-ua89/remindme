@@ -58,7 +58,7 @@ Tapping a row name still opens detail. **Play** only starts the Player.
 
 Hardcoded pack size: `PLAYER_BATCH_SIZE = 3` (`features/player/constants.ts`). Later this can be read from profile settings; the server already clamps the requested limit to 10.
 
-Session state lives in `PlayerPage` (React state), not Zustand and not the database:
+Session state lives in `PlayerPage` (React state), not in the database:
 
 | Field | Meaning |
 |-------|---------|
