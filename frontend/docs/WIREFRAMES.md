@@ -1261,37 +1261,3 @@ The wrapper sets no background: the paper colour comes from `body`, and an opaqu
 | [PLAYER.md](PLAYER.md) | How the Player deals packs, Done/Skip, and round reset |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Routes, feature folders, layout components |
 | [TECH_STACK.md](TECH_STACK.md) | Tailwind, shadcn/ui, TanStack Router |
-
----
-
-## Changelog
-
-| Date | Change |
-|------|--------|
-| 2026-12-31 | How it works page (`/how-it-works`, §4g) for guests and signed-in users: five pictures and a closing block. The footer's **How it works** link opens it for both, and is plain current-page text on it (§2.3) |
-| 2026-12-31 | Page not found (§4f): any address no route matches shows the 404 page to guests and signed-in users alike, with the address kept; a guest is no longer sent to sign in for such an address. **Go to Home** opens `/`; the feedback line opens Send feedback with Bug selected and the address as `from` |
-| 2026-12-31 | About page (`/about`, §4e), opened from the footer's **About** link, which is a link now |
-| 2026-12-31 | Footer on every page except the Player (§2.3, §4, §8): one footer table replaces the one-line footer and the guest footer. For a guest **How it works** leads to the steps on Home from any page; for a signed-in user it is not a link yet. On the Send feedback page **Send feedback** is plain text |
-| 2026-12-31 | Guest Home (§4): a two-column hero with the example card on the right, three steps with pictures per language, a dark sign-up block at the foot, and the guest footer (§2.3) on that page only; every other page keeps the one-line footer |
-| 2026-12-31 | Card rows show the memory chip (New, Learning with dots, Memorized) and the "Revised {when}" meta line instead of `N revised` and "Edited"; category and topic rows show the memory meter instead of the completion percentage; Home after the Player was opened shows the memory bar in the tree panel (§4) |
-| 2026-12-30 | Home after the first card, before the Player was opened (§4): the tree panel with the first-recall line, **Revise my cards** above a green **Open my categories**, and no charts. The header timer appears only once the user has a card and has opened the Player (§2) |
-| 2026-12-30 | Home before the first card (§4): an example card with a subject switch and **Create my first card** replace the tree panel, the library counts and the charts |
-| 2026-12-30 | Player recall mode: with **Term first** on, a card with blocks shows its title and a **Show answer** panel until the answer opens (§8.1). Keys `1` and `2` replace `D` and `S`; the marker toggle moves to the breadcrumb row; focus moves to the first block when the answer opens |
-| 2026-12-21 | Account settings splits into one page per nav item: Profile (`/account`), Password & security (`/account/security`) and Delete account (`/account/delete`), sharing one frame. The nav drops the unbuilt Sessions, Revision, Notifications, Appearance and Your data items (§4b, §10) |
-| 2026-12-20 | Send feedback page (§4c), shared footer with the version and the **Found a bug?** pill (§2.3), and Administration › Feedback with filters, paging, read / unread and reply by email (§4d) |
-| 2026-12-05 | Password & security panel on Account settings (§4b): change password, a Forgot it? reset link and a strength meter. Eye toggle on the Sign in and Create account password fields (§3.1) |
-| 2026-12-04 | Delete account panel and confirmation dialog on Account settings (§4b) |
-| 2026-12-04 | Account settings (`/account`) with the Profile and Change email panels, the user menu items, and the confirm-email-change page (§2, §3.4, §4b) |
-| 2026-11-23 | Redesign: Home (guest and logged in), list pages on the shared `ListRow`, Constructor and Player match the shipped design; Add topic is a popover; the Player has its own top bar |
-| 2026-08-31 | Code template: **Blured by default** checkbox below the editor (§7.1, §7.5) |
-| 2026-08-18 | Player pack progress bar; batch-complete modal (Next 10 / Home); depleted empty state |
-| 2026-07-13 | Card list rows show gray `{revised_count} revised` label before Play button |
-| 2026-07-13 | Add Player wireframe (`/player`); Play button on category, topic, and card list rows; completion state |
-| 2026-07-13 | List row actions use icon-only buttons (pencil / trash) with `aria-label` text — not visible labels |
-| 2026-07-13 | Categories, Topics, and Cards list rows use inline action buttons — not dropdown menus |
-| 2026-07-13 | Add `AppBreadcrumbs` (shadcn) under page titles on all app-layout pages; label format `Home` › `Category: …` › `Topic: …`; replace back links |
-| 2026-07-13 | Initial wireframes — MVP 1024px fixed layout, all v1 pages and overlays |
-| 2026-07-13 | Text template: TipTap rich text editor |
-| 2026-07-13 | Code template: `@uiw/react-codemirror` (JavaScript + TypeScript) |
-| 2026-07-13 | Image template: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove |
-| 2026-10-23 | Link template: optional title + required URL; preview/Player opens URL in new tab with external-link icon (§7.6) |

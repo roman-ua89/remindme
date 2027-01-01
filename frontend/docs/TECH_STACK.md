@@ -2,7 +2,7 @@
 
 Technical reference for RemindMe. Defines **which libraries to use**, **how they fit together**, and **conventions** for the `frontend/`, `backend/`, and `packages/contracts/` workspace packages.
 
-This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout and module boundaries, see [ARCHITECTURE.md](ARCHITECTURE.md). For tables and fields, see [DATABASE.md](DATABASE.md). For Player pack/session behavior, see [PLAYER.md](PLAYER.md). For original product notes, see [ABOUT.md](ABOUT.md).
+This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout and module boundaries, see [ARCHITECTURE.md](ARCHITECTURE.md). For tables and fields, see [DATABASE.md](DATABASE.md). For Player pack/session behavior, see [PLAYER.md](PLAYER.md).
 
 ---
 
@@ -192,8 +192,6 @@ Maps product features from [PRODUCT.md](PRODUCT.md) to stack owners:
 | Card constructor (create/edit) | Forms (Title + blocks) + Mutation |
 | Player (revision) | Mutation (fetch pack + Done/Skip); current pack held in page state |
 | Auth pages | Router guards + Query for user profile + Forms |
-
-**Deferred (not v1 UI):** statistics chart — see [PRODUCT.md §8](PRODUCT.md).
 
 ---
 
@@ -1152,34 +1150,3 @@ These are **not** part of the chosen stack. Decide when implementing the relevan
 | Frontend testing | Vitest + React Testing Library | Vitest unit tests (`*.test.ts`, Node) for pure utils and contract schemas; component tests (`*.test.tsx`) run in jsdom through `src/test/jsdom-environment.ts` (see `vitest.config.ts`), e.g. `PasswordSecurityCard.test.tsx` |
 | Email provider | Transactional email for password reset and email verification | Resend (`backend/src/lib/mailer.ts`; console driver in dev) |
 | Package manager | pnpm or npm workspaces | TBD |
-
----
-
-## Changelog
-
-| Date | Change |
-|------|--------|
-| 2026-11-23 | Redesign: Figtree and Fraunces fonts replace the previous sans font; colour tokens in `index.css`; button variants and sizes; `components/brand/`; shared `ListRow` |
-| 2026-08-31 | Adopt date-fns for date formatting and parsing in the frontend |
-| 2026-08-18 | Player batched session: pack mutation instead of per-card prefetch; Progress bar |
-| 2026-06-29 | Initial tech stack document |
-| 2026-06-29 | Adopt react-hook-form + Zod for forms |
-| 2026-06-29 | Adopt Tailwind CSS + shadcn/ui for styling and UI primitives |
-| 2026-06-29 | Confirm TanStack Router file-based routing under `src/routes/` |
-| 2026-06-29 | Folder structure moved to [ARCHITECTURE.md](ARCHITECTURE.md); API types colocated per feature |
-| 2026-06-29 | Repo root layout (`src/` at root); frontend-only repo |
-| 2026-06-29 | One Query/Mutation hook per file under `features/*/queries/` |
-| 2026-07-04 | Adopt Iconoir (`iconoir-react`) as the icon kit |
-| 2026-07-04 | Switch icon kit to Lucide (`lucide-react`) — aligns with shadcn/ui defaults |
-| 2026-07-13 | Repo layout: `frontend/` + `backend/`; backend stack TBD |
-| 2026-07-13 | Adopt backend stack: Express 5 + Prisma + PostgreSQL; document in §15 |
-| 2026-07-13 | Adopt shared API contracts: `packages/contracts` (`@remindme/contracts`); document in §12 |
-| 2026-07-13 | Align with PRODUCT: card constructor model; Category → Topic → Card routes; defer revision/statistics/templates |
-| 2026-07-13 | Add Player (`/player`): TanStack Query prefetch, Done/Skip mutations, read-only preview reuse |
-| 2026-07-13 | Nested REST API for topics/entities; add `features/media/` + `modules/media/`; defer admin UI and card-constructor editor/toast libraries |
-| 2026-07-13 | Adopt TipTap as rich text editor for Card constructor Text blocks (§9) |
-| 2026-07-13 | Adopt `@uiw/react-codemirror` for Card constructor Code blocks; MVP languages: JavaScript + TypeScript (§9) |
-| 2026-07-13 | Image blocks: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove (§9) |
-| 2026-07-13 | Drop TanStack Virtual; adopt classic offset pagination for card lists (§7) |
-| 2026-08-31 | Code blocks: persist `blurredByDefault` in `content_json`; click-to-reveal blur in preview/Player |
-| 2026-10-23 | Link blocks: `{ title, url }` in `content_json`; `LinkBlockEditor` / `LinkBlockPreview` (new tab + external-link icon) |

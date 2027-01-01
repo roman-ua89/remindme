@@ -173,7 +173,7 @@ Only visible text changes. Names in code (`player`, `entity`, `skip`, routes, AP
 
 ### 3.4 Player: term first, then the answer
 
-Board: "Player · recall mode (proposal)". This reverses decision §5.5 in [REDESIGN-PLAN.md](../frontend/docs/REDESIGN-PLAN.md), which skipped the board.
+Board: "Player · recall mode (proposal)". This reverses the redesign's earlier decision to skip this board.
 
 | | Term only | Answer shown |
 |---|-----------|--------------|

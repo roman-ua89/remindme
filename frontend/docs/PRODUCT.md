@@ -2,8 +2,6 @@
 
 Structured product knowledge for RemindMe. Defines **what the app is**, **how it is organized**, and **how it behaves**. No technical implementation details.
 
-For the original raw notes, see [ABOUT.md](ABOUT.md).
-
 For the chosen frontend libraries and conventions, see [TECH_STACK.md](TECH_STACK.md). For codebase folder layout (`frontend/` + `backend/`), see [ARCHITECTURE.md](ARCHITECTURE.md). For page wireframes and the MVP 1024px layout, see [WIREFRAMES.md](WIREFRAMES.md). For tables and fields, see [DATABASE.md](DATABASE.md). For how the Player deals batches and resets rounds, see [PLAYER.md](PLAYER.md).
 
 ---
@@ -473,79 +471,3 @@ Items not blocking product structure but needing confirmation before implementat
 2. **Topic rename / delete** — rules and empty-topic delete behavior
 3. **Category rename** — inline on Category detail or separate edit screen?
 4. **Card edit entry point** — decided: Edit opens the full Card page, the same as Add card.
-
----
-
-## 8. Changelog from Original Notes
-
-Changes made when structuring [ABOUT.md](ABOUT.md):
-
-| Topic | Original | Structured |
-|-------|----------|------------|
-| Category creation | Implied template + fields during category creation | Category created **empty** with name only; cards added separately |
-| Revision session | Described only as "pick category and press Start" | Added **Revision session** and **Session summary** pages; session is a **fixed pass** through eligible cards |
-| Skip counter | Only "Revised" counter mentioned in scheduling logic | **Skipped counter** added for statistics; skip does not increment revised counter |
-| Skip scheduling effect | Not stated | Skipped cards reappear in future sessions sooner (stay in minimum revised pool) |
-| Session set | "Random order" among cards with lower revised counter | Clarified: session includes cards at **minimum** revised counter only; shuffled randomly; each shown once |
-| Template scope | Ambiguous (category flow included template step) | Templates assigned **per card**, not per category |
-| Category metadata | Not mentioned | **Category name** required on creation |
-| Empty category revision | Not addressed | **Blocked** — cannot start revision on empty category |
-| Statistics scope | Chart of revised vs skipped | Global totals for v1; session summary is per-session |
-| Missing pages | Auth, Home, Cards only | Added Create category, Add card flows, Edit card, Revision session, Session summary, Statistics |
-
-### Restructuring (Topics, flows, remove Statistics)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Content hierarchy | Category → Card | Category → Topic → Card |
-| Category creation | Dedicated Create category page | Categories page popover (name only) → redirect to Category detail |
-| Card model | Template-bound fields | User-configured constructor: Title + ordered blocks (Text, Code, Image, List, Link) |
-| Card constructor | Elements TBD | Split layout (preview left, editor right); max 20 blocks per card |
-| Statistics page | Global chart page | **Removed** from product spec |
-| Revision / Templates | Full session + template flows | **Player** page at `/player` replaces session/summary pages; template flows removed |
-
-### Player (2026-07-13)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Revision UI | Deferred — removed from product spec | **Player** page at `/player` — read-only card preview, Done/Skip, Stop → Home |
-| Entry points | Not defined | **Play** button on category, topic, and card list rows |
-| Session scope | Category-only "Start" | Category (all cards), topic (topic cards), or single card |
-| Scheduling | Min revised_count pool, random, once per session | Restored with Done → min pool; Skip → random in scope |
-| Session end | Session summary page | Completion message on `/player` (no summary screen) |
-| Counter mutations | Schema only | Done → `revised_count + 1`; Skip → `skipped_count + 1` |
-
-### Link block (2026-10-23)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Block types | Text, Code, Image, List | Added **Link**: optional title (≤75 symbols) + required http(s) URL; opens in a new tab with an external-link icon |
-
-### Code block blur (2026-08-31)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Code block options | Language selector + editor only | Optional **Blured by default** checkbox; preview/Player click-to-reveal |
-
-### Player batches (2026-08-18)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Queue | Load all eligible client-side; once per session | Packs of ≤3 full cards; next card already in the client queue |
-| Session end | Completion message after every eligible card once | Continue modal each pack; **round reset** when the scope is fully shown |
-| Skip scheduling | Random from all remaining in scope | Next in current pack (counter only differs) |
-| Progress | None | Pack-only progress bar (`completed of total`) |
-
-### Feedback (2026-12-20)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Feedback | No way to send a report or an idea | **Send feedback** page from the footer link and the **Found a bug?** pill on every page except the Player; guests give an email, signed-in users use their account email. Administration › Feedback lists and filters messages, marks them read or unread, and answers them by email |
-
-### Memory states (2026-12-31)
-
-| Topic | Previous | Updated |
-|-------|----------|---------|
-| Card row | `{revised_count} revised` and "Edited" | Memory chip (**New**, **Learning** with three dots, **Memorized** with a tick); meta line "Revised {when}" after the first answer |
-| Category and topic rows | Round completion percentage | **Memory meter**: a bar and "N of M memorized" over the included cards |
-| Home, after the Player was opened | Library counts | **Memory bar** with a legend (Memorized, Learning, New) in place of the counts; the counts stay before that |

@@ -182,7 +182,7 @@ More detail: [backend architecture](backend/docs/ARCHITECTURE.md), [frontend arc
 - **Skills** handle the git routine: cut a branch from the latest `dev`, draft the commit, push the branch. Commits and pushes happen only on my click.
 - **Hooks** format and lint every file an agent edits, so style rules are enforced, not remembered.
 
-Details: [orchestrator workflow](docs/orchestrator.md), [agentic CI/CD plan](docs/agentic-cicd-plan.md).
+Details: [orchestrator workflow](docs/orchestrator.md).
 
 ## Quality and CI/CD
 
@@ -255,7 +255,7 @@ remindme/
 │   ├── src/lib/           errors, ownership, storage, daily activity
 │   └── prisma/            schema, migrations, seeds
 ├── packages/contracts/    shared Zod schemas and DTO types
-├── docs/                  CI/CD plan, production runbook, orchestrator workflow, progress log
+├── docs/                  production runbook, orchestrator workflow, progress log
 ├── .claude/               agents, skills and hooks for Claude Code
 └── .github/workflows/     CI, deploy and rollback workflows
 ```
@@ -269,7 +269,6 @@ remindme/
 - [Authentication](frontend/docs/AUTH.md)
 - [Player](frontend/docs/PLAYER.md)
 - [Wireframes](frontend/docs/WIREFRAMES.md)
-- [Agentic CI/CD plan](docs/agentic-cicd-plan.md)
 - [Production runbook](docs/runbook.md)
 - [Decisions log](docs/agile/decisions.md)
 
