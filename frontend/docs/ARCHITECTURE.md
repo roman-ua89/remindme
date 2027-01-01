@@ -21,7 +21,7 @@ For product behavior, see [PRODUCT.md](PRODUCT.md). For frontend libraries and r
 The frontend uses **Pattern 3 — Hybrid layout**:
 
 - **Domain logic lives in `features/`** — each product area owns its API calls, query hooks, forms, and UI.
-- **Infrastructure stays global** — shared HTTP client, query client, route tree, and cross-route Zustand stores live in `lib/` and `stores/`.
+- **Infrastructure stays global** — the shared HTTP client and query client live in `lib/`, with the generic hooks that have no feature logic.
 - **Routes stay thin** — `src/routes/` maps URLs to feature pages; no business logic in route files.
 - **Shared UI is promoted deliberately** — start in a feature; move to `components/shared/` only when two or more features need the same component.
 
@@ -44,12 +44,10 @@ flowchart TB
     subgraph shared [Shared layers]
         Components[components/]
         Lib[lib/]
-        Stores[stores/]
     end
     RouteFiles --> features
     features --> Components
     features --> Lib
-    features --> Stores
     features --> DTOs
     Components --> Lib
 ```
@@ -98,7 +96,7 @@ remindme/
 | `frontend/` | Frontend package — Vite + React SPA |
 | `frontend/docs/` | Product spec, tech stack, architecture — no application code |
 | `frontend/public/` | Static assets served as-is (favicon, robots.txt) |
-| `frontend/src/` | Frontend application source — routes, features, components, lib, stores |
+| `frontend/src/` | Frontend application source — routes, features, components, lib |
 | `backend/` | Backend package — Express, Prisma, domain modules |
 
 ### 2.1 `packages/` and `packages/contracts/` explained
@@ -111,7 +109,7 @@ remindme/
 
 **Mental model:** `contracts` = the API agreement; `frontend` = how the UI calls it; `backend` = how the server enforces and persists it.
 
-**Alternative package names** (same pattern, different labels): `packages/schemas` → `@remindme/schemas`, or `packages/api-types` → `@remindme/api-types`. RemindMe standardizes on **`contracts`** — see [TECH_STACK.md §12.9](TECH_STACK.md).
+**Alternative package names** (same pattern, different labels): `packages/schemas` → `@remindme/schemas`, or `packages/api-types` → `@remindme/api-types`. RemindMe standardizes on **`contracts`**.
 
 ---
 
@@ -131,8 +129,6 @@ src/
     layout/                  # app shells, nav
     shared/                  # cross-feature UI (promoted when reused)
   lib/                       # app-wide utilities and clients
-  stores/                    # Zustand — cross-route client state
-  hooks/                     # hooks used by 2+ features only
   i18n/                      # i18next setup; locales/{uk,en}/ with one JSON file per area (uk default)
 ```
 
@@ -456,7 +452,7 @@ features/activity/
 - The response also carries `firstActivityDate`; **Prev month** is disabled once the shown month reaches that month (or the current month when it is `null`), and while the previous month is still loading.
 - `lib/api-client.ts` sends `X-Timezone` (browser IANA zone) on every request so the backend buckets Done/Skip into the user's local day.
 - Cache: `queryKeys.activity.all` is invalidated by `use-mark-done` / `use-mark-skip`, so Home refetches on the next visit after any Player click; otherwise data stays fresh for a day.
-- Colors: `--chart-revised` / `--chart-skipped` tokens in `src/index.css` (light + dark).
+- Colors: `--chart-revised` / `--chart-skipped` tokens in `src/index.css`.
 
 ---
 
@@ -616,7 +612,7 @@ features/how-it-works/
 
 ### 5.3 `features/topics/`
 
-Category detail (topics list), topic detail (card list), add topic.
+The topics list of a category and the topic popovers. The card list of a topic is `EntitiesPage.tsx` in `features/entities/`.
 
 ```
 features/topics/
@@ -630,16 +626,17 @@ features/topics/
     use-delete-topic.ts
   schemas.ts          # re-export topic contract schemas
   components/
-    CategoryDetailPage.tsx   # topics list + Add topic
-    TopicDetailPage.tsx      # card list (Title rows); imports EntityRow from entities
-    AddTopicDialog.tsx       # UI TBD per PRODUCT open decisions
-    # PlayButton imported from features/player — embedded in topic rows
+    TopicsPage.tsx           # topics list + Add topic
+    TopicList.tsx
+    TopicCard.tsx            # one topic row
+    AddTopicPopover.tsx
+    EditTopicPopover.tsx
+    EmptyTopicPrompt.tsx
 ```
 
 | Component | Used on |
 |-----------|---------|
-| `CategoryDetailPage.tsx` | `/categories/$categoryId` |
-| `TopicDetailPage.tsx` | `/categories/$categoryId/topics/$topicId` |
+| `TopicsPage.tsx` | `/categories/$categoryId` |
 
 ---
 
@@ -687,7 +684,7 @@ features/entities/
 | Block type editors | `components/blocks/*` — **Text** uses TipTap (`TextBlockEditor.tsx`); **Code** uses `@uiw/react-codemirror` (`CodeBlockEditor.tsx`); **Image** uses custom `ImageBlockEditor.tsx` (file picker + drag-drop); **Link** uses `LinkBlockEditor.tsx` (title + URL inputs); shared helpers in `lib/tiptap/` and `lib/codemirror/` |
 | Zod validation | Re-export/extend `@remindme/contracts/entities` schemas (static block types) |
 | Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, memory chip (`MemoryChip`), visibility switch, Play/Edit/Remove; meta line with the last answer (`when`) |
-| In-form draft state | react-hook-form local state — not Zustand |
+| In-form draft state | react-hook-form local state |
 
 Card constructor routes delegate UI to this feature. Image blocks upload via `features/media/` (see §5.5).
 
@@ -788,12 +785,12 @@ src/components/
 
 ### 6.1 `components/ui/`
 
-**shadcn/ui primitives** — Button, Input, Dialog, Form, Toast, etc. Installed via CLI; treated as owned source.
+**shadcn/ui primitives** — Button, Input, Dialog, Sonner toasts, etc. Installed via CLI; treated as owned source.
 
 | Rule | Detail |
 |------|--------|
 | Imports | May import `lib/utils` (`cn`) only |
-| Must not import | `features/`, `stores/`, route files |
+| Must not import | `features/`, route files |
 | Customization | Edit in place when product requires; do not wrap unnecessarily |
 
 ### 6.2 `components/layout/`
@@ -803,14 +800,12 @@ App-wide layout pieces used by route layouts.
 ```
 components/layout/
   PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
-  AppShell.tsx        # nav + header + outlet slot
+  AppHeader.tsx       # the header of the app and the public pages
   AuthLayout.tsx      # centered panel layout for auth routes
   SiteFooter.tsx      # footer on every page except the Player: logo and tagline, Product and Help links, version and Found a bug? pill; rendered by PageFooter in routes/__root.tsx, which leaves it out on /player
   SiteFooter.test.tsx # Vitest: What's new has no href; About links to /about; How it works links to /how-it-works, for a guest and for a signed-in user; each is plain text on its own page, as Send feedback is on its page
   FoundBugButton.tsx  # the Found a bug? pill, used by SiteFooter
   use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
-  MainNav.tsx         # tabs / drawer links (Home)
-  PageHeader.tsx      # optional reusable page title + actions bar
 ```
 
 Route files (`_app/route.tsx`, `auth/route.tsx`) compose these — they do not duplicate layout markup.
@@ -821,11 +816,16 @@ Components used by **two or more features** after deliberate promotion from a fe
 
 ```
 components/shared/
-  ConfirmDialog.tsx
-  EmptyState.tsx
-  LoadingSpinner.tsx
-  ErrorFallback.tsx
+  AppBreadcrumbs.tsx
+  FieldError.tsx
+  ListPagination.tsx
+  ListRow.tsx
+  ListSearchInput.tsx
   MemoryMeter.tsx
+  MemoryMeter.test.tsx
+  PasswordInput.tsx
+  VisibilitySwitch.tsx
+  get-pagination-items.ts
 ```
 
 **Promotion rule:** implement inside `features/<x>/components/` first. Move here only on second use. Avoid creating shared components speculatively.
@@ -858,38 +858,12 @@ src/lib/
 
 ---
 
-## 8. `src/stores/` — client state (Zustand)
+## 9. Custom hooks
 
-Cross-route **ephemeral** state that is not server data and not form state.
-
-```
-src/stores/
-  ui.ts                 # theme, nav drawer open, transient UI flags
-```
-
-| Store | Persists? | Notes |
-|-------|-----------|-------|
-| `ui.ts` | Optional (`persist` for theme only) | Theme and transient UI flags |
-
-Player pack state lives in `PlayerPage` component state ([PLAYER.md](PLAYER.md)) — no `player-session` store.
-
-**One store file per domain.** Use selectors to limit re-renders. Stores do not call Axios — mutations run in components via Query hooks. Card constructor draft state lives in react-hook-form, not Zustand.
-
----
-
-## 9. `src/hooks/` — cross-feature hooks
-
-Only hooks consumed by **multiple features** that do not belong in `lib/`.
-
-```
-src/hooks/
-  use-media-query.ts
-  use-debounce.ts
-```
-
-If a hook is only used within one feature, keep it in that feature (e.g. `features/entities/hooks/use-entity-filters.ts`).
-
-**Default:** data hooks live in `features/<domain>/queries/` (one file per hook). This folder is for non-Query hooks shared across features only.
+- **Query and mutation hooks** live in `features/<domain>/queries/`, one hook per file (`use-categories.ts` exports `useCategories`). See §5.
+- **Other hooks of one feature** live in `features/<domain>/hooks/`, e.g. `features/onboarding/hooks/use-onboarding.ts`.
+- **Generic hooks** with no feature logic live in `lib/`, e.g. `lib/use-list-search.ts`. A hook that serves only the layout sits next to it: `components/layout/use-feedback-from.ts`.
+- Move logic into a hook when it makes a component easier to read, or when a second component needs it.
 
 ---
 
@@ -900,7 +874,6 @@ frontend/
   src/
     main.tsx            # createRoot, RouterProvider, QueryClientProvider
     index.css
-    vite-env.d.ts
   index.html
   components.json       # shadcn paths: @/components, @/lib/utils
   vite.config.ts        # @tanstack/router-plugin, @ alias, Tailwind, __APP_VERSION__ (from package.json version)
@@ -917,13 +890,12 @@ Enforce mentally at first; optional ESLint `import/no-restricted-paths` later.
 
 | From | May import |
 |------|------------|
-| `routes/` | `features/`, `components/`, `lib/`, `stores/` |
+| `routes/` | `features/`, `components/`, `lib/` |
 | `features/<a>/` | `features/<b>/` sparingly (prefer exported types from the owning feature) |
-| `features/*` | `@remindme/contracts/*`, `components/`, `lib/`, `stores/`, other features' public types/api |
+| `features/*` | `@remindme/contracts/*`, `components/`, `lib/`, other features' public types/api |
 | `components/ui/` | `lib/utils` only |
 | `components/layout/`, `shared/` | `components/ui/`, `lib/` |
 | `lib/` | `@remindme/contracts/common/errors` only if needed for `ApiError`; not `features/` or `routes/` |
-| `stores/` | `lib/` if needed; not `features/` |
 | `packages/contracts/` | `zod` only — **must not** import `frontend/`, `backend/`, React, Express, Prisma |
 
 ### Anti-patterns
@@ -934,7 +906,7 @@ Enforce mentally at first; optional ESLint `import/no-restricted-paths` later.
 - Hand-writing `interface Category { … }` when a contract type exists
 - Global `frontend/src/types/api/` folder — colocate re-exports with the owning feature's API module
 - Large page components defined inside route files
-- `components/ui/` importing Zustand or Query hooks
+- `components/ui/` importing features or Query hooks
 
 ---
 
@@ -974,15 +946,3 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 3. Add route file(s) under `src/routes/` that import the page component.
 4. Register query keys in `lib/query-keys.ts`.
 5. Wire mutations to invalidate the narrowest keys.
-6. Add Zustand store in `stores/` only if state crosses routes and is not server/form data.
-
----
-
-## 14. Related documents
-
-| Document | Covers |
-|----------|--------|
-| [PRODUCT.md](PRODUCT.md) | What the app does — pages, flows, business rules |
-| [PLAYER.md](PLAYER.md) | How the Player deals packs, Done/Skip, and round reset |
-| [WIREFRAMES.md](WIREFRAMES.md) | Page layouts and ASCII wireframes — MVP 1024px fixed width |
-| [TECH_STACK.md](TECH_STACK.md) | Libraries, Query/Router/Zustand conventions, `packages/contracts` (§12), tooling |

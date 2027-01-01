@@ -12,15 +12,15 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 
 | Layer | Choice | Role |
 |-------|--------|------|
-| Language | TypeScript (strict) | Types across API contracts, routes, and stores |
+| Language | TypeScript (strict) | Types across API contracts, routes, and forms |
 | UI | React 19 (latest stable) | Component model, pages, card constructor |
 | Styling | Tailwind CSS | Utility classes, design tokens, responsive layout |
-| UI kit | shadcn/ui | Accessible primitives (Button, Dialog, Form, …); copied into repo |
+| UI kit | shadcn/ui | Accessible primitives (Button, Dialog, Select, …); copied into repo |
 | Icons | Lucide (`lucide-react`) | Consistent SVG icons for nav, actions, and empty states; default for shadcn/ui |
 | Build | Vite | Dev server, HMR, production bundle |
 | Routing | TanStack Router (file-based) | Routes from `src/routes/` filesystem; loaders, auth guards |
 | Server state | TanStack Query v5 | Fetch, cache, and mutate API data |
-| Client state | Zustand | Ephemeral UI preferences (theme, nav drawer) |
+| Client state | URL search params, react-hook-form, React state | Page of a list, dialogs, card draft; owners in §3 |
 | HTTP | Axios | Shared API client (interceptors, base URL) |
 | Lists | Classic pagination | Offset-based pages for card lists on topic detail (TanStack Query + UI controls) |
 | Forms | react-hook-form + Zod | Form state, validation, typed submit handlers |
@@ -47,7 +47,7 @@ This is the technical counterpart to [PRODUCT.md](PRODUCT.md). For folder layout
 | Validation | Zod | Request validation via schemas from `@remindme/contracts`; env validation stays local |
 | Auth | JWT in httpOnly cookies + bcrypt | Session auth; password hashing |
 | API contracts | `@remindme/contracts` (Zod) | Shared request/response schemas and inferred types for frontend + backend |
-| API docs | OpenAPI 3 + Swagger UI | Generated from contracts (or maintained alongside) for Swagger UI |
+| API docs | OpenAPI 3 + Swagger UI | Hand-written spec in `backend/src/openapi/spec.ts`, served at `/api/docs` in development |
 | File uploads | Multer | Multipart parsing; metadata in DB, binaries in object storage |
 | Config | dotenv + Zod env schema | Fail fast on missing or invalid env vars |
 | Dev database | Docker Compose | Local PostgreSQL instance |
@@ -82,8 +82,9 @@ flowchart TB
             Mutations[useMutation hooks]
             Cache[Query cache]
         end
-        subgraph clientState [Zustand]
-            UIStore[UI preferences]
+        subgraph clientState [Client state]
+            UrlParams[URL search params]
+            LocalState[react-hook-form and React state]
         end
         subgraph http [Axios]
             Client[apiClient withCredentials]
@@ -110,7 +111,8 @@ flowchart TB
     Loaders --> Queries
     Pages --> Queries
     Pages --> Mutations
-    Pages --> UIStore
+    Pages --> UrlParams
+    Pages --> LocalState
     Queries --> Client
     Mutations --> Client
     Client --> Interceptors
@@ -132,7 +134,7 @@ flowchart TB
 
 ## 3. State ownership
 
-Clear boundaries prevent TanStack Query and Zustand from overlapping.
+Clear boundaries prevent TanStack Query and client state from overlapping.
 
 ### TanStack Query owns (server state)
 
@@ -140,10 +142,16 @@ Clear boundaries prevent TanStack Query and Zustand from overlapping.
 - All data persisted on the backend
 - Cache invalidation after mutations (create category, add topic, save card, delete card)
 
-### Zustand owns (client state)
+### Client state
 
-- **Transient UI:** theme, nav drawer, modal open/close
-- Card constructor draft state lives in **react-hook-form**, not Zustand
+Client state is what the browser keeps that is not server data. Each kind has one owner:
+
+- **Page of a list, auth dialog view, Player scope:** URL search params, validated in the route. The list page is `?page=` (`lib/list-page-search.ts`), the auth dialog is `?auth=` on Home, and Player scope is the `/player` search params (`categoryId`, `topicId`, `entityId` or `scope=all`)
+- **Card draft (title and blocks):** **react-hook-form** in `EntityConstructorForm.tsx`
+- **Interface language:** i18next (`applyLanguage()`; a signed-in user's saved value comes from the current-user query, see Interface language below)
+- **Player pack and the cards shown in the round:** `PlayerPage` state ([PLAYER.md](PLAYER.md))
+- **Dialogs, popovers and other transient UI:** local `useState` in the component (e.g. `AddCategoryPopover.tsx`, and the search text in `lib/use-list-search.ts`)
+- **"Got it" tip flags:** `features/onboarding/utils/tip-flags.ts` (sessionStorage), read with `useSyncExternalStore` in `features/onboarding/hooks/use-onboarding.ts`
 
 ### Auth token storage
 
@@ -174,9 +182,9 @@ To translate a component:
 
 ### Anti-patterns
 
-- Do **not** mirror API lists in Zustand (Query cache is the source of truth)
-- Do **not** fetch inside Zustand stores (use Query hooks in components or route loaders)
-- Do **not** store form draft server data in Zustand unless offline/editing UX requires it — use react-hook-form for in-form state
+- Do **not** copy API lists into client state (Query cache is the source of truth)
+- Do **not** fetch from client state or utility code (use Query hooks in components or route loaders)
+- Do **not** keep form draft data outside react-hook-form unless offline or editing UX requires it
 - Components never call Axios directly
 
 ### Feature mapping
@@ -204,8 +212,8 @@ Routing is **file-based**: URL structure is defined by the filesystem under `src
 - **One route per file** (or folder with `index.tsx`) under `src/routes/`
 - **`__root.tsx`** — root layout (app shell, providers, `<Outlet />`)
 - **`index.tsx`** — index route for a directory (e.g. `/`, `/categories/$categoryId`)
-- **`$param`** — dynamic segment (e.g. `$categoryId.tsx`, `$entityId/edit.tsx`)
-- **`_` prefix** — pathless layout routes (e.g. `_app.tsx`, `_auth.tsx`) that wrap children without adding a URL segment
+- **`$param`** — dynamic segment (e.g. `$entityId.tsx`, or a folder such as `$categoryId/`)
+- **`_` prefix** — pathless layout routes (e.g. `_app/route.tsx`) that wrap children without adding a URL segment
 - **Generated tree** — commit `routeTree.gen.ts`; do not edit it manually; regenerate via dev/build
 - **Route modules stay thin** — loaders, guards, and search-param validation in the route file; page UI in `features/` or colocated components
 
@@ -346,7 +354,7 @@ Configure a shared `QueryClient` in `src/lib/query-client.ts` with sensible defa
 One module: `src/lib/api-client.ts`
 
 ```typescript
-// Conceptual structure — implement when scaffolding
+// Simplified; the real module also sends X-Timezone and normalizes errors
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api/v1',
   withCredentials: true,
@@ -396,23 +404,6 @@ Card lists (topic detail cards, and any other large collections) use **classic o
 
 ---
 
-## 8. Zustand stores
-
-| Store | Responsibility |
-|-------|----------------|
-| `useUiStore` | Theme, nav drawer, transient UI flags |
-
-### Conventions
-
-- **One store per domain** — avoid a single global god store
-- Use **selectors** to limit re-renders (`useUiStore(s => s.theme)`)
-- **Persist sparingly:** theme via `persist` middleware if needed
-- Card constructor form state uses **react-hook-form**, not Zustand
-
-Player pack state lives in `PlayerPage` component state ([PLAYER.md](PLAYER.md)); there is no `player-session` store.
-
----
-
 ## 9. Forms (react-hook-form + Zod)
 
 All user input flows use **react-hook-form** for form state and **Zod** for validation. Pair them with **`@hookform/resolvers/zod`** (`zodResolver`).
@@ -434,7 +425,7 @@ All user input flows use **react-hook-form** for form state and **Zod** for vali
 - **Submit handlers** call mutation hooks (`useCreateCategory()`, `useUpdateEntity()`, etc.); forms do not call Axios directly
 - Map **API validation errors** (field-level 422 responses) to `setError()` on the matching field; show generic errors via toast or form-level `root` error
 - Prefer **`register` / `Controller`** for inputs; use `Controller` when integrating controlled third-party inputs (TipTap, CodeMirror, image upload)
-- Wrap fields with shadcn **`<Form>`** / **`<FormField>`** for consistent labels, errors, and a11y (see §10)
+- Every registered input must have a label and render its error, normally with `components/shared/FieldError.tsx`, which translates the message (the Constructor's Term field does it inline with `translateMessage`); there is no shadcn `Form` wrapper
 - **`defaultValues`** from route loader or Query data on edit screens; reset with `reset()` when async data arrives
 - **Card constructor:** validate Title + `EntityBlock[]` via `saveEntitySchema` from contracts; use block-type-specific editors with `Controller`; enforce max 20 blocks in UI before submit
 
@@ -460,7 +451,7 @@ Install extensions incrementally (e.g. `@tiptap/starter-kit`, `@tiptap/extension
 | Concern | Convention |
 |---------|------------|
 | **Primary use** | Card constructor **Code** template — `CodeBlockEditor.tsx` in `features/entities/components/blocks/` |
-| **Other uses** | Same CodeMirror setup powers read-only preview in `EntityPreviewPanel.tsx` and **Player** `PlayerPreview.tsx` (`editable={false}`) |
+| **Other uses** | Same CodeMirror setup powers read-only preview in `EntityPreview.tsx` and **Player** `PlayerPreview.tsx` (`editable={false}`) |
 | **Persistence** | Store `{ language, value, blurredByDefault }` in `entity_blocks.content_json` (see [DATABASE.md §4](DATABASE.md)) — not HTML |
 | **Form wiring** | `Controller` on the block's `contentJson`; update `value` on `onChange`; update `language` via a shadcn **Select**; optional **Blured by default** checkbox on `blurredByDefault` |
 | **MVP languages** | **`javascript`** and **`typescript`** only — map to `@codemirror/lang-javascript` (`javascript()` and `javascript({ typescript: true })`) |
@@ -471,7 +462,7 @@ Install extensions incrementally (e.g. `@tiptap/starter-kit`, `@tiptap/extension
 Install:
 
 ```bash
-pnpm add @uiw/react-codemirror @codemirror/lang-javascript
+npm install @uiw/react-codemirror @codemirror/lang-javascript -w remindme
 ```
 
 Keep a shared `lib/codemirror/` module (e.g. `getLanguageExtension(languageId)`) used by both `CodeBlockEditor` and preview rendering. MVP implementation:
@@ -499,7 +490,7 @@ Additional languages (Python, SQL, etc.) are added later via `@codemirror/lang-*
 | **Re-upload** | After remove, return to empty state — user can pick or drop again |
 | **Persistence** | Store `media_asset_id` on the block (see [DATABASE.md §4](DATABASE.md)); `content_json` is null |
 | **Form wiring** | `Controller` on `mediaAssetId`; call `useUploadMedia()` on file select or drop; set field on success |
-| **Preview panel** | Read-only `<img>` in `EntityPreviewPanel.tsx` using the uploaded asset URL |
+| **Preview panel** | Read-only `<img>` in `EntityPreview.tsx` using the uploaded asset URL |
 
 Upload flow:
 
@@ -526,7 +517,7 @@ const form = useForm<CreateCategoryInput>({
 
 ## 10. Styling (Tailwind CSS + shadcn/ui + Lucide)
 
-**Tailwind CSS** handles layout, spacing, typography, and responsive design. **shadcn/ui** provides accessible, composable UI primitives built on Radix UI — components are **copied into the repo** (not installed as an opaque dependency). **Lucide** supplies the icon set via **`lucide-react`** (tree-shakeable React components), matching shadcn/ui's default icon library.
+**Tailwind CSS** handles layout, spacing, typography, and responsive design. **shadcn/ui** provides accessible, composable UI primitives built on Base UI (`@base-ui/react`) — components are **copied into the repo** (not installed as an opaque dependency). **Lucide** supplies the icon set via **`lucide-react`** (tree-shakeable React components), matching shadcn/ui's default icon library.
 
 ### Scope
 
@@ -540,7 +531,7 @@ const form = useForm<CreateCategoryInput>({
 - Install components **incrementally** via the shadcn CLI (`npx shadcn@latest add button`) — add only what a feature needs
 - Generated components live in **`src/components/ui/`**; treat them as owned source — customize in place when product requires it
 - Use **`cn()`** from `src/lib/utils.ts` (`clsx` + `tailwind-merge`) for conditional classes
-- Theme via **CSS variables** in `src/index.css` (`:root` tokens only, see Colour tokens below); wire dark mode to `useUiStore` if product adds theme toggle
+- Theme via **CSS variables** in `src/index.css` (`:root` tokens only, see Colour tokens below)
 - Do **not** introduce a second component library (MUI, Chakra, etc.)
 - Prefer shadcn primitives over one-off styled elements when a match exists (e.g. `Button`, `Dialog`, `Input`)
 - Block editors and preview panel are **feature components** in `features/entities/` — Tailwind + shadcn atoms (Card, Badge, etc.) as needed
@@ -590,12 +581,12 @@ Sizes: `sm` (32px), default (44px), `lg` (52px) and `xl` (62px). Icon buttons: `
 - Prefer **semantic icon choice** over decorative repetition; pair with visible text or `aria-label` on icon-only controls (shadcn `Button` with `size="icon"`)
 - Browse the catalog at [lucide.dev](https://lucide.dev) when picking names; keep naming consistent across similar actions (e.g. one delete/trash icon everywhere)
 
-### Key files (when scaffolded)
+### Key files
 
 ```
 src/index.css              # Tailwind directives + CSS variable theme
 src/lib/utils.ts           # cn() helper
-src/components/ui/         # shadcn components (Button, Input, Form, Dialog, …)
+src/components/ui/         # shadcn components (Button, Input, Dialog, …)
 components.json            # shadcn CLI config (aliases, style, Tailwind paths)
 ```
 
@@ -617,6 +608,13 @@ components.json            # shadcn CLI config (aliases, style, Tailwind paths)
 - Import **named functions** (`format`, `formatDistanceToNow`, `parseISO`) so unused helpers tree-shake
 - API timestamps arrive as ISO strings — parse with **`parseISO`** before formatting
 - Keep display formats consistent (e.g. `MMM d, yyyy` for calendar dates; `formatDistanceToNow` for relative times)
+
+### Tests
+
+- `npm run test` in `frontend/` runs Vitest (`vitest run`), with the two projects in `frontend/vitest.config.ts`
+- `src/**/*.test.ts` runs in Node: logic tests (utils, schemas, API client, cache helpers)
+- `src/**/*.test.tsx` runs in a DOM through `src/test/jsdom-environment.ts`. Vitest's built-in `jsdom` environment is not used, because it imports jsdom from the root `node_modules`, and npm installs jsdom only under `frontend/node_modules`. Example: `PasswordSecurityCard.test.tsx`
+- Component tests use React Testing Library (`@testing-library/react`)
 
 ---
 
@@ -688,7 +686,7 @@ flowchart TB
         Validate[validate middleware]
         Service[Domain services]
         Prisma[Prisma models]
-        OpenAPI[openapi.yaml]
+        OpenAPI[Hand-written OpenAPI spec]
     end
     subgraph frontend [frontend]
         Api[features/*/api.ts]
@@ -697,7 +695,6 @@ flowchart TB
 
     Zod --> Validate
     Zod --> Forms
-    Zod --> OpenAPI
     Types --> Api
     Types --> Service
     Prisma -.->|map to DTO| Service
@@ -712,48 +709,6 @@ flowchart TB
 | **UI / view models** | Feature components | No |
 
 **Rule:** backend services **map Prisma models → contract DTOs** before responding. Never expose Prisma-generated types or raw DB rows to the client.
-
-### 12.4 Package setup (when scaffolded)
-
-Root `package.json`:
-
-```json
-{
-  "private": true,
-  "workspaces": ["frontend", "backend", "packages/*"]
-}
-```
-
-`packages/contracts/package.json`:
-
-```json
-{
-  "name": "@remindme/contracts",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./auth": "./src/auth.ts",
-    "./categories": "./src/categories.ts",
-    "./entities": "./src/entities.ts",
-    "./common/errors": "./src/common/errors.ts"
-  },
-  "dependencies": {
-    "zod": "^4.4.3"
-  }
-}
-```
-
-Both apps declare:
-
-```json
-"dependencies": {
-  "@remindme/contracts": "*"
-}
-```
-
-Use **subpath exports** (`@remindme/contracts/categories`) so features import only the domain they need — better tree-shaking and clearer boundaries than one giant barrel.
 
 ### 12.5 Example contract module
 
@@ -833,36 +788,15 @@ When a form matches the API payload, **import the contract schema** — do not c
 - **Types:** `Category`, `CreateCategoryInput`, `EntityListPage` — always `z.infer<typeof …>` in the contracts package
 - **Files:** one domain per file, mirroring `backend/src/modules/` and `frontend/src/features/`
 - **Common helpers:** `packages/contracts/src/common/` for cross-domain primitives
+- **Subpath imports:** use the subpath exports (`@remindme/contracts/categories`) so features import only the domain they need — better tree-shaking and clearer boundaries than one giant barrel. The subpaths are listed in `packages/contracts/package.json`
 
 ### 12.8 Workflow when the API changes
 
 1. Edit the Zod schema in `packages/contracts`.
 2. TypeScript fails in frontend and/or backend until call sites are updated — intentional safety net.
 3. Backend maps Prisma → DTO if the DB shape differs from the wire format.
-4. Regenerate or update OpenAPI if you publish docs from contracts (see [§15.8](#158-openapi)).
+4. Update the hand-written OpenAPI spec in `backend/src/openapi/spec.ts` to match (see [§15.8](#158-openapi)).
 5. Run tests in both packages.
-
-### 12.9 Variants and alternatives
-
-The chosen approach is **shared Zod package**. Other valid patterns — use only if requirements change:
-
-| Variant | Layout | Pros | Cons |
-|---------|--------|------|------|
-| **A — Shared Zod package (chosen)** | `packages/contracts` with Zod + `z.infer` | Single source of truth; runtime validation + types; fits both apps | Frontend bundles Zod (acceptable); package must stay framework-free |
-| **B — OpenAPI codegen** | `backend/openapi.yaml` → generate `frontend/src/generated/api.ts` | Frontend has zero manual DTOs; good for non-TS clients | Types are generated/read-only; forms still need Zod unless duplicated; extra codegen step |
-| **C — tRPC / RPC framework** | Shared router in `packages/api` | End-to-end types without REST | Not in v1 stack; couples client to TS RPC |
-| **D — Duplicate interfaces** | Hand-written types per app | Simplest to start | Drift guaranteed; avoid |
-
-**Package naming alternatives** (same idea, different folder names):
-
-| Folder name | npm name | When to use |
-|-------------|----------|-------------|
-| `packages/contracts` | `@remindme/contracts` | **Default** — emphasizes API agreement |
-| `packages/shared` | `@remindme/shared` | If you later add non-API shared code (constants, utils) — risk of becoming a junk drawer |
-| `packages/api-types` | `@remindme/api-types` | If schemas stay TypeScript-only with no Zod (not recommended for this project) |
-| `packages/schemas` | `@remindme/schemas` | Emphasizes Zod; less clear that response types live here too |
-
-**Splitting contracts later:** if the package grows large, split into `packages/contracts` (Zod) + `packages/api-client` (optional typed fetch wrapper) — only when needed.
 
 ### 12.10 Constraints
 
@@ -870,75 +804,6 @@ The chosen approach is **shared Zod package**. Other valid patterns — use only
 - **No side effects** — schemas and types only.
 - **One Zod version** across workspace packages (align `package.json` ranges).
 - **Do not** put Prisma types or env schemas in contracts — env validation stays in `backend/src/config/env.ts`.
-
----
-
-## 13. ESLint and Prettier
-
-### ESLint (flat config: `eslint.config.js`)
-
-- `@eslint/js`, `typescript-eslint`
-- `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh` (Vite)
-- `@tanstack/eslint-plugin-query` (exhaustive deps for Query hooks)
-- `@tanstack/eslint-plugin-router` (file-route and loader conventions)
-
-### Prettier
-
-- `prettier` + `eslint-config-prettier` (disable conflicting ESLint formatting rules)
-- npm scripts: `lint`, `format`, `format:check`
-- Format on save recommended in editor settings
-
----
-
-## 14. Folder structure
-
-The repo is an **npm workspaces monorepo**: `frontend/`, `backend/`, and `packages/contracts/`. Frontend layout details and import boundaries are in [ARCHITECTURE.md](ARCHITECTURE.md). Backend internal layout summary is in **§15.10**. Shared API contracts are documented in **§12**.
-
-### Repo root
-
-```
-remindme/
-  package.json                 # workspaces
-  packages/
-    contracts/                 # @remindme/contracts — see §12
-  frontend/
-  backend/
-```
-
-### Frontend (`frontend/src/`)
-
-```
-src/
-  routes/              # TanStack Router — thin route modules (see §4)
-  features/            # Domain modules — auth, categories, topics, entities, media (see ARCHITECTURE.md §5)
-  components/ui/       # shadcn/ui
-  components/layout/   # AppHeader, AuthLayout, PageContainer (Lucide in nav/actions)
-  components/brand/    # logo, sun glow, tree and drop illustrations
-  components/shared/   # cross-feature UI (promoted when reused)
-  lib/                 # api-client, query-client, query-keys, utils
-  stores/              # Zustand — UI preferences (v1)
-  hooks/               # non-Query hooks shared by 2+ features only
-```
-
-Each API operation: `api.ts` function (typed with `@remindme/contracts`) + matching file in `features/<domain>/queries/` (one `useQuery` / `useMutation` hook per file).
-
-### Shared contracts (`packages/contracts/src/`)
-
-```
-packages/contracts/src/
-  index.ts               # optional barrel
-  auth.ts
-  categories.ts
-  topics.ts
-  entities.ts
-  player.ts
-  media.ts
-  common/
-    pagination.ts
-    errors.ts
-```
-
-`statistics.ts` is **deferred** — not part of v1 contracts until the statistics page returns to the product spec.
 
 ---
 
@@ -1043,7 +908,7 @@ Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `
 | **Player** | `POST /player/batch`; `POST /player/opened`; `PATCH …/entities/:entityId/revise`; `PATCH …/entities/:entityId/skip` |
 | **Card blocks** | Nested in card create/update payload — atomic save of title + ordered blocks (max 20) |
 | **Media** | `POST /media/upload` → returns `media_asset_id` (standalone; referenced by image blocks) |
-| **Admin API** | `GET/PATCH /users/:id` — gated by `users:manage`; **no admin UI in v1** (see §16) |
+| **Admin API** | `GET/PATCH /users/:id` — gated by `users:manage`; the admin pages are in `features/admin/` (see ARCHITECTURE.md §5.2g) |
 
 **Status codes:** `401` unauthenticated, `403` missing permission, `409` conflict (e.g. delete non-empty category), `422` validation errors.
 
@@ -1065,8 +930,8 @@ Grouped by [PRODUCT.md](PRODUCT.md) flows. Exact paths and DTOs are defined in `
 
 ### 15.8 OpenAPI
 
-- Generate **`backend/openapi.yaml`** from `@remindme/contracts` Zod schemas (e.g. `@asteasolutions/zod-to-openapi`) or maintain by hand in sync with contracts
-- Serve **Swagger UI** at `/api/docs` in development
+- The spec is hand-written in **`backend/src/openapi/spec.ts`**; nothing is generated from `@remindme/contracts`, so update it by hand when an API shape changes
+- **Swagger UI** is served at `/api/docs` in development only (`backend/src/app.ts`)
 - OpenAPI is **documentation and external-client tooling** — TypeScript apps import contracts directly, not generated types
 
 ### 15.9 Local development
@@ -1080,7 +945,7 @@ JWT_EXPIRES_IN=7d
 CORS_ORIGIN=http://localhost:5173
 ```
 
-**npm scripts (when scaffolded):** `dev`, `build`, `start`, `db:migrate`, `db:seed:base`, `db:seed:dev`, `db:studio`, `test`.
+**npm scripts:** `dev`, `build`, `start`, `db:migrate`, `db:seed:base`, `db:seed:dev`, `db:studio`, `test`.
 
 The frontend calls the relative **`/api/v1`** when `VITE_API_URL` is unset; the Vite dev server proxies `/api` to `http://localhost:3000`. Set `VITE_API_URL` only when the API is on another origin.
 
@@ -1130,23 +995,7 @@ backend/
 ### 15.11 Explicit non-goals (v1)
 
 - GraphQL, tRPC, or SSR
-- Admin panel UI (backend admin API may exist; page settings and UX not defined — see §16)
+- Admin pages beyond Overview and Feedback (Users, Audit log and Maintenance are still "Later"; see ARCHITECTURE.md §5.7)
 - Revision session tables (Player session state is client-side; counters on `entities` — see [DATABASE.md](DATABASE.md))
 - Email delivery in production: set `MAIL_DRIVER=resend`, `RESEND_API_KEY`, `MAIL_FROM` (verified domain) and `APP_URL`; with `NODE_ENV=production` the backend does not start with any other driver
 - Redis / job queue (add when orphan media cleanup or email needs it)
-
----
-
-## 16. Deferred decisions (TBD)
-
-These are **not** part of the chosen stack. Decide when implementing the relevant feature:
-
-| Topic | Recommendation | Status |
-|-------|----------------|--------|
-| Additional CodeMirror languages | `@codemirror/lang-*` beyond JavaScript/TypeScript | Add when product needs them |
-| Toast library | sonner or shadcn toast | Unspecified for now |
-| Admin panel | Settings, layout, and permissions UX | Deferred — not defined for now |
-| Charts (statistics) | Recharts or TanStack Charts | TBD |
-| Frontend testing | Vitest + React Testing Library | Vitest unit tests (`*.test.ts`, Node) for pure utils and contract schemas; component tests (`*.test.tsx`) run in jsdom through `src/test/jsdom-environment.ts` (see `vitest.config.ts`), e.g. `PasswordSecurityCard.test.tsx` |
-| Email provider | Transactional email for password reset and email verification | Resend (`backend/src/lib/mailer.ts`; console driver in dev) |
-| Package manager | pnpm or npm workspaces | TBD |

@@ -47,7 +47,7 @@ If you don't decide, the default applies.
 |---|---|---|---|---|---|---|
 | ✅ | 1 | Delete finished and template files | 28 | 826 | Medium | Saved 28, 826 left |
 | ✅ | 2 | Remove changelogs and broken links | 16 | 810 | Medium | Saved 17, 809 left |
-| ⬜ | 3 | Remove false sections | 8 | 802 | **High** | |
+| ✅ | 3 | Remove false sections | 8 | 802 | **High** | Saved 6, 803 left |
 | ⬜ | 4 | Clean and split known issues | 11 | 791 | **High** | |
 | ⬜ | 5 | Drop the progress log | 55 | 736 | **High** | |
 | ⬜ | 6 | Decisions: redesign, CI and workflow | 14 | 722 | Medium | |
@@ -98,10 +98,10 @@ If you don't decide, the default applies.
 ### Step 3. Remove false sections
 - **Do:**
   - `TECH_STACK.md`: delete §8 (Zustand), §12.4, §12.9, §13, §14 and §16. Correct Radix to Base UI, `pnpm` to `npm`, and §15.8 (there is no `openapi.yaml`; the spec is hand-written in `backend/src/openapi/spec.ts`).
-  - Frontend `ARCHITECTURE.md`: delete §8 (stores), §9 (hooks) and §14, and the components that don't exist (`ConfirmDialog`, `EmptyState`, `LoadingSpinner`, `ErrorFallback`).
+  - Frontend `ARCHITECTURE.md`: delete §8 (stores) and §14, rewrite §9 (hooks) to match the code, and the components that don't exist (`ConfirmDialog`, `EmptyState`, `LoadingSpinner`, `ErrorFallback`).
   - Remove the other mentions of Zustand in these two docs and in `PLAYER.md`.
   - `CLAUDE.md`: delete the "planned files that don't exist yet" warning.
-  - Optional code change: remove the unused `zustand` dependency, then run `npm run ci`.
+  - Optional code change: remove the unused `zustand` and `next-themes` dependencies, then run `npm run ci`.
 - **Before → after:** 8 KB of wrong text → 0; the warning to distrust the docs is no longer needed.
 - **Value:** the highest per minute. A wrong doc costs more than a missing one, because an agent can build on it.
 - **Done when:** `git grep -niE "zustand|useUiStore|pnpm|radix|openapi.yaml" -- frontend/docs` finds nothing.
