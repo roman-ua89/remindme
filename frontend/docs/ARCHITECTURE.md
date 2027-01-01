@@ -986,31 +986,3 @@ Mutations follow the same path; on success, Query invalidates keys from `lib/que
 | [PLAYER.md](PLAYER.md) | How the Player deals packs, Done/Skip, and round reset |
 | [WIREFRAMES.md](WIREFRAMES.md) | Page layouts and ASCII wireframes — MVP 1024px fixed width |
 | [TECH_STACK.md](TECH_STACK.md) | Libraries, Query/Router/Zustand conventions, `packages/contracts` (§12), tooling |
-| [ABOUT.md](ABOUT.md) | Original product notes |
-
----
-
-## Changelog
-
-| Date | Change |
-|------|--------|
-| 2026-06-29 | Initial architecture document — Pattern 3 hybrid layout, colocated API types |
-| 2026-06-29 | Repo root layout (`src/` at root); frontend-only — no in-repo backend |
-| 2026-06-29 | One Query/Mutation hook per file under `features/*/queries/` |
-| 2026-07-13 | Monorepo layout: `frontend/` + `backend/` + `packages/contracts` (`@remindme/contracts`) |
-| 2026-07-13 | Align with PRODUCT: remove templates feature; add topics; card constructor model; defer revision/statistics |
-| 2026-07-13 | Add `features/media/`; nested REST paths; defer admin UI; fix cookie-auth wording in `lib/` |
-| 2026-07-13 | Adopt TipTap for Card constructor Text blocks |
-| 2026-07-13 | Adopt `@uiw/react-codemirror` for Card constructor Code blocks (JavaScript + TypeScript) |
-| 2026-07-13 | Image blocks: custom `ImageBlockEditor` — file picker + drag-drop; preview with remove |
-| 2026-08-18 | Player batched client session: `POST /player/batch`, pack progress, continue modal, round reset |
-| 2026-07-13 | Add `features/player/` and `/player` route; Play button on list rows; replace deferred-revision language |
-| 2026-10-18 | Home `/` is the public landing page; login is a dialog opened from the header (legacy `?login=true`, now `?auth=login`); category list moved to `/categories`; add `features/home/` |
-| 2026-12-19 | i18next: `src/i18n/` locales (`uk` default, `en`) with typed keys; add `features/language/` (header switcher); account language saved with `PATCH /auth/me/settings` |
-| 2026-12-20 | Add `features/feedback/` (Send feedback page, `/feedback`) and the admin Feedback section (`features/admin/`, `/account/admin/feedback`); shared `AppFooter` in `__root`; app version from `package.json` via Vite `define` |
-| 2026-12-31 | Card rows show `MemoryChip` and the "Revised {when}" meta line (`utils/when.ts`); category and topic rows show `components/shared/MemoryMeter.tsx`; Home state C shows `MemoryBar` in `TreeCard` instead of `LibraryStats`; the Player's Done/Skip mark `stats.library` stale without a refetch; `completion` is gone in favour of `memory` counts |
-| 2026-12-31 | Guest Home: split hero with `ExampleCard`, three steps in `HowItWorks` (pictures per language, `assets/onboarding/step-N.<lang>.png`), the sign-up block `GuestCallToAction.tsx`, and the footer `components/layout/SiteFooter.tsx`, which `PageFooter` in `__root.tsx` shows to guests on `/` (every other page keeps `AppFooter`); `FoundBugButton.tsx` and `use-feedback-from.ts` move out of `AppFooter.tsx`; `lib/scroll-to-section.ts` for links to a part of the same page |
-| 2026-12-31 | Footer on every page except the Player: `PageFooter` in `__root.tsx` renders `SiteFooter.tsx` everywhere but `/player`, and `AppFooter.tsx` is removed. For a signed-in user **How it works** has no `href`; on `/feedback` **Send feedback** is plain text |
-| 2026-12-31 | Add `/about` (`routes/about.tsx`, `features/about/`): the public About page for guests and signed-in users, with the **See how it works** button (no handler, on purpose) and **Log in** for guests only; `locales/{en,uk}/about.json`; `about-*` theme tokens in `index.css`; `/about` in `PUBLIC_PATHNAMES`; the footer **About** link points there (plain text on that page) |
-| 2026-12-31 | Add the 404 page (`features/not-found/`, §5.2i): `notFoundComponent` in `routes/__root.tsx` shows `NotFoundPage` for any address no route matches, to guests and signed-in users alike; the root `beforeLoad` throws `notFound()` after the user is fetched and before the auth redirect, so a guest is no longer sent to sign in for such an address; `notFoundMode: 'root'` in `main.tsx`; `not-found-*` tokens in `index.css`; `locales/{en,uk}/notFound.json` |
-| 2026-12-31 | Add `/how-it-works` (`routes/how-it-works.tsx`, `features/how-it-works/`, §5.2j): the public How it works page for guests and signed-in users, with five HTML pictures and a closing block; `locales/{en,uk}/howItWorks.json`; `how-*` theme tokens in `index.css`; `/how-it-works` in `PUBLIC_PATHNAMES`. The footer's **How it works** link opens it for both; `SiteFooter` no longer reads the current user or calls `scrollToSection` |

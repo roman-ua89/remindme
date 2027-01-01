@@ -32,7 +32,7 @@ RemindMe is a **revision** tool (not a learning platform). Metrics should reinfo
 | Library totals | Categories / topics / cards counted live by `GET /stats/library`, plus `includedEntitiesCount` (cards not hidden); shown as **Your library** on Home once the user has ever created a card, until the Player has been opened (cached 1 day, invalidated by create/delete, by card or topic visibility changes, and by Done/Skip without a refetch) |
 | Session history / event log | **None** — Player session queue is client-side only |
 | Global aggregates | Only the daily rollup above; otherwise card-level counters |
-| Statistics page | **Removed** from product spec (see PRODUCT.md changelog) |
+| Statistics page | **Removed** from product spec |
 
 Player scheduling already favors cards that are new, forgotten or due in scope (see [PLAYER.md](PLAYER.md) §5). Metrics about coverage and balance align naturally with this behavior.
 
