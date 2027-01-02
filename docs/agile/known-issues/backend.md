@@ -1,6 +1,6 @@
 # Known issues: backend
 
-Traps that the code you are changing doesn't show. Bugs go to the backlog. When an entry stops being true, delete it. For auth, read `docs/auth-guide.md` too.
+Traps that the code you are changing doesn't show. Bugs go to the backlog. When an entry stops being true, delete it. For auth, read `docs/auth.md` too.
 
 - **Two database URLs:** `prisma migrate` uses `DIRECT_URL`; the app and the seeds use `DATABASE_URL`. To work on a temporary database, override both: with only `DATABASE_URL` changed, `migrate deploy` still runs on the database in `backend/.env`.
 - **Prisma loads `backend/.env`:** importing `@prisma/client` fills in any variable missing from the shell, `DATABASE_URL` included. A script for another database must read `DATABASE_URL` before it loads Prisma and pass it as `datasourceUrl`, as `prisma/create-admin.ts` does.

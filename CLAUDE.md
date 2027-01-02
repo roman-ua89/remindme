@@ -59,18 +59,16 @@ Detailed docs (read the relevant one before changing that area):
 
 **Backend** (`backend/docs/`)
 - [ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) — module structure, request flow, where code belongs
-- [DATA-FLOWS.md](backend/docs/DATA-FLOWS.md) — how PostgreSQL data changes per API action; useful for ad-hoc SQL
+- [DATA.md](backend/docs/DATA.md) — how PostgreSQL data changes per API action, and the rules behind it
 
 **Frontend** (`frontend/docs/`)
 - [PRODUCT.md](frontend/docs/PRODUCT.md) — product spec: what the app is and how it behaves
-- [ARCHITECTURE.md](frontend/docs/ARCHITECTURE.md) — folder layout, ownership boundaries, where code belongs
-- [TECH_STACK.md](frontend/docs/TECH_STACK.md) — libraries, how they fit together, conventions
-- [DATABASE.md](frontend/docs/DATABASE.md) — logical data model: tables, fields, relationships
-- [AUTH.md](frontend/docs/AUTH.md) — cookie-based login flow, browser to API
+- [ARCHITECTURE.md](frontend/docs/ARCHITECTURE.md) — libraries, folder layout, ownership boundaries, conventions, list search
 - [PLAYER.md](frontend/docs/PLAYER.md) — Player pack/session implementation
-- [LIST-SEARCH.md](frontend/docs/LIST-SEARCH.md) — reusable search pattern for paginated list pages
-- [METRICS.md](frontend/docs/METRICS.md) — user metrics and progress tracking
-- [WIREFRAMES.md](frontend/docs/WIREFRAMES.md) — page layouts for every MVP screen
+
+**Shared** (`docs/`)
+- [auth.md](docs/auth.md) — sign-in, sessions, account flows, auth rules
+- [score-progression.md](docs/score-progression.md) — levels and drops
 
 **A change to an API shape usually touches three places:** `packages/contracts/src/<domain>.ts` → `backend/src/modules/<domain>/` → `frontend/src/features/<domain>/`. Contracts import only `zod`; never hand-duplicate DTO types on either side.
 
@@ -97,5 +95,5 @@ Detailed docs (read the relevant one before changing that area):
 - **Components** are arrow functions: `export const Foo = (props: Props) => { … }` — no `function` component declarations (plain helpers may use `function`).
 - **Navigation from a `<Button>`** uses `useNavigate()` in `onClick`; never `render={<Link />}` inside `Button`. Use `<Link>` only for plain text/icon links.
 - **Destructive actions** (delete/remove/clear) must be confirmed with shadcn `AlertDialog` (`variant="destructive"` on trigger and action); no `window.confirm` or plain `Dialog`.
-- **Translations:** every user-facing string (text, labels, aria-labels, placeholders, toasts, form messages) goes through i18next with a key in both `frontend/src/i18n/locales/en/<area>.json` and `uk/<area>.json`, never a hard-coded literal; this includes designs implemented from artifacts. Admin pages (`features/admin`) stay English. See `frontend/docs/TECH_STACK.md` §3.
+- **Translations:** every user-facing string (text, labels, aria-labels, placeholders, toasts, form messages) goes through i18next with a key in both `frontend/src/i18n/locales/en/<area>.json` and `uk/<area>.json`, never a hard-coded literal; this includes designs implemented from artifacts. Admin pages (`features/admin`) stay English. See `frontend/docs/ARCHITECTURE.md` "Interface language".
 - **Forms** use react-hook-form + `zodResolver`; every constraint has a user-facing message, string fields use `.trim()`, and every registered input renders its error (`components/shared/FieldError.tsx`). Keep schemas in `schemas.ts`, not in components.

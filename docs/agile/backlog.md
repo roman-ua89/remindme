@@ -110,3 +110,25 @@ Description:
 
 Goal: one source for the card rules.
 Description: `features/entities/schemas.ts` re-declares the card and block schemas instead of extending `packages/contracts`. The card title limit differs: 75 in the form, 500 in the contract.
+
+## Task. Repeat the first-impression test
+
+Goal: check that a new person now sees the app as a place to make and recall their own cards, not as a tracker.
+Description: show the page to 3–5 people who have not seen the app. All the steps before this test are shipped, so they see the finished design, card states included. Ask them:
+- Guest Home for 5 seconds, then hide it: "What is this app? Where do the cards in it come from? What could you put on one?"
+- New account: "Do what you think you should do first." Say nothing and note the first click and where they stop.
+- After the first session: "What did "Пам’ятаю" change?"
+
+It works if at least 4 of 5 people (or all 3 of 3) say in their own words that they make the cards themselves, on any subject they choose, to recall them later, and nobody calls it a tracker, a course or a history reference.
+
+## Task. Ideas for metrics
+
+Goal: choose the next metric to show from the ideas that are not built yet.
+Description: none of these exists in the app today. All but the session summary can be computed from data the app already stores; the session summary needs a record per session.
+- Streaks: consecutive days with at least one Done. Keep it forgiving: an active day is any Done.
+- Session summary: at the end of a Player session, the cards done and skipped and the minutes. The Pack finished dialog shows only the two answer counts of the pack today.
+- Stale cards: cards not revised in 14 or 30 days, as a gentle nudge. Uses the card's last-revised date.
+- Skip ratio: skipped ÷ (done + skipped) per card, to show which cards need more work.
+- Onboarding funnel: how many accounts from the last 30 days went from sign-up to a category, a topic, a card and a first Player visit. Each stage is one count.
+- More admin tiles: for example never revised users (no activity row), cards revised today, Player time today, skip rate and image storage.
+- Keep in mind: no leaderboards, no punishing streak loss, and not many numbers on one row.
