@@ -1,7 +1,8 @@
 /*
- * Card memory states (first-impression-research §5.1, §5.5 and §9.3). Days are local calendar days as UTC-midnight
- * Dates, the form Prisma uses for `@db.Date` and resolveActivityDate returns. Only an answer calls these functions;
- * time alone never changes a card's state.
+ * Card memory states. The dates each answer sets are in `backend/docs/DATA.md` section 5; the rules behind the states
+ * are in `frontend/docs/PLAYER.md`. Days are local calendar days as UTC-midnight Dates, the form Prisma uses for
+ * `@db.Date` and resolveActivityDate returns. Only an answer calls these functions; time alone never changes a card's
+ * state.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;

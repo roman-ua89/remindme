@@ -263,12 +263,10 @@ remindme/
 ## Documentation
 
 - [Product spec](frontend/docs/PRODUCT.md): what the app does and how it behaves
-- [Frontend architecture](frontend/docs/ARCHITECTURE.md) and [tech stack](frontend/docs/TECH_STACK.md)
-- [Backend architecture](backend/docs/ARCHITECTURE.md) and [data flows](backend/docs/DATA-FLOWS.md)
-- [Data model](frontend/docs/DATABASE.md)
-- [Authentication](frontend/docs/AUTH.md)
+- [Frontend architecture and tech stack](frontend/docs/ARCHITECTURE.md)
+- [Backend architecture](backend/docs/ARCHITECTURE.md) and [data model and changes](backend/docs/DATA.md)
+- [Authentication](docs/auth.md)
 - [Player](frontend/docs/PLAYER.md)
-- [Wireframes](frontend/docs/WIREFRAMES.md)
 - [Production runbook](docs/runbook.md)
 - [Decisions](docs/agile/decisions/)
 

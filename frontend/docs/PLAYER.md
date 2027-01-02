@@ -4,7 +4,7 @@ How the **Player** works: a client-held session of shuffled packs of up to 3 ful
 
 Product behavior is summarized in [PRODUCT.md §3.5](PRODUCT.md). This document is the implementation-level explanation.
 
-**Related docs:** [PRODUCT.md](PRODUCT.md) · [WIREFRAMES.md](WIREFRAMES.md) §8 · [ARCHITECTURE.md](ARCHITECTURE.md) §5.6 · [DATABASE.md](DATABASE.md) · [TECH_STACK.md](TECH_STACK.md)
+**Related docs:** [PRODUCT.md](PRODUCT.md) · [DATA.md](../../backend/docs/DATA.md)
 
 ---
 
@@ -29,13 +29,15 @@ There is **no server session table**. The frontend holds the current pack and th
 Think of the Player as dealing cards in **packs of 3**: a new card when there is one, then the cards that are forgotten or due.
 
 1. Open Player with a **scope**: a category, topic or single card from a Play button, or `all` (Home’s **Revise my cards**).
-2. Ask the backend for a pack: up to 3 **full cards** that are still eligible and not already shown this round, picked in the order of §5 and then shuffled.
+2. Ask the backend for a pack: up to 3 **full cards** that are still eligible and not already shown this round, picked in the order of §8 and then shuffled.
 3. Show `queue[0]` from memory. The next card is already in `queue[1]` — no extra fetch while playing.
 4. Done or Skip mutates that card, then drops it from the queue.
-5. When the pack is empty → **Pack finished** dialog: two numbers (**I remember**, **Not yet**) and, when at least one card was **Not yet**, the line “Not yet” cards come back tomorrow. Then **Stop for today** or **Next pack**.
+5. When the pack is empty → **Pack finished** dialog. Its content, buttons and focus are in [PRODUCT.md §3.5](PRODUCT.md#35-player).
 6. If a pack request returns nothing because every eligible id was already shown → **round reset** (clear shown ids and deal again). If it is still empty, the scope has zero eligible cards.
 
-**Not yet** (Skip) does **not** raise `revised_count`: the card is due tomorrow, and it **re-enters** on the next round. **I remember** (Done) sets the card’s next date by the length of its series (see §5).
+**Not yet** (Skip) does **not** raise `revised_count`: the card is due tomorrow, and it **re-enters** on the next round. **I remember** (Done) sets the card’s next date by the length of its series (see §8).
+
+Loading, errors and **Try again** are described in [PRODUCT.md §3.5](PRODUCT.md#35-player).
 
 ---
 
@@ -45,7 +47,7 @@ Think of the Player as dealing cards in **packs of 3**: a new card when there is
 
 | Play button on | Search param | Scope |
 |----------------|--------------|--------|
-| Category row (Home) | `?categoryId=` | All `included` cards in that category |
+| Category row (Categories page) | `?categoryId=` | All `included` cards in that category |
 | Topic row (Category detail) | `?topicId=` | All `included` cards in that topic |
 | Card row (Topic detail) | `?entityId=` | That card only (pack of 1 if eligible) |
 | Home, **Revise my cards** (until the Player has been opened) | `?scope=all` | Every `included` card of the signed-in user, across all categories, in the same order as the other scopes. Own cards only, also for a user with `content:manage_any` |
@@ -74,15 +76,15 @@ Session state lives in `PlayerPage` (React state), not in the database:
 
 ### Progress bar
 
-While a pack is active, a shadcn `Progress` bar tracks **this pack only** — not lifetime counters and not the whole category/topic.
+While a pack is active, `PlayerProgress` shows a segmented bar, one segment per card of this pack. It tracks **this pack only** — not lifetime counters and not the whole category/topic.
 
 | Value | Source |
 |-------|--------|
 | Label | `{completedInBatch} of {batchTotal}` |
 | Hint | `{queue.length} left` (includes the card on screen) |
-| Bar | `(completedInBatch / batchTotal) * 100` |
+| Segments | `batchTotal` segments: done for cards answered in this pack, current for the card on screen, upcoming for the rest |
 
-After the last Done/Skip, the bar is full and the **Pack finished** dialog opens. **Next pack** resets `batchTotal`, `completedInBatch`, `rememberedInBatch`, and `queue`.
+After the last Done/Skip, every segment is done and the **Pack finished** dialog opens. **Next pack** resets `batchTotal`, `completedInBatch`, `rememberedInBatch`, and `queue`.
 
 ### Answer and keys
 
@@ -97,6 +99,7 @@ A card has two states. `isAnswerHidden(session)` decides which one is on screen:
 - `applyBatch` and `advanceAfterAction` set `isAnswerShown` back to `false`, so each new card starts hidden when it is a recall card.
 - On a recall card, `PlayerPreview` renders copies of the blocks made by `openBlurredBlocks` (`utils/open-blurred-blocks.ts`): code blocks drop `blurredByDefault`, and list blocks drop `blurRightSideByDefault`. So the code and the right column show at once when the answer is open. The stored card is not changed, and non-recall cards keep their blur.
 - When the answer opens, `PlayerPreview` moves focus to the wrapper of the first block (`tabIndex -1`), so the next key works on the card.
+- Changing the marker (Needs edit / To remove) in the preview saves at once and does not move on to the next card.
 
 Keys (window `keydown` in `PlayerPage`):
 
@@ -138,18 +141,11 @@ Each item is a full card (title + blocks) plus `categoryId` so Done/Skip can cal
 
 1. Resolve ownership of the scope (category / topic / card belongs to the user). `all` has nothing to resolve: its filter in step 2 keeps the user's own cards.
 2. Filter eligible rows: in scope, `visibility = included`, id not in `excludeEntityIds`.
-3. Pick up to `limit` ids with `pickPack` (`backend/src/lib/player-order.ts`), which `getPlayerBatch` calls. The order is:
-   - the oldest **new** card (never answered), only when `limit` is more than 1;
-   - **forgotten** cards: no series and last answered on an earlier day;
-   - **due** cards: `next_on` on or before today, oldest first;
-   - more **new** cards;
-   - the cards with the nearest `next_on`.
-
-   Equal dates are picked at random.
+3. Pick up to `limit` ids with `pickPack` (`backend/src/lib/player-order.ts`), which `getPlayerBatch` calls. The order is in [§8](#8-card-states).
 4. Shuffle the picked ids.
 5. Load those ids with blocks (same shape as get-card) and attach `categoryId` from the topic.
 
-Done increments `revised_count`, the true lifetime stat, which no card row shows any more. On the card's first answer of the local day, if that answer is Done, `user_daily_activity.recalled_count` also goes up by one (one drop); a Done after any earlier answer that day (Done or Not yet) does not count. The same first Done, and every Not yet, also set `memory_state` and `next_on` ([DATABASE.md](DATABASE.md)), which the pack order reads.
+What Done and Skip write is in [DATA.md §5](../../backend/docs/DATA.md#5-card-answers-done-and-skip).
 
 Done and Skip reuse existing endpoints:
 
@@ -165,7 +161,7 @@ An empty `items: []` response is not always “nothing to revise.”
 | Empty response when | Meaning | Action |
 |---------------------|---------|--------|
 | `shownEntityIds` is non-empty | Every eligible card was shown this round | Clear `shownEntityIds`, refetch with `excludeEntityIds: []` → **new round** |
-| `shownEntityIds` is already empty (open or after reset) | Zero eligible cards in scope | **Depleted** UI — Home only |
+| `shownEntityIds` is already empty (open or after reset) | Zero eligible cards in scope | **Depleted** UI |
 
 Reset runs **at most once** per continue action. A second empty response means the scope is truly empty. Database counters persist across rounds; each new pack is picked again from the eligible cards.
 
@@ -202,13 +198,12 @@ flowchart TD
 |-----------|----------|
 | Fewer than 3 eligible cards | Return fewer; play until that short queue empties → same modal |
 | Continue returns `[]` (round complete) | Clear shown ids, fetch a new round; user stays in Player |
-| Continue returns `[]` twice | Depleted UI (Home only) |
+| Continue returns `[]` twice | Depleted UI |
 | Empty scope on open | First fetch is `[]` with empty shown ids → depleted |
 | 20 cards, packs until all are shown, then `[]` | Round reset; skipped cards are eligible again |
 | Single-card scope | Pack of 1; continue with exclude → `[]` → reset → same card again |
 | **Stop** mid-card | Leaves at once: to `returnTo`, else Home for `all`, else `/categories`; current counters unchanged |
 | Batch size from profile | Not implemented — named constant + server clamp only |
-| Category Play on empty live categories | Play enablement still uses demo counts in some list rows — follow-up |
 
 ---
 
@@ -239,41 +234,32 @@ The first Player visit shows **How revision works** (Tip 3, [PRODUCT.md §3.6](P
 
 ---
 
-## 8. Frontend files
+## 8. Card states
 
-```
-features/player/
-  constants.ts                      # PLAYER_BATCH_SIZE = 3
-  api.ts                            # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
-  types.ts                          # PlayerScope, PlayerSessionState, PlayerBatchItem
-  utils/session.ts                  # queue, shown ids, round reset, progress helpers, answer state
-  utils/open-blurred-blocks.ts      # recall card: code / list blur off once the answer is open
-  queries/use-player-batch.ts       # fetch / refill pack
-  queries/use-mark-done.ts          # revised_count + 1; marks stats.library stale (no refetch)
-  queries/use-mark-skip.ts          # skipped_count + 1; marks stats.library stale (no refetch)
-  hooks/use-player-timer.ts         # daily Player time: counts, reports to POST /activity/player-time
-  utils/format-duration.ts          # MM:SS / H:MM:SS
-  components/
-    PlayerPage.tsx                  # session orchestration
-    PlayerProgress.tsx              # pack Progress bar
-    PlayerPreview.tsx               # EntityReadOnlyContent; markers on the breadcrumb row; RecallPanel until the answer opens
-    PlayerActions.tsx               # Done / Skip; off while the answer is hidden
-    RecallPanel.tsx                 # "Try to recall it first" panel with Show answer
-    Kbd.tsx                         # key chip for Player hints
-    PlayerBatchCompleteDialog.tsx   # Pack finished: two numbers, Stop for today / Next pack
-    PlayerDepleted.tsx              # empty scope
-    PlayButton.tsx                  # list-row entry
-    PlayerTimer.tsx                 # Player header timer (owns the ticking state)
-    DropsTodayChip.tsx              # "N drops today" left of the timer
-    PlayerTimeDisplay.tsx           # shared timer markup: icon, time, goal, green when reached
-    TodayPlayerTime.tsx             # static today's total for AppHeader
+Every card has a state that shows how well the user remembers it. Only an answer changes the state, never time.
 
-features/onboarding/components/
-  PlayerTip.tsx                     # Tip 3 ("How revision works"), rendered by PlayerPage
-```
+| State | Meaning |
+|-------|---------|
+| **New** | Never answered. |
+| **Learning** | Answered, but not yet remembered for 7 days. Also the state after **Not yet**. |
+| **Memorized** | Recalled over a series of at least 7 days: from its first **I remember** to the latest one, with no **Not yet** in between. |
 
-Route `src/routes/_app/player.tsx` stays thin: validate search params and render `PlayerPage`.
+Only three changes exist: New → Learning on the first answer, Learning → Memorized on **I remember** when the series has reached 7 days, and Memorized → Learning on **Not yet**. The exact dates that each answer sets are in [DATA.md §5](../../backend/docs/DATA.md#5-card-answers-done-and-skip).
 
-Contracts: `packages/contracts/src/player.ts`.
+**Dots.** A Learning card shows the length of its series as dots: ○○○ when there is no series (the last answer was **Not yet**), ●○○ when a series has started, and ●●○ when it has lasted 3 days or more. A New card (never answered) shows no dots. At 7 days the card is Memorized, and a tick replaces the dots. Screen readers get the step as text.
 
-Backend: `backend/src/modules/player/` (`player.routes.ts`, `player.service.ts`).
+**Why the length of the series counts, not the presses.** A card recalled several times within a day or two is easy to recall while it is fresh, so presses show little. A pause shows whether it is really remembered. So the series counts days, and only the first **I remember** of each local day counts: pressing it three times in a row does not memorize a card. With the first answer on day 1, a card can be Memorized on day 8 at the earliest. Two **I remember** answers at least 7 days apart are enough when no **Not yet** came between them.
+
+**Why a break changes nothing.** Time alone does not show that a card was forgotten; only an answer does. Otherwise a user who returns after a long break would lose their progress without a single wrong answer. Memorized cards are still checked: after a break their dates have passed, so they are due. Among the due cards, the earliest date comes first, whatever the state.
+
+**Why 30 days.** A Memorized card comes back 30 days after its latest **I remember**, and the pause does not grow with each answer. The number was chosen, not measured.
+
+**Pack order.** A pack has up to 3 cards, fewer when fewer are eligible. Cards already shown in the current round are left out (§6). The places are filled in this order:
+
+1. **The oldest new card**, by creation date. Only when the pack has room for more than one card. *Why:* new cards keep entering the pack while older cards are due. The price is slower coverage: part of each pack goes to revision, so new cards come up more slowly.
+2. **Forgotten cards:** no series, and the last answer was **Not yet** on an earlier day; earliest date first. *Why:* the **Pack finished** dialog says that "Not yet" cards come back tomorrow, and this group is what makes that true.
+3. **Due cards:** the date is today or earlier; earliest date first. *Why:* the date is the schedule. A memorized card that was not checked during a break is due too.
+4. **More new cards**, oldest first. *Why:* fills the pack when nothing is due, so new cards still come up.
+5. **The cards with the nearest date**, from the rest: learning and memorized cards whose date is still ahead. *Why:* the Player always has something to show.
+
+Equal dates are picked at random, and the pack is shuffled before it is shown. A single included card opened with its own ▶ is always shown, whatever its date; a hidden card is never dealt.

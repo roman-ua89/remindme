@@ -1,948 +1,335 @@
-# RemindMe — Application Architecture
-
-Defines **how the codebase is organized**: folder layout, ownership boundaries, and where code belongs. This document is the source of truth for file-system structure.
-
-The repository is an **npm workspaces monorepo** with three application/library packages:
-
-| Package | Path | Role |
-|---------|------|------|
-| Frontend | `frontend/` | Client SPA — consumes the backend over HTTP |
-| Backend | `backend/` | Express REST API — validates and serves contract DTOs |
-| Contracts | `packages/contracts/` | Shared Zod schemas + inferred types (`@remindme/contracts`) |
-
-Frontend conventions below apply under `frontend/`. Backend layout is summarized in [TECH_STACK.md §15](TECH_STACK.md). Shared API contracts are defined in [TECH_STACK.md §12](TECH_STACK.md) and summarized in **§2.1** below.
-
-For product behavior, see [PRODUCT.md](PRODUCT.md). For frontend libraries and runtime conventions, see [TECH_STACK.md](TECH_STACK.md).
-
----
-
-## 1. Architecture pattern (frontend)
-
-The frontend uses **Pattern 3 — Hybrid layout**:
-
-- **Domain logic lives in `features/`** — each product area owns its API calls, query hooks, forms, and UI.
-- **Infrastructure stays global** — the shared HTTP client and query client live in `lib/`, with the generic hooks that have no feature logic.
-- **Routes stay thin** — `src/routes/` maps URLs to feature pages; no business logic in route files.
-- **Shared UI is promoted deliberately** — start in a feature; move to `components/shared/` only when two or more features need the same component.
-
-```mermaid
-flowchart TB
-    subgraph routes [src/routes]
-        RouteFiles[Thin route modules]
-    end
-    subgraph features [src/features]
-        Auth[auth]
-        Categories[categories]
-        Topics[topics]
-        Cards[entities]
-        Player[player]
-        Media[media]
-    end
-    subgraph contracts [packages/contracts]
-        DTOs[Zod schemas and types]
-    end
-    subgraph shared [Shared layers]
-        Components[components/]
-        Lib[lib/]
-    end
-    RouteFiles --> features
-    features --> Components
-    features --> Lib
-    features --> DTOs
-    Components --> Lib
-```
-
----
-
-## 2. Repo layout
-
-```
-remindme/
-  package.json                 # workspaces: ["frontend", "backend", "packages/*"]
-  packages/
-    contracts/                 # @remindme/contracts — shared API Zod schemas + types
-      package.json
-      src/
-        auth.ts
-        categories.ts
-        topics.ts
-        entities.ts
-        common/
-  frontend/                    # client SPA
-    docs/
-      PRODUCT.md
-      PLAYER.md
-      TECH_STACK.md
-      ARCHITECTURE.md        ← this document
-    public/
-    src/
-    components.json          # shadcn CLI config
-    index.html
-    package.json
-    vite.config.ts
-    tsconfig.json
-    eslint.config.js
-  backend/                   # Express API
-    prisma/
-    src/
-    package.json
-```
-
-| Path | Purpose |
-|------|---------|
-| `packages/` | Workspace libraries consumed by apps — not deployed alone |
-| `packages/contracts/` | Single source of truth for REST request/response DTOs and validation schemas |
-| `packages/contracts/src/` | Contract source files — one module per API domain |
-| `frontend/` | Frontend package — Vite + React SPA |
-| `frontend/docs/` | Product spec, tech stack, architecture — no application code |
-| `frontend/public/` | Static assets served as-is (favicon, robots.txt) |
-| `frontend/src/` | Frontend application source — routes, features, components, lib |
-| `backend/` | Backend package — Express, Prisma, domain modules |
-
-### 2.1 `packages/` and `packages/contracts/` explained
-
-| Folder | What it is | What goes here | What does **not** go here |
-|--------|------------|----------------|---------------------------|
-| **`packages/`** | Container for **shared workspace packages**. Any code both apps need can live here as separate npm packages. | `contracts/` today; later maybe `eslint-config`, `tsconfig` bases | Application entrypoints, React pages, Express routes |
-| **`packages/contracts/`** | The **`@remindme/contracts`** npm package — the **wire format** between frontend and backend. | Zod schemas, `z.infer` types, shared enums, pagination/error shapes | Prisma types, React components, env secrets, DB queries |
-| **`packages/contracts/src/`** | Package **implementation** (like `frontend/src/` is for the SPA). | `categories.ts`, `entities.ts`, `common/errors.ts` | Feature UI, route handlers, `api.ts` Axios wrappers |
-
-**Mental model:** `contracts` = the API agreement; `frontend` = how the UI calls it; `backend` = how the server enforces and persists it.
-
-**Alternative package names** (same pattern, different labels): `packages/schemas` → `@remindme/schemas`, or `packages/api-types` → `@remindme/api-types`. RemindMe standardizes on **`contracts`**.
-
----
-
-## 3. Frontend source tree (overview)
-
-Paths below are relative to `frontend/`.
-
-```
-src/
-  main.tsx                   # React entry — mounts app, providers
-  index.css                  # Tailwind + CSS variable theme
-  routeTree.gen.ts           # auto-generated by TanStack Router — do not edit
-  routes/                    # file-based routing (URLs)
-  features/                  # domain modules
-  components/
-    ui/                      # shadcn/ui primitives
-    layout/                  # app shells, nav
-    shared/                  # cross-feature UI (promoted when reused)
-  lib/                       # app-wide utilities and clients
-  i18n/                      # i18next setup; locales/{uk,en}/ with one JSON file per area (uk default)
-```
-
-Path alias: **`@/`** → `src/`.
-
----
-
-## 4. `src/routes/` — routing layer
-
-TanStack Router **file-based routes**. Each file (or folder + `index.tsx`) defines a URL segment. The Vite plugin generates `routeTree.gen.ts`.
-
-**Responsibility:** URL structure, layouts, auth guards, search-param validation, route loaders that prefetch data.
-
-**Not allowed here:** form schemas, Axios calls, card constructor business logic, large page JSX.
-
-### Structure
-
-Aligned with [PRODUCT.md §3.1](PRODUCT.md) — Category → Topic → Card hierarchy.
-
-| Page | Route |
-|------|-------|
-| Home (public landing; sign-in, create account and forgot password dialog via `?auth=`; stats when logged in) | `/` |
-| Reset password (from the reset email) | `/auth/reset-password?token=` |
-| Verify email (from the verification email) | `/auth/verify-email?token=` |
-| Category list | `/categories` |
-| Category detail | `/categories/$categoryId` |
-| Topic detail | `/categories/$categoryId/topics/$topicId` |
-| Card constructor (create) | `/categories/$categoryId/topics/$topicId/entities/new` |
-| Card constructor (edit) | `/categories/$categoryId/topics/$topicId/entities/$entityId` |
-| First card (Card constructor with no category or topic in the URL) | `/cards/new` |
-| Player | `/player` (search params: `categoryId` \| `topicId` \| `entityId` \| `scope=all`) |
-| Send feedback (guests and signed-in users) | `/feedback` (search params: `type`, `from`) |
-| About (guests and signed-in users) | `/about` |
-| How it works (guests and signed-in users) | `/how-it-works` |
-| Account settings: Profile, Password & security, Delete account (signed in) | `/account`, `/account/security`, `/account/delete` |
-| Administration › Feedback (`users:manage`) | `/account/admin/feedback`, `/account/admin/feedback/$feedbackId` |
-
-Category creation uses a **popover on the Categories page** (`/categories`) — no dedicated route.
-
-```
-src/routes/
-  __root.tsx                   # root layout — providers, global outlet, devtools, auth guard
-  index.tsx                    # / — public Home (landing; auth dialog via ?auth=; stats when logged in)
-  auth/
-    route.tsx                  # auth layout (no app chrome)
-    login.tsx                  # legacy /auth/login — redirects to /?auth=login
-    reset-password.tsx         # /auth/reset-password?token= — opened from the reset email
-    verify-email.tsx           # /auth/verify-email?token= — opened from the verification email
-  about.tsx                     # /about — About page (public; no search params)
-  how-it-works.tsx              # /how-it-works — How it works page (public; no search params)
-  feedback.tsx                  # /feedback — Send feedback page (public; search: type, from)
-  _app/
-    route.tsx                  # pathless layout — nav, header, outlet
-    player.tsx                 # /player — revision (search: categoryId | topicId | entityId | scope=all)
-    cards/
-      new.tsx                  # /cards/new — first card; no category or topic in the URL
-    categories/
-      index.tsx              # /categories — category list
-      $categoryId/
-        index.tsx              # /categories/$categoryId — category detail (topics list)
-        topics/
-          $topicId/
-            index.tsx          # /categories/$categoryId/topics/$topicId — topic detail (cards list)
-            entities/
-              new.tsx          # card constructor (create)
-              $entityId.tsx    # card constructor (edit)
-```
-
-### File roles
-
-| File | Role |
-|------|------|
-| `__root.tsx` | Wraps entire app: `QueryClientProvider`, router outlet, toasts, error boundaries |
-| `auth/route.tsx` | Centered auth layout; no main navigation |
-| `_app/route.tsx` | Authenticated shell: sidebar/tab nav, header, `<Outlet />` |
-| `*.tsx` leaf routes | `beforeLoad` guard, optional loader, render one feature page component |
-| `routeTree.gen.ts` | Generated route tree — commit to git; never hand-edit |
-
-### Conventions
-
-- **`beforeLoad`** guards: `__root.tsx` sends guests to `/?auth=login` (the Home page opens the sign-in view of the auth dialog) for every route except the public ones (`/`, `/auth/reset-password`, `/auth/verify-email`); `_app/route.tsx` applies the same rule to app routes.
-- **Loaders** prefetch Query data when it avoids a loading waterfall (e.g. topic name on card constructor page).
-- **Search params** encode shareable UI state when needed (e.g. Player scope on `/player`, filter flags on topic detail).
-- **Page components** are imported from `features/*/components/*Page.tsx` (or similar), not defined inline in route files.
-
----
-
-## 5. `src/features/` — domain modules
-
-Each subdirectory maps to a **product domain** from [PRODUCT.md](PRODUCT.md). A feature is self-contained: it owns HTTP functions, types, Query hooks, Zod schemas, and feature-specific components.
-
-### Standard feature layout
-
-Most features follow this shape:
-
-```
-features/<domain>/
-  api.ts              # Axios functions + request/response types (or imports from types.ts)
-  types.ts            # re-exports from @remindme/contracts (optional)
-  queries/            # one file per hook — each exports useQuery / useInfiniteQuery / useMutation
-  schemas.ts          # re-export or extend contract schemas; client-only form fields
-  components/         # feature-specific UI
-  index.ts            # optional public exports for other features
-```
-
-Not every feature needs every file. Add `types.ts` when re-exports clarify imports; keep `schemas.ts` only where forms exist.
-
-Each feature maps to a **contracts module** (`packages/contracts/src/categories.ts` ↔ `features/categories/`).
-
-### Query and mutation hooks (`queries/`)
-
-Each **API operation** gets its own hook file under `features/<domain>/queries/`. One exported hook per file — no combined `queries.ts`.
-
-| Rule | Detail |
-|------|--------|
-| **One file = one hook** | Each file exports a single `useQuery`, `useInfiniteQuery`, or `useMutation` wrapper |
-| **File naming** | kebab-case, mirrors hook name: `use-categories.ts` → `useCategories`, `use-create-category.ts` → `useCreateCategory` |
-| **`api.ts` stays pure** | Axios functions only; hooks call them via `queryFn` / `mutationFn` |
-| **Query keys** | Import from `lib/query-keys.ts` — do not inline key arrays in hooks |
-| **Invalidation** | Mutation hooks invalidate the narrowest keys in `onSuccess` |
-
-```
-features/categories/queries/
-  use-categories.ts           # useQuery
-  use-create-category.ts      # useMutation
-  use-delete-category.ts      # useMutation
-```
-
-```typescript
-// features/categories/queries/use-categories.ts
-import { useQuery } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/query-keys';
-import { getCategories } from '../api';
-
-export function useCategories() {
-  return useQuery({
-    queryKey: queryKeys.categories.all,
-    queryFn: getCategories,
-  });
-}
-```
-
-```typescript
-// features/categories/queries/use-create-category.ts
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { queryKeys } from '@/lib/query-keys';
-import { createCategory } from '../api';
-
-export function useCreateCategory() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createCategory,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories.all });
-    },
-  });
-}
-```
-
-Components import hooks directly from the file (e.g. `@/features/categories/queries/use-categories`). An optional `queries/index.ts` barrel re-export is allowed but not required.
-
-### Type colocation (API contracts)
-
-**Do not use a global `frontend/src/types/api/` folder.**  
-**Do not hand-write duplicate DTO interfaces** — import from `@remindme/contracts` and re-export next to the feature API layer for ergonomics.
-
-| Layer | Location | Role |
-|-------|----------|------|
-| **Source of truth** | `packages/contracts/src/*.ts` | Zod schemas + `z.infer` types |
-| **Feature consumption** | `features/<domain>/api.ts`, `types.ts` | Import/re-export contract types; Axios functions typed against them |
-| **Forms** | `features/<domain>/schemas.ts` | Re-export contract schemas when form = API payload; extend locally for client-only fields |
-
-| Approach | When to use |
-|----------|-------------|
-| **Types in `api.ts`** | Small modules — import `Category` from contracts inline |
-| **Separate `types.ts`** | Re-export contract types for cleaner imports within the feature |
-
-```typescript
-// packages/contracts/src/categories.ts — defined once
-export const categorySchema = z.object({ id: z.string().uuid(), name: z.string(), topicCount: z.number() });
-export type Category = z.infer<typeof categorySchema>;
-```
-
-```typescript
-// features/categories/types.ts — re-export for colocation (no duplication)
-export type { Category, CreateCategoryInput } from '@remindme/contracts/categories';
-```
-
-```typescript
-// features/categories/api.ts
-import type { Category } from '@remindme/contracts/categories';
-
-export async function getCategories(): Promise<Category[]> {
-  const { data } = await apiClient.get<Category[]>('/categories');
-  return data;
-}
-```
-
-```typescript
-// features/entities/types.ts — larger module: re-export list/page types from contracts
-export type { Entity, EntityListPage, CreateEntityPayload } from '@remindme/contracts/entities';
-```
-
-**Form and UI-only types** stay in `schemas.ts` (extend contract schemas) or next to the component — not mixed into API types unless they are the same shape.
-
-**Cross-feature API types:** import from the owning feature's re-exports (e.g. topics imports `EntityRow` from `@/features/entities/components/EntityRow`) or directly from `@remindme/contracts/entities`. Never copy DTO field lists into a second file.
-
----
-
-### 5.1 `features/auth/`
-
-Sign in, create account, forgot password and check your email (one dialog on Home, driven by the `auth` search param), reset password and verify email (pages opened from email links; the verification link only verifies, then the sign-in view opens), and the current-user query.
-
-```
-features/auth/
-  api.ts              # one pure Axios function per endpoint: login, register, logout, logoutEverywhere, getCurrentUser, forgotPassword, resetPassword, verifyEmail, resendVerification
-  constants.ts        # AUTH_LINK_CLASS_NAME, AUTH_VIEWS; HistoryState.registeredEmail, the email prefilled in the check-email view
-  queries/
-    current-user-query.ts     # queryOptions for the current user (guest = null); used by the route guards
-    use-current-user.ts
-    use-login.ts
-    use-register.ts
-    use-logout.ts
-    use-logout-everywhere.ts
-    clear-session-queries.ts  # cache cleanup shared by both logouts, login, reset and an ended session
-    use-forgot-password.ts
-    use-reset-password.ts
-    use-verify-email.ts
-    use-resend-verification.ts
-  schemas.ts          # loginFormSchema, registerFormSchema, forgotPasswordFormSchema, resetPasswordFormSchema, resendVerificationFormSchema, newPasswordFormSchema
-  components/
-    AuthDialog.tsx            # "Log in" header button + the one dialog on Home; the view comes from the auth search param
-    LoginForm.tsx             # sign-in view
-    RegisterForm.tsx          # create account view
-    ForgotPasswordForm.tsx    # forgot password view
-    CheckEmailView.tsx        # check-email view (after registration, or from Send a new link); Resend link form
-    ResetPasswordPage.tsx     # /auth/reset-password (opened from the reset email)
-    VerifyEmailPage.tsx       # /auth/verify-email (opened from the verification email); success opens the sign-in view on Home
-  utils/
-    session-ended.ts          # handleSessionEnded: a 401 outside /auth makes a signed-in tab a guest and opens sign-in
-```
-
-| File | Contents |
-|------|----------|
-| `api.ts` | Auth endpoints; types come from `@remindme/contracts/auth` |
-| `queries/*` | One hook per file; mutations update or invalidate the current-user query |
-| `utils/session-ended.ts` | What a `401` outside `/auth` does; `main.tsx` passes it to `setSessionEndedHandler` in `lib/api-client.ts` |
-| `schemas.ts` | Form schemas that extend the contract schemas (`confirmPassword` on register and reset) |
-
----
-
-### 5.2 `features/categories/`
-
-Categories page (`/categories`): category list, create category via popover, rename/delete via icon-only buttons on each row.
-
-```
-features/categories/
-  api.ts
-  types.ts            # Category, CreateCategoryInput — from @remindme/contracts/categories
-  queries/
-    use-categories.ts
-    use-create-category.ts
-    use-delete-category.ts
-  schemas.ts          # re-export createCategorySchema from contracts
-  components/
-    CategoriesPage.tsx
-    CategoryList.tsx
-    CategoryCard.tsx
-    AddCategoryPopover.tsx   # category name only — on the Categories page
-    EmptyCategoryPrompt.tsx
-    # PlayButton imported from features/player — embedded in CategoryCard
-```
-
-| Component | Used on |
-|-----------|---------|
-| `CategoriesPage.tsx` | `/categories` |
-| `AddCategoryPopover.tsx` | `/categories` (embedded in CategoriesPage) |
-
----
-
-### 5.2b `features/home/`
-
-Public Home page (`/`). Guests see the hero with the example card, **How it works** (three steps) and the sign-up block. Logged-in users see the first-card panel until they have ever created a card; then the tree panel, with the charts once the Player has been opened.
-
-```
-features/home/
-  components/
-    HomePage.tsx            # header, then GuestHome or SignedInHome
-    GuestHome.tsx           # guest split hero (text, Create an account, See how it works; ExampleCard on the right), then HowItWorks and GuestCallToAction
-    GuestHome.test.tsx      # Vitest: See how it works scrolls to the steps, without navigating; reduced motion scrolls at once
-    HowItWorks.tsx          # the three steps with pictures, one per language (step-N.uk.png / step-N.en.png)
-    HowItWorks.test.tsx     # Vitest: three steps; the pictures follow the current language
-    GuestCallToAction.tsx   # dark block at the foot of the guest Home: title, text, Create an account, decorative tree
-    SignedInHome.tsx        # tip, then FirstCardPanel, or TreeCard alone until playerOpened, then TreeCard + charts; by firstEntityCreated and playerOpened from the library stats, which also feed includedEntitiesCount to TreeCard
-    SignedInHome.test.tsx   # Vitest
-    SignedInHome.stats-error.test.tsx  # Vitest, with the real TreeCard: a failed stats request must not loop
-    FirstCardPanel.tsx      # text, "Create my first card" (→ /cards/new) and the example card
-    ExampleCard.tsx         # example card with the subject switch; client state only, nothing is saved
-    ExampleCard.test.tsx    # Vitest
-    TreeCard.tsx            # tree, drops, the drop rule (or the first-recall rule before playerOpened), LibraryStats before playerOpened or MemoryBar after it, "Revise my cards" (before playerOpened, when includedEntitiesCount is at least 1) and "Open my categories"
-    TreeCard.test.tsx       # Vitest: the rule line and the buttons in both states
-    LibraryStats.tsx        # Categories / Topics / Cards counts from GET /stats/library (state B)
-    MemoryBar.tsx           # state C: included cards by memory state as one bar with a legend, from GET /stats/library
-```
-
-### 5.2c `features/activity/`
-
-Daily revised/skipped counts for the Home chart (`GET /activity/daily?month=YYYY-MM`, contracts `@remindme/contracts/activity`).
-
-```
-features/activity/
-  api.ts                        # getDailyActivity(month)
-  types.ts                      # re-exports DailyActivityDay / DailyActivityResponse
-  queries/
-    use-daily-activity.ts       # useQuery, staleTime 1 day, keepPreviousData between months
-  components/
-    DailyActivityChart.tsx      # shadcn Chart (recharts) stacked bars + Prev month / Next; zero-fills the month
-```
-
-- The API is sparse (only days with activity); the component fills every day of the month with zeros.
-- The response also carries `firstActivityDate`; **Prev month** is disabled once the shown month reaches that month (or the current month when it is `null`), and while the previous month is still loading.
-- `lib/api-client.ts` sends `X-Timezone` (browser IANA zone) on every request so the backend buckets Done/Skip into the user's local day.
-- Cache: `queryKeys.activity.all` is invalidated by `use-mark-done` / `use-mark-skip`, so Home refetches on the next visit after any Player click; otherwise data stays fresh for a day.
-- Colors: `--chart-revised` / `--chart-skipped` tokens in `src/index.css`.
-
----
-
-### 5.2d `features/onboarding/`
-
-First-run tips for signed-in users ([PRODUCT.md §3.6](PRODUCT.md)): the Getting started panel (Tip 1 or Tip 2) on Home, Categories, Topics, Cards and the Constructor, and the Player's How revision works panel ([PLAYER.md §7.2](PLAYER.md)). It makes no API calls of its own: it reads the current user (`features/auth`) and the library stats (`features/stats`).
-
-```
-features/onboarding/
-  hooks/
-    use-onboarding.ts           # tip for the page (1 | 2 | null) and dismiss(); signed-in pages only
-  utils/
-    get-onboarding-tip.ts       # pure: (stats, flags) → 1 | 2 | null
-    get-onboarding-tip.test.ts  # Vitest
-    is-onboarding-pending.ts    # pure: no card yet or Player never opened; used by use-onboarding and the header timer
-    tip-flags.ts                # "Got it" flags in sessionStorage, per user
-    find-next-focusable.ts      # element that takes focus after "Got it"
-  components/
-    GettingStarted.tsx          # Getting started panel for Tip 1 (step 1 current) or Tip 2 (step 2), prop page
-    PlayerTip.tsx               # Tip 3; shown and hidden by PlayerPage
-```
-
-- `useLibraryStats` uses a 30 s stale time while onboarding is pending (no card created yet, or the Player never opened), otherwise the usual one day.
-- `firstEntityCreated` and `playerOpened` come from `GET /stats/library`. Both are sticky: the server sets each once, and the frontend never clears them.
-- The "Got it" flags are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`.
-- Tip 3 needs no flag: `PlayerPage` reads `playerOpened` once on mount, writes `true` into the stats cache and sends `POST /player/opened`.
-
----
-
-### 5.2e `features/language/`
-
-The header's language switcher ([PRODUCT.md §3.7](PRODUCT.md)), the hook behind it, and the sync that applies the account's language. The i18next setup and the locale files live in `src/i18n/` (see [TECH_STACK.md §3](TECH_STACK.md)); this feature decides when the language changes.
-
-```
-features/language/
-  hooks/
-    use-language.ts             # current language and setLanguage() for the switcher; saves a signed-in user's pick
-  components/
-    LanguageSwitcher.tsx        # radio group UA / ENG with flags, rendered by AppHeader
-    AccountLanguageSync.tsx     # renders nothing; applies the account's saved language once the user loads. Mounted once in routes/__root.tsx
-```
-
-- A guest's choice goes to `localStorage` (`remindme_language`). A signed-in user's choice is also saved with `PATCH /auth/me/settings`; the mutation `features/account/queries/use-update-user-settings.ts` replaces the cached current user.
-- `AccountLanguageSync` is mounted in `__root`, so the account's saved language applies on every page, including those without the header (the Player, `/auth/*`). It runs only when the current user's saved language changes, and does nothing for a guest. If the save fails, the page switches back to the previous language.
-
----
-
-### 5.2f `features/feedback/`
-
-The Send feedback page (`/feedback`) and its form. The API is `POST /feedback` (contracts `@remindme/contracts/feedback`); the admin side lives in `features/admin/`.
-
-```
-features/feedback/
-  api.ts                        # sendFeedback(input): POST /feedback, for guests and signed-in users
-  types.ts                      # re-exports the contract types
-  schemas.ts                    # form schema: type, subject, message; email for guests only
-  queries/
-    use-send-feedback.ts        # useMutation; success toast; field errors stay under their fields
-  utils/
-    build-feedback-payload.ts   # form values to the POST body; page, app version, browser and screen size only for Bug
-  components/
-    FeedbackPage.tsx            # the page: header, breadcrumb, title, form; type preselected from the route
-    FeedbackTypeSwitch.tsx      # Idea / Bug / Other pill radio group
-```
-
-- `routes/feedback.tsx` validates the `type` search param (default `idea`) and `from` (`getSafeRedirect`). `/feedback` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
-- The footer (`components/layout/SiteFooter.tsx`) and the **Found a bug?** pill (`FoundBugButton.tsx`) link here with the current path as `from`.
-- Strings go through `locales/{en,uk}/feedback.json`.
-
-### 5.2g `features/admin/`
-
-Administration pages (`users:manage`). `routes/_app/account/admin.tsx` is the guard and an `Outlet` for both pages below it: Overview is `admin/index.tsx`, Feedback is `admin/feedback/` (list and one message). Admin strings stay English.
-
-```
-features/admin/
-  api.ts                                # overview; feedback list, unread count, open, mark read / unread, reply
-  types.ts                              # re-exports the admin and feedback contract types
-  schemas.ts                            # list search (filter, page); the reply form uses the contract schema
-  queries/
-    use-admin-feedback-list.ts          # one page for a filter
-    use-admin-feedback-unread-count.ts  # the nav badge
-    use-admin-feedback.ts               # one message; opening it marks it read on the server
-    use-set-admin-feedback-read.ts      # mark read / unread
-    use-reply-to-admin-feedback.ts      # send the reply
-  utils/
-    feedback-list.ts                    # page size 5, filter to list query, pager window
-    feedback-message.ts                 # reply title prefill, attached-context line
-    relative-time.ts
-  components/
-    AdminPageFrame.tsx                  # shell of every admin page: breadcrumb, heading, settings nav
-    AdminFeedbackListPage.tsx           # list page; AdminFeedbackListCard.tsx holds the filter, rows and pager
-    AdminFeedbackRow.tsx, AdminFeedbackFilterPill.tsx, AdminFeedbackPagination.tsx, AdminFeedbackTypeChip.tsx
-    AdminFeedbackDetailPage.tsx         # one message; AdminFeedbackDetailCard.tsx holds the message and the reply
-    AdminFeedbackReplyForm.tsx
-    AdminOverviewPage.tsx, AdminOverviewCard.tsx (and the tile and chart parts)  # Overview
-```
-
-- The Feedback nav item is a link in `AccountSettingsNav` (`features/account/`) with the unread count from `use-admin-feedback-unread-count`.
-- The keys are in `lib/query-keys.ts` (`queryKeys.admin.feedback`). Mark read / unread refetches the lists and the unread count.
-
-### 5.2h `features/about/`
-
-The About page (`/about`): what RemindMe is, why it exists, how it works, the tree, the principles and a call to action. Public, for guests and signed-in users. It reads the current user (for **Log in**) and makes no API calls.
-
-```
-features/about/
-  components/
-    AboutPage.tsx               # the page: AppHeader, then the sections in one column (max 760px)
-    AboutPage.test.tsx          # Vitest: Log in for guests only, opens the sign-in dialog; See how it works does nothing; both languages render
-```
-
-- `routes/about.tsx` has no search params and renders `AboutPage` directly. `/about` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
-- The footer's **About** link (`components/layout/SiteFooter.tsx`) opens it; on the page itself **About** is plain current-page text.
-- Strings go through `locales/{en,uk}/about.json`. The sprout is `TreeIllustration` at stage 1.
-- The colours the design gives without a matching token are `about-*` tokens in `index.css`.
-
-### 5.2i `features/not-found/`
-
-The 404 page, shown for an address no route matches, to guests and signed-in users alike. It makes no API calls. The feedback link reads the current address through `components/layout/use-feedback-from.ts`.
-
-```
-features/not-found/
-  components/
-    NotFoundPage.tsx            # the page: AppHeader, then the 404 figure, eyebrow, title, body, Go to Home and the feedback line
-    NotFoundPage.test.tsx       # Vitest: Go to Home opens /; the feedback link opens Bug with the address as from; both languages render
-    NotFoundRouting.test.tsx    # Vitest: a guest sees the page at an unmatched address and a signed-in user is not redirected from it; /categories still sends a guest to sign in
-```
-
-- `routes/__root.tsx` sets `notFoundComponent: NotFoundPage`. Its `beforeLoad` throws `notFound()` when a match carries `globalNotFound`, after the current user is fetched and before the auth redirect, so the guard cannot send a guest to sign in first.
-- `main.tsx` sets `notFoundMode: 'root'`, so the page renders from the root route and is not nested in a child layout such as `_app`.
-- The colours the design gives without a matching token are `not-found-*` tokens in `index.css`: `not-found-ground` for the ground line, `not-found-sun-ring` for the ring, and `shadow-not-found-sun` for the sun's lower shade.
-- Strings go through `locales/{en,uk}/notFound.json`. The feedback line is a `Trans` with a `feedback` tag.
-
-### 5.2j `features/how-it-works/`
-
-The How it works page (`/how-it-works`): the app in five numbered pictures and a closing block. Public, for guests and signed-in users. It reads the current user (for the closing block) and makes no API calls.
-
-```
-features/how-it-works/
-  components/
-    HowItWorksPage.tsx          # the page: AppHeader, breadcrumb, title, the five PictureSections, then the closing block (not while the user loads)
-    HowItWorksPage.test.tsx     # Vitest: title and five headings in both languages; the closing block for a guest, a signed-in user and while loading; the tree's drop texts
-    PictureSection.tsx          # number badge, heading, short text, then the picture in a card
-    LoopPicture.tsx             # picture 1: the three steps, with the stage 4 tree over the Learning and Memorized chips
-    ScopePicture.tsx            # picture 2: the coloured areas for Home, a category, a topic and a card
-    PackPicture.tsx             # picture 3: the five groups, the curves and the next pack
-    TimelinePicture.tsx         # picture 4: one card's answers, day by day
-    TreePicture.tsx             # picture 5: the six stages and three facts about the tree
-    FactChip.tsx                # the small fact chips under a picture (muted, strong, success)
-    PlayGlyph.tsx               # the ▶ inside a sentence; the locale text holds it as <play/>
-```
-
-- `routes/how-it-works.tsx` has no search params and renders `HowItWorksPage` directly. `/how-it-works` is in `PUBLIC_PATHNAMES` (`lib/auth.ts`).
-- The footer's **How it works** link (`components/layout/SiteFooter.tsx`) opens it for guests and signed-in users; on the page itself it is plain current-page text.
-- The pictures are HTML, not screenshots. They reuse `MemoryChip` (`features/entities`), `TreeIllustration` and `DropIcon` (`components/brand/`), and the drop limits from `LEVEL_DROPS` (`@remindme/contracts/score`).
-- Strings go through `locales/{en,uk}/howItWorks.json`. The colours the design gives without a matching token are `how-*` tokens in `index.css`: the area fills and borders, and the arrow.
-
-### 5.3 `features/topics/`
-
-The topics list of a category and the topic popovers. The card list of a topic is `EntitiesPage.tsx` in `features/entities/`.
-
-```
-features/topics/
-  api.ts
-  types.ts            # Topic, CreateTopicInput — from @remindme/contracts/topics
-  queries/
-    use-topics.ts
-    use-topic.ts
-    use-create-topic.ts
-    use-update-topic.ts
-    use-delete-topic.ts
-  schemas.ts          # re-export topic contract schemas
-  components/
-    TopicsPage.tsx           # topics list + Add topic
-    TopicList.tsx
-    TopicCard.tsx            # one topic row
-    AddTopicPopover.tsx
-    EditTopicPopover.tsx
-    EmptyTopicPrompt.tsx
-```
-
-| Component | Used on |
-|-----------|---------|
-| `TopicsPage.tsx` | `/categories/$categoryId` |
-
----
-
-### 5.4 `features/entities/`
-
-Card constructor (create + edit), block editors, preview panel. A **card** is one piece of revisable information inside a topic ([PRODUCT.md §2](PRODUCT.md)) — configured with a required **Title** and 0–20 **constructor blocks** (Text, Code, Image, List, Link).
-
-```
-features/entities/
-  api.ts                        # getEntities, createEntity, …; getFirstEntityTarget and createFirstEntity for /entities/first
-  types.ts                      # Entity, EntityBlock, SaveEntityPayload, CreateFirstEntityInput — from @remindme/contracts/entities
-  schemas.ts                    # entityConstructorFormSchema (form values)
-  block-type-visuals.ts, markers.ts
-  queries/
-    use-entities.ts             # useQuery — list by categoryId + topicId
-    use-entity.ts               # useQuery — single card with blocks
-    use-create-entity.ts        # create in a topic (…/entities/new)
-    use-create-first-entity.ts  # POST /entities/first; then opens the topic page
-    use-first-entity-target.ts  # GET /entities/first; no cache, read on every visit to /cards/new
-    use-update-entity.ts
-    use-delete-entity.ts
-    use-set-entity-marker.ts
-    use-set-entity-visibility.ts
-  components/
-    EntitiesPage.tsx            # Topic detail: card list
-    EntityConstructorPage.tsx   # …/entities/new and …/$entityId: loads the topic and the card, saves, deletes
-    FirstEntityPage.tsx         # /cards/new: target from GET /entities/first, default names when there is no topic
-    EntityConstructorForm.tsx   # the form both pages share: header, stepper, save note, panels, dialogs
-    FirstCardSaveNote.tsx       # line above the panels: where the first card is saved
-    EntityContentPanel.tsx      # left: Term and the blocks in order
-    EntityTemplatesPanel.tsx    # right: switches, block templates, counter, Preview
-    EntityPreview.tsx, EntityReadOnlyContent.tsx
-    EntityList.tsx, EntityCard.tsx, EmptyEntityPrompt.tsx, AddEntityButton.tsx, EntityMarkerToggle.tsx, EntityMarkerDots.tsx, MemoryChip.tsx
-    BlockEditorRouter.tsx, BlockPreviewRouter.tsx, BlockChrome.tsx, BlockPreviewChrome.tsx, BlockInsertPlaceholder.tsx
-    blocks/                     # Text, Code, Image, List and Link editors and previews
-  utils/
-    block-factory.ts, to-form-values.ts, to-save-payload.ts
-    when.ts                           # relative day of a card's last answer ("3 days ago"), in the current language
-    refresh-after-entity-created.ts   # cache updates after any card create: stats first, then invalidate
-```
-
-| Concern | Owner |
-|---------|-------|
-| Card constructor UI | `EntityConstructorForm.tsx` (shared by `EntityConstructorPage.tsx` and `FirstEntityPage.tsx`) + panels |
-| Block type editors | `components/blocks/*` — **Text** uses TipTap (`TextBlockEditor.tsx`); **Code** uses `@uiw/react-codemirror` (`CodeBlockEditor.tsx`); **Image** uses custom `ImageBlockEditor.tsx` (file picker + drag-drop); **Link** uses `LinkBlockEditor.tsx` (title + URL inputs); shared helpers in `lib/tiptap/` and `lib/codemirror/` |
-| Zod validation | Re-export/extend `@remindme/contracts/entities` schemas (static block types) |
-| Topic detail card list | `EntitiesPage.tsx` / `EntityCard.tsx` — Title, memory chip (`MemoryChip`), visibility switch, Play/Edit/Remove; meta line with the last answer (`when`) |
-| In-form draft state | react-hook-form local state |
-
-Card constructor routes delegate UI to this feature. Image blocks upload via `features/media/` (see §5.5).
-
----
-
-### 5.5 `features/media/`
-
-Multipart file upload for card constructor **Image** blocks. No dedicated route — consumed by `ImageBlockEditor` in `features/entities/`.
-
-```
-features/media/
-  api.ts                      # uploadMedia() — POST /media/upload (FormData)
-  types.ts                    # MediaAsset, UploadMediaResponse — from @remindme/contracts/media
-  queries/
-    use-upload-media.ts       # useMutation
-```
-
-| File | Contents |
-|------|----------|
-| `api.ts` | `uploadMedia(file)` → `{ mediaAssetId }`; uses `apiClient` with `multipart/form-data` |
-| `queries/use-upload-media.ts` | Mutation hook; card save references returned `mediaAssetId` on image blocks |
-| Upload UI | Custom `ImageBlockEditor` — centered file picker + drag-drop container; preview with remove (see [TECH_STACK.md §9](TECH_STACK.md)) |
-
-**Backend mirror:** `backend/src/modules/media/` (`media.routes.ts`, `media.service.ts`).
-
----
-
-### 5.6 `features/player/`
-
-Revision flow — **Player** page at `/player` ([PRODUCT.md §3.5](PRODUCT.md), [PLAYER.md](PLAYER.md)). Shows one card at a time as read-only preview; **Done** / **Skip** mutate counters; the current pack and per-round shown ids live in `PlayerPage` state.
-
-```
-features/player/
-  constants.ts                # PLAYER_BATCH_SIZE = 3
-  api.ts                      # fetchPlayerBatch, markEntityDone, markEntitySkip, markPlayerOpened
-  types.ts                    # PlayerScope, PlayerSessionState, PlayerBatchItem
-  queries/
-    use-player-batch.ts       # fetch / refill pack (includes round-reset)
-    use-mark-done.ts          # useMutation — revised_count + 1; invalidates activity and stats.library (no refetch)
-    use-mark-skip.ts          # useMutation — skipped_count + 1; invalidates activity and stats.library (no refetch)
-  components/
-    PlayerPage.tsx
-    PlayerProgress.tsx        # pack-only Progress bar
-    PlayerPreview.tsx         # read-only Title + blocks; EntityReadOnlyContent; RecallPanel replaces the blocks until Show answer
-    PlayerActions.tsx         # Done / Skip buttons
-    RecallPanel.tsx           # recall-mode panel with Show answer
-    Kbd.tsx                   # key chip for Player hints
-    PlayerBatchCompleteDialog.tsx  # Pack finished: two numbers, Stop for today / Next pack
-    PlayerDepleted.tsx        # zero eligible cards
-    PlayButton.tsx            # icon-only row action → /player with scope search param
-    TodayPlayerTime.tsx       # header timer: today's Player time; hidden until a card exists and the Player was opened
-    TodayPlayerTime.test.tsx  # Vitest
-  utils/
-    session.ts                # queue of full cards, shownEntityIds, round reset, progress, answer state
-    open-blurred-blocks.ts    # recall card: code / list blur copies once the answer is open
-```
-
-| Component | Used on |
-|-----------|---------|
-| `PlayerPage.tsx` | `/player` |
-| `PlayButton.tsx` | Home category rows, Category detail topic rows, Topic detail card rows (`EntityRow`) |
-| `TodayPlayerTime.tsx` | `AppHeader`, for signed-in users on every page with the header |
-
-| Concern | Owner |
-|---------|--------|
-| Read-only card render | `PlayerPreview.tsx` — same block renderers as card preview (TipTap HTML, CodeMirror read-only, Image, List, Link) |
-| Pack + scheduling | `POST /api/v1/player/batch` (`pickPack`: due date and newness) + `utils/session.ts` queue ([PLAYER.md](PLAYER.md)) |
-| Counter mutations | `use-mark-done.ts` / `use-mark-skip.ts`; invalidate `queryKeys.entities.*` and topic/category list keys |
-| Next-card ready | Head of the in-memory pack (`queue[1]`) — no per-card GET or prefetch hook |
-| Session state | `PlayerPage` React state — current pack + `shownEntityIds` for the current **round**; no server session table |
-
-**Route:** `src/routes/_app/player.tsx` validates search params (`categoryId` \| `topicId` \| `entityId` \| `scope=all` — exactly one required) and renders `PlayerPage`.
-
-**Query keys:** `queryKeys.player.all`, `queryKeys.player.batch(scopeKey)` in `lib/query-keys.ts`. The pack itself is session state, not a cached query.
-
-**Backend:** `POST /api/v1/player/batch` (contracts in `packages/contracts/src/player.ts`); `POST /api/v1/player/opened` marks the first Player visit (204); Done/Skip reuse nested `PATCH …/revise` and `PATCH …/skip`.
-
----
-
-### 5.7 Deferred product areas (not v1 UI)
-
-**Statistics page** — removed from the product spec; do **not** scaffold `features/statistics/` for v1.
-
-**Admin panel** — **Overview** and **Feedback** exist (§5.2g): `features/admin/` and the routes under `/account/admin` (`users:manage`). Users, Audit log and Maintenance are "Later" in the settings nav; the admin spec is in [ADMINISTRATION_SETTINGS.md](ADMINISTRATION_SETTINGS.md).
-
----
-
-## 6. `src/components/` — shared UI
-
-UI that is **not owned by a single feature**. Split into three subfolders with clear rules.
-
-```
-src/components/
-  ui/                 # shadcn/ui — do not import features
-  layout/             # route-level shells
-  shared/             # promoted cross-feature components
-```
-
-### 6.1 `components/ui/`
-
-**shadcn/ui primitives** — Button, Input, Dialog, Sonner toasts, etc. Installed via CLI; treated as owned source.
-
-| Rule | Detail |
-|------|--------|
-| Imports | May import `lib/utils` (`cn`) only |
-| Must not import | `features/`, route files |
-| Customization | Edit in place when product requires; do not wrap unnecessarily |
-
-### 6.2 `components/layout/`
-
-App-wide layout pieces used by route layouts.
-
-```
-components/layout/
-  PageContainer.tsx   # max-w-[1024px] mx-auto — MVP fixed column (see WIREFRAMES.md)
-  AppHeader.tsx       # the header of the app and the public pages
-  AuthLayout.tsx      # centered panel layout for auth routes
-  SiteFooter.tsx      # footer on every page except the Player: logo and tagline, Product and Help links, version and Found a bug? pill; rendered by PageFooter in routes/__root.tsx, which leaves it out on /player
-  SiteFooter.test.tsx # Vitest: What's new has no href; About links to /about; How it works links to /how-it-works, for a guest and for a signed-in user; each is plain text on its own page, as Send feedback is on its page
-  FoundBugButton.tsx  # the Found a bug? pill, used by SiteFooter
-  use-feedback-from.ts # hook: the from value for the feedback page (current path and search)
-```
-
-Route files (`_app/route.tsx`, `auth/route.tsx`) compose these — they do not duplicate layout markup.
-
-### 6.3 `components/shared/`
-
-Components used by **two or more features** after deliberate promotion from a feature folder.
-
-```
-components/shared/
-  AppBreadcrumbs.tsx
-  FieldError.tsx
-  ListPagination.tsx
-  ListRow.tsx
-  ListSearchInput.tsx
-  MemoryMeter.tsx
-  MemoryMeter.test.tsx
-  PasswordInput.tsx
-  VisibilitySwitch.tsx
-  get-pagination-items.ts
-```
-
-**Promotion rule:** implement inside `features/<x>/components/` first. Move here only on second use. Avoid creating shared components speculatively.
-
----
-
-## 7. `src/lib/` — infrastructure
-
-App-wide modules with no product domain knowledge.
-
-```
-src/lib/
-  api-client.ts       # Axios instance, interceptors, ApiError type
-  query-client.ts     # QueryClient defaults (retry, staleTime)
-  query-keys.ts       # centralized query key factory
-  app-version.ts      # APP_VERSION: the frontend/package.json version, set at build time (Vite define __APP_VERSION__)
-  utils.ts            # cn() — clsx + tailwind-merge
-  auth.ts             # auth helpers: getAuthRedirect (route guard), getSafeRedirect, getApiErrorMessage, toastApiError (error toast for mutations), isUnauthorizedError
-  scroll-to-section.ts # scrollToSection(id): scrolls an element of this page into view (smooth, or at once with reduced motion); false when the page has no such element
-```
-
-| Module | Responsibility |
-|--------|----------------|
-| `api-client.ts` | Single Axios instance; `withCredentials: true` (httpOnly cookie auth — no Bearer header); response error normalization; 401 → logout redirect |
-| `query-client.ts` | Shared `QueryClient` for app bootstrap |
-| `query-keys.ts` | `queryKeys.categories.all`, `queryKeys.topics.list(...)`, `queryKeys.entities.list(...)`, `queryKeys.player.*`, etc. — used by all feature `queries/` hooks |
-| `utils.ts` | `cn()` and other pure helpers with no feature imports |
-
-`lib/` must **not** import from `features/`. Features import from `lib/`.
-
----
-
-## 9. Custom hooks
-
-- **Query and mutation hooks** live in `features/<domain>/queries/`, one hook per file (`use-categories.ts` exports `useCategories`). See §5.
-- **Other hooks of one feature** live in `features/<domain>/hooks/`, e.g. `features/onboarding/hooks/use-onboarding.ts`.
-- **Generic hooks** with no feature logic live in `lib/`, e.g. `lib/use-list-search.ts`. A hook that serves only the layout sits next to it: `components/layout/use-feedback-from.ts`.
-- Move logic into a hook when it makes a component easier to read, or when a second component needs it.
-
----
-
-## 10. Frontend entry and config files
-
-```
-frontend/
-  src/
-    main.tsx            # createRoot, RouterProvider, QueryClientProvider
-    index.css
-  index.html
-  components.json       # shadcn paths: @/components, @/lib/utils
-  vite.config.ts        # @tanstack/router-plugin, @ alias, Tailwind, __APP_VERSION__ (from package.json version)
-  tsconfig.json         # strict, paths: @/* → src/*
-  eslint.config.js
-  package.json
-```
-
----
-
-## 11. Import boundaries
-
-Enforce mentally at first; optional ESLint `import/no-restricted-paths` later.
+# RemindMe — Frontend architecture
+
+How the frontend is built: the stack and why each library is here, where each kind of state lives, how the code is laid out, and what is special about each feature. Product behaviour is in [PRODUCT.md](PRODUCT.md); the Player's pack, keys and timer rules are in [PLAYER.md](PLAYER.md). Sign-in flow: [auth.md](../../docs/auth.md). Tables and fields: [DATA.md](../../backend/docs/DATA.md). Commands and repo-wide conventions: [CLAUDE.md](../../CLAUDE.md). The decisions behind these choices are in [decisions/frontend.md](../../docs/agile/decisions/frontend.md); open traps are in [known-issues/frontend.md](../../docs/agile/known-issues/frontend.md).
+
+If this document and the code disagree, the code is right; fix the document. In code a card is an `entity` (`features/entities`, `entities.*` keys); user-facing text says "card".
+
+## Stack and why
+
+| Layer | Choice | Why it is here |
+|---|---|---|
+| App | React 19 and Vite single-page app, TypeScript strict | No SSR in v1; the API is a separate Express app |
+| Routing | TanStack Router, file-based | URLs come from `src/routes/`; typed params and search params; `beforeLoad` guards |
+| Server state | TanStack Query v5 | Owns everything the backend stores; rules in "Server state and cache" below |
+| Client state | URL params, react-hook-form, React state, i18next | One owner per kind; no global client-state library (see the decisions file) |
+| HTTP | Axios | One instance with `withCredentials`, so the httpOnly auth cookie is sent; errors normalized |
+| Forms | react-hook-form and Zod (`zodResolver`) | The same Zod schemas as the API contracts; types from `z.infer` |
+| UI | shadcn/ui on Base UI (`@base-ui/react`) | Components are copied into the repo and owned; no second component library |
+| Styling | Tailwind v4 | Colours, radius and shadows are CSS variables in `index.css`, exposed as utilities |
+| Icons | Lucide (`lucide-react`) | shadcn's default set; imported by name |
+| Rich text | TipTap (headless ProseMirror) | Card Text blocks; the toolbar is our own shadcn buttons |
+| Code | CodeMirror 6 through `@uiw/react-codemirror` | Card Code blocks; headless, so the language select and chrome are ours |
+| Dates | date-fns | Named imports; the only date library |
+| Translations | i18next and react-i18next | Typed keys from the English file; Ukrainian is the default |
+| Toasts | Sonner | Mutation feedback through `toastApiError` |
+| Charts | shadcn chart on Recharts | Home activity chart and Player time chart |
+| Drag and drop | dnd-kit | Reordering a card's blocks, with pointer and keyboard sensors |
+| Passwords | `@zxcvbn-ts/language-common` | Refuses common passwords; the list loads on first use |
+| Lint and format | ESLint (flat config) and Prettier | Checked by `npm run ci` |
+
+Versions: pin major versions; upgrade React and TanStack on a deliberate cadence, and run the tests after a major upgrade.
+
+## Structure and import boundaries
+
+The frontend uses a hybrid layout. Domain code lives in `features/<domain>/`: each feature owns its API calls, query hooks, forms and components. Infrastructure lives in `lib/`. Routes map URLs to pages and hold no business logic. Shared UI starts inside a feature and moves to `components/shared/` only when a second feature needs it.
+
+| Folder (`frontend/src/`) | Holds |
+|---|---|
+| `routes/` | File-based routes. `routeTree.gen.ts` is generated and never edited; `npm run generate-routes` regenerates it. Guards, search-param validation, then one page component. No Axios, form schemas or page markup |
+| `features/<domain>/` | One product area |
+| `components/ui/` | shadcn source; imports only `lib/utils` |
+| `components/layout/` | Header, footer, page container, auth layout |
+| `components/shared/` | Cross-feature pieces, promoted on second use |
+| `components/brand/` | Logo, sun glow, tree illustration, drop and watering-can icons |
+| `lib/` | API client, query client and keys, auth helpers, TipTap and CodeMirror setup, generic hooks |
+| `i18n/` | i18next setup, locale files, translation helpers |
+
+Feature conventions:
+
+- `api.ts` holds pure Axios functions typed with contract types. No hooks.
+- `queries/` holds one exported hook per file, in kebab-case (`use-create-category.ts` exports `useCreateCategory`). Hooks call `api.ts` from `queryFn` or `mutationFn`, take keys from `lib/query-keys.ts`, and invalidate the narrowest keys in `onSuccess`.
+- `schemas.ts` exists only where a form does. `types.ts` re-exports contract types from the subpath (`@remindme/contracts/<domain>`), not a barrel, so each feature imports only its own domain.
+- `hooks/` holds other hooks of one feature. `utils/` holds pure functions, tested by a `.test.ts` beside them.
+- A hook with no feature logic (`lib/use-list-search.ts`) lives in `lib/`.
 
 | From | May import |
-|------|------------|
+|---|---|
 | `routes/` | `features/`, `components/`, `lib/` |
-| `features/<a>/` | `features/<b>/` sparingly (prefer exported types from the owning feature) |
-| `features/*` | `@remindme/contracts/*`, `components/`, `lib/`, other features' public types/api |
-| `components/ui/` | `lib/utils` only |
-| `components/layout/`, `shared/` | `components/ui/`, `lib/` |
-| `lib/` | `@remindme/contracts/common/errors` only if needed for `ApiError`; not `features/` or `routes/` |
-| `packages/contracts/` | `zod` only — **must not** import `frontend/`, `backend/`, React, Express, Prisma |
+| `features/<a>/` | `@remindme/contracts/*`, `components/`, `lib/`, and another feature's exports sparingly (prefer the types that feature exports) |
+| `components/shared/` | `components/ui/`, `lib/` |
+| `components/layout/` | `components/ui/`, `lib/`, and the features that `AppHeader` shows (auth, language, Player) |
+| `components/ui/` | `lib/utils` and other `components/ui/` files |
+| `lib/` | Never `features/` or `routes/`; contract types only for the error shape (`common/errors`) and the query-key types (`common/pagination`, `feedback`) |
 
-### Anti-patterns
+Anti-patterns: Axios calls in components, routes or utils; several hooks in one file; hand-written DTO interfaces where a contract type exists; page components defined inside route files; `components/ui/` importing features or query hooks; copying list data into client state (the query cache is the source of truth).
 
-- Axios calls from components or routes — use `features/*/api.ts` + `features/*/queries/*`
-- Multiple hooks in one file — split into separate files under `queries/`
-- Duplicating DTO interfaces in multiple features or apps — use `@remindme/contracts`
-- Hand-writing `interface Category { … }` when a contract type exists
-- Global `frontend/src/types/api/` folder — colocate re-exports with the owning feature's API module
-- Large page components defined inside route files
-- `components/ui/` importing features or Query hooks
+## Routes
 
----
+- Each file under `src/routes/` is a URL. Folders and files prefixed with `_` are pathless layouts. `__root.tsx` holds the providers and the global 404 component.
+- Guards: `__root.tsx` fetches the current user (`fetchQuery`) before it checks the auth redirect. An unknown address throws `notFound()` before that check, so a guest sees the 404 page instead of a sign-in redirect. `getAuthRedirect` (`lib/auth.ts`) sends a guest on any non-public page to `/?auth=login`. `_app/route.tsx` requires a signed-in user.
+- Public paths (`PUBLIC_PATHNAMES`): `/`, `/feedback`, `/about`, `/how-it-works`, `/auth/verify-email`, `/auth/reset-password`, `/auth/confirm-email-change`.
+- No route has a loader. Pages read data through Query hooks inside components. The only prefetch is the current-user fetch in `__root`.
+- Search params carry shareable state: `?page=` on list pages (`lib/list-page-search.ts`); `?auth=` picks the view of the one auth dialog on Home; `/player` takes exactly one of `categoryId`, `topicId`, `entityId` or `scope=all` (plus `preview` and `returnTo`); any other count fails the search validation, so the route shows an error, not a redirect; `/feedback` takes `type` and `from`. Card-list search text is not in the URL.
+- `/auth/login` is a legacy address that redirects to `/?auth=login`. Category creation is a popover on `/categories`; it has no route.
+- `main.tsx` sets `defaultPreload: 'intent'`, `scrollRestoration: true` and `notFoundMode: 'root'`, so the 404 page renders outside the app layout.
 
-## 12. Data flow (end to end)
+## State ownership
 
-```mermaid
-sequenceDiagram
-    participant Route as routes/_app/.../index.tsx
-    participant Page as features/entities/EntityConstructorPage
-    participant Query as features/entities/queries/use-entity.ts
-    participant API as features/entities/api.ts
-    participant Client as lib/api-client.ts
-    participant Contracts as @remindme/contracts
-    participant Backend as REST API
+| Kind of state | Owner |
+|---|---|
+| Everything the backend stores: categories, topics, cards, the user, stats, activity | TanStack Query |
+| Page of a list, auth view, Player scope, feedback type | URL search params, validated in the route |
+| List search text | Local state in `useListSearch`; Clean and a refresh clear it |
+| Card draft (Term and blocks) | react-hook-form in `EntityConstructorForm` |
+| Player pack and the cards shown this round | `PlayerPage` state (`utils/session.ts`); no cache and no server session |
+| Interface language | i18next; for a signed-in user the saved value comes from the current-user query |
+| Dialogs, popovers and other transient UI | Local `useState` |
+| "Got it" flags for tips | `sessionStorage`, per user, read with `useSyncExternalStore` |
+| Sign-in | The httpOnly cookie; the current-user query says who is signed in |
 
-    Route->>Page: render
-    Page->>Query: useEntity(entityId)
-    Query->>API: getEntity()
-    API->>Client: apiClient.get Entity with blocks
-    Note over API,Contracts: Entity and EntityBlock from contracts
-    Client->>Backend: HTTP
-    Backend-->>Client: JSON
-    Client-->>API: typed response
-    API-->>Query: Entity
-    Query-->>Page: cached data
-```
+Do not keep form drafts outside react-hook-form unless offline or editing needs it. Components never call Axios.
 
-Mutations follow the same path; on success, Query invalidates keys from `lib/query-keys.ts`.
+## Auth in the client
 
----
+The JWT lives in an httpOnly cookie. The client sends credentials and keeps no token in `localStorage`. The full flow is in [auth.md](../../docs/auth.md). The client rules:
 
-## 13. Adding a new feature (checklist)
+- The current-user query is the guard's source: a guest is `null`.
+- `clearSessionQueries` sets the current user to `null` and removes every other query. Login, both logouts, password reset, account deletion and an ended session all call it, so one account's data never shows for another.
+- A 401 outside `/auth` ends the session (`utils/session-ended.ts`): the tab becomes a guest, one toast opens (id `session-ended`), and the sign-in view opens. Signed-in requests under `/auth` (`PATCH /auth/me`, `/auth/me/settings`, `/auth/me/email-change…`, `/auth/me/password`) count too. `toastApiError` stays silent for this case.
+- The common-password list loads on first use (`features/auth/utils/common-password.ts`). The check fails open, and the API checks the same list.
 
-1. Add or update Zod schemas in `packages/contracts/src/<domain>.ts` (if new API surface).
-2. Create `features/<name>/` with `api.ts` (+ `types.ts` re-exports if needed), `queries/` (one hook file per API operation), `schemas.ts` if forms exist.
-2. Add components under `features/<name>/components/`.
-3. Add route file(s) under `src/routes/` that import the page component.
-4. Register query keys in `lib/query-keys.ts`.
-5. Wire mutations to invalidate the narrowest keys.
+## Server state and cache
+
+### API client and keys
+
+- `lib/api-client.ts` is the single Axios instance. Its base URL is `VITE_API_URL`, or the relative `/api/v1`, which the Vite proxy forwards in development. Every request sends `X-Timezone`, so the backend buckets Done and Skip into the user's local day.
+- Errors become `ApiClientError` with `statusCode`, `code`, `messageKey` and `fieldErrors`.
+- Query keys come only from `lib/query-keys.ts`. Keys nest (categories contain topics, topics contain cards), so invalidating a parent refetches its children; invalidate the narrowest key that is correct. To refetch only lists, append `'list'`, as topic visibility does.
+
+### Defaults and exceptions
+
+`lib/query-client.ts`: queries do not retry, stay fresh for 60 seconds and do not refetch on window focus; mutations do not retry.
+
+| Data | Setting |
+|---|---|
+| Category and topic lists | `staleTime: 0` |
+| Library stats (`/stats/library`) | 1 day; 30 seconds, with refetch on focus, while onboarding is pending |
+| Score (`/activity/score`) and today's activity | Refetch on every mount |
+| Daily activity (Home chart) | 1 day; keeps the previous month while the next one loads |
+| Card list | Keeps the previous page while the next one loads |
+| First-card target (`GET /entities/first`) | `staleTime: 0` and `gcTime: 0`: read on every visit to `/cards/new` |
+| Admin overview | 5 minutes |
+
+### Invalidation after mutations
+
+| Mutation | Invalidates |
+|---|---|
+| Any card create | Stats are bumped first (`refresh-after-entity-created.ts`), then cards, the topic detail, categories and stats |
+| Card update | Cards (list and detail) and the topic detail; not stats |
+| Card delete | Cards, the topic detail, categories and stats |
+| Topic visibility | Cards, topic lists, the topic detail, category lists and stats, because one change rewrites every card's visibility |
+| Category delete | Categories and stats; removes the category's detail from the cache |
+| Done or Skip (Player) | Cards, the topic detail, the category's topic lists, categories and activity. Stats are marked stale with `refetchType: 'none'`, so they refetch on the next visit rather than now |
+| Mark feedback read or unread | Admin feedback lists and the unread count |
+
+The card-create stats bump updates the cache at once. The visibility switch and the marker toggle update at once too (`useOptimistic`) and roll back when the save fails. Done and Skip wait for the server. `PlayerPage` sets `playerOpened` in the cache before it posts `POST /player/opened`.
+
+### Pagination
+
+- Categories, topics and cards are paged by offset. Pages come from `?page=` (the card list reads `page` too). The default page size is 12.
+- `ListPagination` hides itself when there is one page or fewer. The card list's page-clamp effect moves to the last page when results shrink (after a delete or a search).
+
+## Forms
+
+- react-hook-form with `zodResolver`. Schemas live in `features/<x>/schemas.ts`, never in components. Types come from `z.infer`.
+- Request schemas come from the contracts when the payload matches (`createCategorySchema`). Client-only fields are added on top: `confirmPassword` on register and reset, and the feedback email, which only guests fill in.
+- The card constructor's save payload is parsed by a local `saveEntitySchema` in `features/entities/schemas.ts`. It is a copy of the contract's `saveEntitySchema`, not a re-export, so a limit change must be made in both places.
+- Messages in form schemas are translation keys (`entities.validation.*`, `feedback.validation.*`). Contract messages are English. When a contract limit changes, copy the limit and its message to the form schema.
+- Every registered input shows its error through `components/shared/FieldError.tsx`, which translates the message. The Term field does the same inline. There is no shadcn `Form` wrapper.
+- API field errors go to `setError` on the matching field. Errors with a `messageKey` are translated by `translateApiMessage`; request-validation errors have no key and stay English.
+- TipTap, CodeMirror and the image uploader are wired with `Controller`.
+- Edit forms reset only when the card changes. The key is the card id plus `editedAt` (or `createdAt`), so a refetch that changes nothing keeps unsaved edits.
+- Back with unsaved changes opens a discard dialog. Delete uses AlertDialog.
+
+## Card constructor and block editors
+
+In code a card is an `entity`; the UI says "card". A card is a **Term** (required, at most 75 characters, `maxTitleSymbols`) and an ordered list of blocks. Save needs at least one block. The form holds up to 20 blocks (`MAX_ENTITY_BLOCKS`), and the counter shows `blocks/20`.
+
+- Templates offered: Text, Code, List and Link. Image is not offered for new blocks in the MVP, but existing image blocks still open, show and save.
+- New blocks (`utils/block-factory.ts`): Text starts empty, Code starts as JavaScript, List starts with one empty row.
+- Each block in the form carries a client-only `clientId`; the API never sees it. Loaded blocks are sorted by `position`. Blocks are reordered by dragging (dnd-kit, pointer and keyboard).
+- Link URLs must be http or https, at most 2000 characters.
+- Save is disabled while saving, when nothing has changed, or when there are no blocks.
+- Left panel: Term and blocks. Right panel: the recall-mode switch ("Term first"), the visibility switch (edit only), the templates, the counter and Preview (edit only).
+- `EntityConstructorPage` shows its error screen only when the data is missing, not on a refetch error. It calls `useOnboarding()` so the stats start loading early.
+
+**Text block** (`TextBlockEditor.tsx`, `lib/tiptap/`)
+
+- The shared extension list (`lib/tiptap/extensions.ts`) is StarterKit with headings limited to levels 1 to 3, plus Underline. The editor adds Highlight and TextAlign. The preview (`tiptapJsonToHtml`) adds Highlight only.
+- So TextAlign is stored, but previews do not draw it: a paragraph centred in the editor is not centred in the Player. Keep the preview list in step with the editor if alignment has to show.
+- Toolbar: bold, italic, strike, highlight, align left and centre, H1 to H3, paragraph. Underline renders but has no button. There are no list or table buttons.
+- Stored as `editor.getJSON()` in `content_json`. HTML is produced only for display.
+
+**Code block** (`CodeBlockEditor.tsx`, `lib/codemirror/`)
+
+- Two languages: JavaScript (the default) and TypeScript. `getLanguageExtension` maps them to `@codemirror/lang-javascript`, with `typescript: true` for TypeScript.
+- Stored as `{ language, value, blurredByDefault }`. The editor shows line numbers.
+- "Blurred by default" blurs the code in previews until the user clicks "Show code". In the Player the blur applies only when Term first is off; a recall card shows its code once the answer is open ([PLAYER.md](PLAYER.md)).
+- The preview is the same CodeMirror with `editable={false}`. Syntax colours come from the tokens in `preview-theme.ts`.
+
+**Image block** (`ImageBlockEditor.tsx`, `features/media/`)
+
+- A centred "Choose image" button, or a drop onto the container. Accepts `image/*`. A spinner shows while uploading. Remove clears the asset id, revokes the blob URLs and returns to the empty state.
+- The upload is `POST /media/upload` (multipart) through `useUploadMedia`. The block stores `mediaAssetId`, and `content_json` stays null.
+- `resolveMediaUrl` keeps `http` and `blob:` URLs. It prefixes the API origin only when `VITE_API_URL` is an absolute URL.
+
+**First card** (`/cards/new`): `FirstEntityPage` takes its target from `GET /entities/first`. When there is no topic yet, the names default to "My category" and "My topic" (`entities.firstCard.*`).
+
+## Card lists and list search
+
+Topic detail lists cards with `ListRow`: a stretched title link, the memory chip, the visibility switch, and icon-only Play, Edit and Remove buttons (each with an `aria-label`). A meta line shows the last answer. Hidden cards use the dashed `hidden` variant.
+
+`EntitiesPage` shows the list when the topic has cards or a search is active; otherwise it shows the create prompt. During a search it compares against `topicHasEntitiesRef`, the last unfiltered count, so zero matches never show the create prompt. Tip 2 highlights the first playable card.
+
+### List search (Cards is the reference)
+
+Shared pieces: the contract `listSearchQuerySchema` (pagination plus an optional `search`); the backend helper `textContainsFilter(field, search)` in `backend/src/lib/search.ts`, which is case-insensitive; `useListSearch` (`lib/use-list-search.ts`); `ListSearchInput` (`components/shared/`) with a spinner and Clean; and `lib/debounce.ts`. Only `EntitiesPage` uses them today, and cards search the title.
+
+- The text is trimmed. Under three characters nothing is searched and the full list stays. After 500 ms without typing, the search runs, and `onSearchChange` resets the page to 1.
+- The search text is local state, not URL state. Clean (shown when there are results) clears it and resets the page. A refresh clears it too.
+- The backend applies the same `where`, with the text filter, to both `count` and `findMany`. Totals and pages describe the matches. Pagination hides when there is one page.
+- Zero matches keep the list layout, with no Clean button, instead of the create prompt.
+- Do not add per-resource query schemas. Use `ListSearchQuery` everywhere; the shared hook and component hold no resource logic.
+
+## Categories and topics
+
+- Category rows (`CategoryCard`): Play is disabled when the category has no cards. Delete is disabled, with a tooltip, while it still has topics, and it is confirmed with AlertDialog. A `MemoryMeter` shows the category's memory.
+- `AddCategoryPopover` asks only for a name; Save is disabled while the name is blank.
+- Topic rows (`TopicCard`): Edit is a popover. Visibility switches a whole topic and rewrites its cards (see the invalidation table).
+- Both pages use `?page=` with 12 per page.
+
+## Player
+
+The pack, key, round, timer and first-visit rules are in [PLAYER.md](PLAYER.md). The code is in `features/player/`:
+
+- `constants.ts` holds `PLAYER_BATCH_SIZE` and `PLAYER_DAILY_GOAL_MINUTES`.
+- `queries/use-player-batch.ts` is the mutation that fetches a pack. `PlayerPage` holds the session state and `utils/session.ts` the queue. There is no query cache for the queue.
+- `components/PlayerPreview.tsx` and `components/RecallPanel.tsx` show the card on screen. `components/PlayerBatchCompleteDialog.tsx` is the pack-end dialog.
+- `hooks/use-player-timer.ts` and `utils/visible-time.ts` count the time. `components/TodayPlayerTime.tsx` is the header's total, and `components/DropsTodayChip.tsx` is the drops chip.
+- Tip 3 is `features/onboarding/components/PlayerTip.tsx`, shown by `PlayerPage`.
+- `PlayButton` passes the current address as `returnTo`; see [PLAYER.md §1](PLAYER.md#1-what-the-player-is) for where Stop goes.
+
+## Home, stats and score
+
+- `HomePage` is the public landing for guests and the dashboard for signed-in users.
+- Guests see a hero with the ExampleCard (client-only; nothing is saved), a "See how it works" button that scrolls to the steps on the same page (`scrollToSection`, no navigation), the three steps in `HowItWorks` and a closing block. The steps use one picture per language (`assets/onboarding/step-N.uk.png` and `step-N.en.png`); hover and focus scale a picture to 1.4.
+- Signed-in users see a view chosen once the stats load. The render waits for `isFetched`, so nothing flashes. With no card: FirstCardPanel. A card but the Player not yet opened: TreeCard with the first-recall rule and library counts. Otherwise: TreeCard, MemoryBar and both charts. A failed stats request must not loop; a test covers this.
+- TreeCard: the tree stage comes from the drops total via `levelForDrops` (`LEVEL_DROPS` in the score contract). The [drop rule](../../docs/score-progression.md): an "I remember" is a drop when it is the card's first answer (Done or Skip) of the local day. "Revise my cards" shows only when at least one card is included. Below `lg` the buttons move under the text.
+- MemoryBar shows the included cards as one bar with a legend: memorized, learning and new.
+- Endpoints used: `GET /stats/library`, `GET /activity/score`, `GET /activity/today`, `GET /activity/daily?month=YYYY-MM`, `POST /activity/player-time`.
+- Daily chart (`DailyActivityChart`): stacked revised and skipped bars (`--chart-revised`, `--chart-skipped`). The API returns only active days, so the chart fills in zeros. Prev is disabled at the first activity month (or the current month when there is none) and while the previous month loads (`isPlaceholderData`). Next is disabled on the current month.
+- Player time chart: a goal line at `PLAYER_DAILY_GOAL_MINUTES`.
+
+## Onboarding
+
+The tips, their conditions and their copy are in [PRODUCT.md §3.6](PRODUCT.md#36-first-run-tips).
+
+- `get-onboarding-tip.ts` is pure and tested. `is-onboarding-pending` is true until a card exists and the Player has been opened. While it is true, the stats query has a 30 s `staleTime`; it does not refetch every 30 seconds.
+- `firstEntityCreated` and `playerOpened` are sticky: the server sets them, and the frontend never clears them.
+- "Got it" keys are `remindme:tip1-dismissed:<userId>` and `remindme:tip2-dismissed:<userId>` in `sessionStorage`. After a dismissal, focus moves to the next focusable element (`find-next-focusable.ts`). Tip 3 needs no flag.
+- The element a tip points at gets the `onboarding-ring` outline class.
+
+## Interface language
+
+The UI language is i18next's current language: `uk` (the default) or `en`.
+
+| Who | Where it is kept |
+|---|---|
+| Guest | `localStorage` key `remindme_language`, written on each change |
+| Signed in | `users.language`, returned as `settings.language` by `GET /auth/me` and saved with `PATCH /auth/me/settings`; the current-user query holds it |
+
+`applyLanguage()` (`i18n/index.ts`) sets i18next, writes `remindme_language` and sets `<html lang>`. The account wins: when the current user loads with a saved language, the page switches and localStorage follows, so a reload paints in the account's language. `AccountLanguageSync`, mounted once in the root, does this on every page, including the Player and the auth pages. Registration sends the current language on `POST /auth/register`, so a new account opens in the language shown at sign-up.
+
+`useLanguage()` (`features/language`) is the switch. `setLanguage` applies the language at once, saves it for a signed-in user, and switches back if the save fails. Components only read the language.
+
+To translate a component:
+
+- Locales live in `frontend/src/i18n/locales/{uk,en}/`, one JSON file per area. The area is the top-level key of the single `translation` namespace, so `home.json` gives `home.guest.*`. The `index.ts` in each folder merges the files.
+- Add each key to the area's file in both languages. `uk` is checked against `en` (`satisfies`), and `i18next.d.ts` types the `t()` keys from `en`, so a missing or misspelt key fails `tsc`. A new area needs a file in each language and a line in both index files.
+- Use `const { t } = useTranslation();` and `t('group.key')`. Escaping is off because React escapes output. Plurals use `count` with `_one`, `_few`, `_many` and `_other` for Ukrainian.
+- Shared words (Cancel, Save, Delete, Back, Loading, Something went wrong) live in `common.*`.
+- API messages: the server sends a `messageKey` (for example `auth.invalid_credentials`) on messages it can translate, and `apiMessages.<messageKey>` holds the text in each language. `translateApiMessage(result)` (`i18n/translate.ts`) returns that text, or the server's English when there is no key or entry. `getApiErrorMessage`, `toastApiError` and the success toasts use it. Field errors with a key go through `translateApiMessage` into `setError`. Request-validation errors have no key and stay English.
+- Form messages are translation keys. `FieldError` shows `translateMessage(message)`, which translates a key and returns any other text unchanged.
+- Dates: `getDateLocale()` (`i18n/date-locale.ts`) returns the date-fns locale for `uk` or `enUS`. Pass it as `{ locale }` to every `format()` shown to users.
+- Admin pages stay English. User content (card text) is never translated.
+
+## Styling and design tokens
+
+Tailwind v4 handles layout and type. shadcn components (on Base UI) are copied into `components/ui/` and are owned source: change them in place when the product needs it, add only what a feature needs through the shadcn CLI, and use `cn()` from `lib/utils.ts` for conditional classes. Do not add a second component library.
+
+**Tokens.** `src/index.css` holds every colour, radius and shadow as a CSS variable in one `:root` block. `@theme inline` maps each one to a utility (`bg-card`, `text-primary-hover`, `bg-positive`). Components use these names and never hex values. The groups are: base, actions (positive, secondary, stop, destructive), block types, code, constructor, card list, memory states, markers, tree illustration, sun, charts, Player, recall, example card, toast, onboarding, About, How it works and not-found. The `about-*`, `how-*` and `not-found-*` tokens hold colours the designs give without a matching token.
+
+- Radius: one `--radius` of 1rem. `rounded-sm` through `rounded-2xl` scale from it.
+- Shadows are named tokens: `shadow-positive-glow`, `shadow-reveal-glow`, `shadow-tile-hover`, `shadow-list-row-hover`, `shadow-toast`, `shadow-footer-pill`, `shadow-not-found-sun`.
+- `.onboarding-ring` is the outline for a tip's target.
+- Dark mode: the `dark` variant is declared, but there are no dark tokens, so `dark:` classes in `components/ui` do nothing yet.
+- Hex literals appear only in the language flags and in the mobile placeholder art.
+
+**Buttons** (`components/ui/button.tsx`):
+
+| Variant | Use |
+|---|---|
+| `default` | Primary accent actions |
+| `positive` | Green confirm, e.g. Done in the Player |
+| `secondary` | Light blue alternative, e.g. Skip |
+| `reveal` | Solid blue Show answer |
+| `stop` | Red-tinted stop, e.g. Stop in the Player |
+| `outline` | Secondary actions on a panel, e.g. Back in the constructor |
+| `ghost` | Low emphasis |
+| `destructive` | Delete actions, confirmed with AlertDialog |
+| `defaultEditorBtn`, `selectedEditorBtn` | TipTap toolbar; they use the accent tokens (`primary-soft`, `primary`), not Tailwind's blue |
+
+Sizes: `sm` 32px, default 44px, `lg` 52px, `xl` 62px; icon 40px and `icon-sm` 32px. Buttons are pills (`rounded-full`), except the two editor variants, which use a small radius.
+
+**Row actions and icons.** List rows use icon-only round buttons, each with an `aria-label`. List pages have no dropdown menus; dropdowns belong to app chrome such as the user menu. Icons are Lucide only, imported by name and sized with Tailwind. One icon per action everywhere (a trash can for delete).
+
+**Fonts.** Figtree Variable is the UI and heading font. `--font-heading` uses the same stack as `--font-sans`, so the Home hero, the tree panel title, the counts and the logo wordmark are all Figtree. Figtree has no Cyrillic, so Onest Variable follows it in both stacks, and the browser loads only Onest's Cyrillic faces (`unicode-range`). The Figtree packages ship only latin and latin-ext subsets. Onest has no italic, so `font-synthesis: style` slants Cyrillic italics.
+
+**Brand and layout.** `components/brand/` holds SproutLogo, SunGlow (rendered once, in the root), TreeIllustration (stages 1 to 6), DropIcon and WateringCan. `PageContainer` is 1024px maximum with 24px side padding. Below `md` (768px) `MobileGate` hides the app and shows a placeholder instead.
+
+## Dates
+
+date-fns with named imports. API timestamps are ISO strings, so parse them with `parseISO` before formatting. Every user-facing format passes `{ locale: getDateLocale() }`.
+
+- Card rows format their date as `d-MM-yyyy`.
+- The "last answered" line on a card (`utils/when.ts`) is relative: `Intl.RelativeTimeFormat` with `numeric: 'always'`, day words from `memory.when.*`, and the API's local day read with `parseLocalDay`.
+- Chart tooltips use `EEE, d MMM`.
+- Admin pages use English formats with no locale (`d MMM yyyy`, and `d MMM yyyy, HH:mm` for feedback).
+
+## Other features
+
+- **Auth** (`features/auth`): one dialog on Home (`AuthDialog`) with the views login, register, forgot password and check-email, chosen by `?auth=`. Check-email reads the address from history state and offers a resend. The verify-email page only verifies; on success the sign-in view opens. The flow is in [auth.md](../../docs/auth.md).
+- **Account** (`features/account`): Profile, Password and security, and Delete account. A banner shows while an email change is pending. Delete is confirmed with AlertDialog. Navigation items for pages not built yet show as "Later".
+- **Feedback** (`features/feedback`): `/feedback` takes its type from `?type` (default idea), and `from` is checked with `getSafeRedirect`. Guests give an email. Page, app version, browser and screen size are sent only with a Bug report. The app version is `__APP_VERSION__`, set at build from `frontend/package.json`. The footer and the "Found a bug?" pill link here with the current address as `from`.
+- **Admin** (`features/admin`): `/account/admin` needs `users:manage`, otherwise it redirects to `/account`. Overview has a 5-minute cache. Feedback shows 5 per page, and opening a message marks it read. Admin is English only. Users, Audit log and Maintenance are "Later". The spec is in [PRODUCT.md §3.3](PRODUCT.md#33-page-specific-notes).
+- **About, How it works, 404**: public pages in `PUBLIC_PATHNAMES`, with no API calls of their own. About uses the `about-*` tokens. How it works draws its pictures in HTML, reusing `MemoryChip`, the tree illustration and `LEVEL_DROPS`. The 404 page is the root's `notFoundComponent`; its feedback link reads the current address (`use-feedback-from.ts`).
+- **Footer** (`SiteFooter`): shown on every page except the Player. "What's new" is plain text with no link.
+
+## Tests
+
+- `npm run test` in `frontend/` runs Vitest with two projects (`vitest.config.ts`):
+  - `src/**/*.test.ts` runs in Node: utils, schemas, the API client and cache helpers.
+  - `src/**/*.test.tsx` runs in jsdom through `src/test/jsdom-environment.ts`. Vitest's built-in jsdom environment imports jsdom from the root `node_modules`, but npm installs it under `frontend/node_modules`, so the custom environment imports it from there.
+- Component tests use React Testing Library and sit beside the component. Tests that check translated text need the i18n setup; see the known issues.
+- `npx tsc --noEmit` is the type check. `vite build` does not type-check.
+
+## Adding a feature (checklist)
+
+1. If the API changes, start with the contract in `packages/contracts/src/<domain>.ts`.
+2. Create `features/<name>/`: `api.ts`, `queries/` (one hook per API operation), `schemas.ts` if there is a form, `types.ts` re-exports if they help, and `components/`.
+3. Add a thin route file under `src/routes/` with its guard, then run `npm run generate-routes`.
+4. Register query keys in `lib/query-keys.ts`. Invalidate the narrowest keys in `onSuccess`.
+5. Put every user-facing string in both the `en` and `uk` locale files.
+6. Every form input renders its error. Schemas go in `schemas.ts`.
+7. Add tests beside the code: `.test.ts` for logic, `.test.tsx` for components.
+8. Read the area's decisions and known-issues files first, and update the section of this document that changes.

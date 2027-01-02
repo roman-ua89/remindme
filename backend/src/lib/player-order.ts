@@ -1,7 +1,8 @@
 /*
- * The order of a Player pack (first-impression-research §9.3). Days are local calendar days as UTC-midnight Dates, the form
- * resolveActivityDate returns. When the pack has room for more than one card, its first place goes to the oldest new card;
- * the other places are filled from these groups, in this order: forgotten, due, more new cards, the rest.
+ * The order of a Player pack, see `frontend/docs/PLAYER.md` (card states and pack order). The dates it reads are set as
+ * in `backend/docs/DATA.md` section 5. Days are local calendar days as UTC-midnight Dates, the form resolveActivityDate
+ * returns. When the pack has room for more than one card, its first place goes to the oldest new card; the other places
+ * are filled from these groups, in this order: forgotten, due, more new cards, the rest.
  */
 
 import type { AnsweredMemoryState } from './memory-state.js';

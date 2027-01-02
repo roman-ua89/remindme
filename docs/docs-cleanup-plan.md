@@ -53,22 +53,22 @@ If you don't decide, the default applies.
 | ✅ | 6 | Decisions: redesign, CI and workflow | 14 | 722 | Medium | Done with step 8 |
 | ✅ | 7 | Decisions: auth, account, score, Player | 9 | 713 | Medium | Done with step 8 |
 | ✅ | 8 | Decisions: the rest, and split the reading | 14 | 699 | **High** | Steps 6–8: saved 36, 698 left |
-| ⬜ | 9 | Auth: start the single doc | 24 | 675 | Medium | |
-| ⬜ | 10 | Auth: finish it | 19 | 656 | **High** | |
-| ⬜ | 11 | Data flows: shorten the auth part | 22 | 634 | Medium | |
-| ⬜ | 12 | Data flows: delete the column matrix | 13 | 621 | Medium | |
-| ⬜ | 13 | Data flows: shorten the other operations | 16 | 605 | Medium | |
-| ⬜ | 14 | Merge `DATABASE.md` into the data doc | 16 | 589 | **High** | |
-| ⬜ | 15 | Trim `TECH_STACK.md` | 33 | 556 | **High** | |
-| ⬜ | 16 | Trim the frontend `ARCHITECTURE.md` | 31 | 525 | **High** | |
-| ⬜ | 17 | Merge the two | 8 | 517 | Medium | |
-| ⬜ | 18 | Wireframes: shared parts and auth | 25 | 492 | Medium | |
-| ⬜ | 19 | Wireframes: Home and simple pages | 33 | 459 | Medium | |
-| ⬜ | 20 | Wireframes: lists, Constructor, Player | 40 | 419 | **High** | |
-| ⬜ | 21 | Search, metrics and admin docs | 19 | 400 | Low | |
-| ⬜ | 22 | Close the first-impression research | 51 | 349 | **High** | |
-| ⬜ | 23 | Close the onboarding ideas | 14 | 335 | Low | |
-| ⬜ | 24 | Trim the backend `ARCHITECTURE.md` | 12 | 323 | Low | |
+| ✅ | 9 | Auth: start the single doc | 24 | 675 | Medium | Done with step 10 |
+| ✅ | 10 | Auth: finish it | 19 | 656 | **High** | Steps 9-10: saved 41, 657 left |
+| ✅ | 11 | Data flows: shorten the auth part | 22 | 634 | Medium | Done with step 14 |
+| ✅ | 12 | Data flows: delete the column matrix | 13 | 621 | Medium | Done with step 14 |
+| ✅ | 13 | Data flows: shorten the other operations | 16 | 605 | Medium | Done with step 14 |
+| ✅ | 14 | Merge `DATABASE.md` into the data doc | 16 | 589 | **High** | Steps 11-14: saved 71, 586 left |
+| ✅ | 15 | Trim `TECH_STACK.md` | 33 | 556 | **High** | Done with step 17 |
+| ✅ | 16 | Trim the frontend `ARCHITECTURE.md` | 31 | 525 | **High** | Done with step 17 |
+| ✅ | 17 | Merge the two | 8 | 517 | Medium | Steps 15-17, with LIST-SEARCH.md: saved 80, 506 left |
+| ✅ | 18 | Wireframes: shared parts and auth | 25 | 492 | Medium | Done with step 20 |
+| ✅ | 19 | Wireframes: Home and simple pages | 33 | 459 | Medium | Done with step 20 |
+| ✅ | 20 | Wireframes: lists, Constructor, Player | 40 | 419 | **High** | Steps 18-20: saved 95, 411 left |
+| ✅ | 21 | Search, metrics and admin docs | 19 | 400 | Low | Done with step 23 |
+| ✅ | 22 | Close the first-impression research | 51 | 349 | **High** | Done with step 23 |
+| ✅ | 23 | Close the onboarding ideas | 14 | 335 | Low | Steps 21-23: saved 82, 329 left |
+| ✅ | 24 | Trim the backend `ARCHITECTURE.md` | 12 | 323 | Low | Saved 13, 316 left |
 | ⬜ | 25 | Move Cursor rules to Claude rules | 9 | 314 | Medium | |
 | ⬜ | 26 | Shorten `CLAUDE.md`, add the docs rules | 5 | 309 | **High** | |
 | ⬜ | 27 | Final check, delete this plan | 0 | 309 | Medium | |
