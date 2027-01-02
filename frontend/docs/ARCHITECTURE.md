@@ -31,7 +31,7 @@ Versions: pin major versions; upgrade React and TanStack on a deliberate cadence
 
 ## Structure and import boundaries
 
-The frontend uses a hybrid layout. Domain code lives in `features/<domain>/`: each feature owns its API calls, query hooks, forms and components. Infrastructure lives in `lib/`. Routes map URLs to pages and hold no business logic. Shared UI starts inside a feature and moves to `components/shared/` only when a second feature needs it.
+The frontend uses a hybrid layout. Domain code lives in `features/<domain>/`: each feature owns its API calls, query hooks, forms and components. Infrastructure lives in `lib/`. Routes map URLs to pages and hold no business logic. Shared UI starts inside a feature and moves to `components/shared/` only when a second feature needs it. Path aliases `@/` and `#/` both map to `src/` (`frontend/tsconfig.json`).
 
 | Folder (`frontend/src/`) | Holds |
 |---|---|
@@ -158,6 +158,7 @@ In code a card is an `entity`; the UI says "card". A card is a **Term** (require
 - Templates offered: Text, Code, List and Link. Image is not offered for new blocks in the MVP, but existing image blocks still open, show and save.
 - New blocks (`utils/block-factory.ts`): Text starts empty, Code starts as JavaScript, List starts with one empty row.
 - Each block in the form carries a client-only `clientId`; the API never sees it. Loaded blocks are sorted by `position`. Blocks are reordered by dragging (dnd-kit, pointer and keyboard).
+- `utils/to-form-values.ts` and `utils/to-save-payload.ts` convert between API DTOs and form values. `BlockEditorRouter` and `BlockPreviewRouter` (`components/`) pick the block component by `blockType`.
 - Link URLs must be http or https, at most 2000 characters.
 - Save is disabled while saving, when nothing has changed, or when there are no blocks.
 - Left panel: Term and blocks. Right panel: the recall-mode switch ("Term first"), the visibility switch (edit only), the templates, the counter and Preview (edit only).

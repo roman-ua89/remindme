@@ -24,7 +24,7 @@ Choices that still hold, and why. When a decision changes, replace its entry; do
 - **Lint scope:** root `lint` covers the frontend only, because the backend has no ESLint config, and adding one needs devDependencies and a `package-lock.json` change.
 - **Backend Prettier:** backend's `format` and `format:check` call `prettier`, which backend does not declare. It resolves by hoisting from frontend's devDependencies, so frontend keeps `prettier` while backend depends on it.
 - **Prettier ignores:** frontend `docs/` (Markdown and SVG) is excluded from the `format` and `check` scripts. `src/routeTree.gen.ts` is in `frontend/.prettierignore`, because the TanStack route generator rewrites it in its own style on every run.
-- **Local CI skip:** `npm run ci` is skipped only when every changed file is a `.md` in the repo root, `docs/`, `.claude/`, `.cursor/` or `backend/docs/` (the check in `.claude/agents/builder.md`). GitHub CI still runs on every PR, because skipping it by path would leave its required checks pending and block the merge.
+- **Local CI skip:** `npm run ci` is skipped only when every changed file is a `.md` in the repo root, `docs/`, `.claude/` or `backend/docs/` (the check in `.claude/agents/builder.md`). GitHub CI still runs on every PR, because skipping it by path would leave its required checks pending and block the merge.
 
 ## Agents
 

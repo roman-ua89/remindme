@@ -55,45 +55,46 @@ Env: copy `backend/.env.example` → `backend/.env` (`JWT_SECRET` ≥16 chars re
 
 ## Architecture
 
-Detailed docs (read the relevant one before changing that area):
+Before changing an area, read the doc in its row.
 
-**Backend** (`backend/docs/`)
-- [ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) — module structure, request flow, where code belongs
-- [DATA.md](backend/docs/DATA.md) — how PostgreSQL data changes per API action, and the rules behind it
+| Changing | Read |
+|---|---|
+| Project overview, features, local setup | [README.md](README.md) |
+| Product behaviour, pages, business rules | [PRODUCT.md](frontend/docs/PRODUCT.md) |
+| Frontend structure, forms, card constructor, lists, i18n | [ARCHITECTURE.md](frontend/docs/ARCHITECTURE.md) |
+| Player pack, batch session, card states | [PLAYER.md](frontend/docs/PLAYER.md) |
+| Backend structure, request flow, errors, media | [ARCHITECTURE.md](backend/docs/ARCHITECTURE.md) |
+| Database writes per API action, block JSON | [DATA.md](backend/docs/DATA.md) |
+| Backend setup, env variables | [README.md](backend/README.md) |
+| Sign-in, sessions, account flows, rate limits | [auth.md](docs/auth.md) |
+| Levels and drops | [score-progression.md](docs/score-progression.md) |
+| Deploy, rollback, production problems | [runbook.md](docs/runbook.md) |
+| The `/task` flow | [orchestrator.md](docs/orchestrator.md) |
+| Card import (an idea, not built) | [card-import-plan.md](docs/card-import-plan.md) |
+| Past decisions, by area | [decisions/](docs/agile/decisions/) |
+| Known traps, by area | [known-issues/](docs/agile/known-issues/) |
 
-**Frontend** (`frontend/docs/`)
-- [PRODUCT.md](frontend/docs/PRODUCT.md) — product spec: what the app is and how it behaves
-- [ARCHITECTURE.md](frontend/docs/ARCHITECTURE.md) — libraries, folder layout, ownership boundaries, conventions, list search
-- [PLAYER.md](frontend/docs/PLAYER.md) — Player pack/session implementation
+Key rules:
 
-**Shared** (`docs/`)
-- [auth.md](docs/auth.md) — sign-in, sessions, account flows, auth rules
-- [score-progression.md](docs/score-progression.md) — levels and drops
+- An API shape change touches `packages/contracts/src/<domain>.ts` → `backend/src/modules/<domain>/` → `frontend/src/features/<domain>/`, plus `backend/src/openapi/spec.ts`.
+- Contracts import only `zod`. Never hand-duplicate DTO types on either side.
+- Backend modules should not import each other's services (two exceptions: backend `ARCHITECTURE.md` §5). Services return contract DTOs, never Prisma types.
+- Query keys come only from `lib/query-keys.ts`. One hook per file in `queries/`.
+- Never edit `routeTree.gen.ts` by hand.
+- `components/ui/` never imports features.
 
-**A change to an API shape usually touches three places:** `packages/contracts/src/<domain>.ts` → `backend/src/modules/<domain>/` → `frontend/src/features/<domain>/`. Contracts import only `zod`; never hand-duplicate DTO types on either side.
-
-### Backend (`backend/src`)
-- Modular monolith: each `modules/<domain>/` has a thin `*.routes.ts` (HTTP only: `validate()` → service → `res.json`, errors via `next(err)`) and a `*.service.ts` (business logic, Prisma, maps rows to contract DTOs via `toXxxDto` — never return Prisma types).
-- Routes are nested to mirror the hierarchy: `/categories/:categoryId/topics/:topicId/entities/...`. `entities-flat.routes.ts` exposes cards outside that nesting; `player` exposes `POST /player/batch` (picks a pack of up to 3 cards in a scope with `pickPack` in `lib/player-order.ts`, by due date and newness — see `frontend/docs/PLAYER.md` §5) and `POST /player/opened`, which sets `users.player_opened_at` for the onboarding tips; Done/Skip are `PATCH …/entities/:id/revise` and `…/skip`; they also upsert-increment `user_daily_activity` (per user, per local day from the `X-Timezone` header — `lib/daily-activity.ts`), read by `GET /activity/daily?month=YYYY-MM` for the Home chart.
-- Authorization is three layers: `middleware/auth.ts` (cookie `remindme_token` → `req.user` with roles+permissions from the JWT) → `requirePermission('content:manage_own' | 'users:manage' …)` → `lib/ownership.ts` (row belongs to user, or `content:manage_any`).
-- Errors: throw helpers from `lib/errors.ts` (`notFound`, `conflict`, `validationError`…); `middleware/error-handler.ts` produces the `ApiError` JSON shape from contracts. `validate()` replaces `req.body/params/query` with parsed values.
-- Card save is a `prisma.$transaction` across `entities`, `entity_blocks`, `list_block_rows`, referencing `media_assets`. Media: uploads go through the storage driver (`lib/storage.ts`: `local` writes to `UPLOAD_DIR`, `vercel-blob` stores the blob URL), blocks store `mediaAssetId`, responses carry `mediaUrl` (`lib/media-url.ts`).
-- Modules should not import each other's services; share via `lib/` or contracts.
-
-### Frontend (`frontend/src`)
-- `routes/` are thin (guards, search-param validation, render a `features/*/components/*Page.tsx`). `_app/` is the authenticated pathless layout; `auth/` is the unauthenticated layout. `routeTree.gen.ts` is generated — never edit by hand.
-- `features/<domain>/`: `api.ts` (pure Axios functions on `lib/api-client.ts`, typed with contracts), `queries/` (**one hook per file**, kebab-case `use-xxx.ts`), `schemas.ts` (form schemas, extending contracts), `types.ts` (re-exports from contracts), `components/`.
-- Query keys come only from `lib/query-keys.ts`; mutations invalidate the narrowest keys in `onSuccess`.
-- `lib/api-client.ts`: single Axios instance with `withCredentials` (cookie auth, no Bearer), normalizes errors to `ApiClientError` (incl. `fieldErrors`).
-- Card constructor: form state is react-hook-form (blocks as a discriminated union); `utils/to-form-values.ts` / `utils/to-save-payload.ts` convert between API DTOs and form values; block editors/previews are dispatched by `BlockEditorRouter` / `BlockPreviewRouter`.
-- Player: pack size `PLAYER_BATCH_SIZE` in `features/player/constants.ts`; the pack and shown-ids-per-round live in `PlayerPage` state + `utils/session.ts` (no server session, not a cached query).
-- Path alias `@/` (also `#/`) → `src/`. Shared UI goes in `components/shared/` only once a second feature needs it; `components/ui/` is shadcn source and must not import features.
-
-## Conventions (from `.cursor/rules` and `.cursor/skills`)
+## Conventions
 
 - **Formatting:** both packages use 4-space indent, single quotes, semicolons, trailing commas (printWidth 150 frontend / 120 backend). A `PostToolUse` hook (`.claude/hooks/format-file.sh`) runs prettier and eslint on every edited `frontend/src` `.ts`/`.tsx` file, so formatting of those files is not a manual step.
-- **Components** are arrow functions: `export const Foo = (props: Props) => { … }` — no `function` component declarations (plain helpers may use `function`).
-- **Navigation from a `<Button>`** uses `useNavigate()` in `onClick`; never `render={<Link />}` inside `Button`. Use `<Link>` only for plain text/icon links.
-- **Destructive actions** (delete/remove/clear) must be confirmed with shadcn `AlertDialog` (`variant="destructive"` on trigger and action); no `window.confirm` or plain `Dialog`.
 - **Translations:** every user-facing string (text, labels, aria-labels, placeholders, toasts, form messages) goes through i18next with a key in both `frontend/src/i18n/locales/en/<area>.json` and `uk/<area>.json`, never a hard-coded literal; this includes designs implemented from artifacts. Admin pages (`features/admin`) stay English. See `frontend/docs/ARCHITECTURE.md` "Interface language".
-- **Forms** use react-hook-form + `zodResolver`; every constraint has a user-facing message, string fields use `.trim()`, and every registered input renders its error (`components/shared/FieldError.tsx`). Keep schemas in `schemas.ts`, not in components.
+
+The rules for components, navigation from buttons, confirming destructive actions and forms are in `.claude/rules/`; they load when a matching frontend file is opened.
+
+## Docs
+
+- One fact has one home. Link to it, don't copy it.
+- Describe only what is in the code now. Ideas go to the backlog.
+- No changelogs, file lists, route trees or column tables.
+- Write what the code can't show: why, side effects, traps.
+- Fixing a known issue deletes its entry; a new decision replaces the old one.
+- A finished plan moves its lasting rules to the right doc, then is deleted.
