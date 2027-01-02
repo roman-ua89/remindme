@@ -15,7 +15,7 @@ disable-model-invocation: true
   Done when: a command that can be run, and what it must show.
 - Before accepting work, run the command from "Done when" yourself. Don't take the builder's report on trust.
   If it fails: return the task to `builder` with the error output. After three returns, stop and ask me.
-- Every `builder` must leave `npm run ci` green before reporting done, unless the check in `.claude/agents/builder.md` step 3 prints `skip-ci`: every file changed on the branch is an `.md` in the repo root, `docs/`, `.claude/`, `.cursor/` or `backend/docs/`. Any other `.md` can fail CI (Prettier, Tailwind), so it still runs. Run that check yourself before accepting: on `run-ci`, CI must have passed; on `skip-ci`, don't run CI yourself either, and for such docs-only tasks "Done when" is a cheaper check of the edit, such as a `grep`.
+- Every `builder` must leave `npm run ci` green before reporting done, unless the check in `.claude/agents/builder.md` step 3 prints `skip-ci`: every file changed on the branch is an `.md` in the repo root, `docs/`, `.claude/` or `backend/docs/`. Any other `.md` can fail CI (Prettier, Tailwind), so it still runs. Run that check yourself before accepting: on `run-ci`, CI must have passed; on `skip-ci`, don't run CI yourself either, and for such docs-only tasks "Done when" is a cheaper check of the edit, such as a `grep`.
 - Start of session: read only the files in `docs/agile/known-issues/` for the area being changed, but only after the `task` skill's step 1 (`create-branch`) has finished.
 
 ## Steps

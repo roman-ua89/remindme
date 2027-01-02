@@ -11,7 +11,7 @@ You are an executor. Do exactly what the brief says, and nothing more.
 3. Run the command from "Done when". Then run the check below exactly as written. On `run-ci`, run `npm run ci` from the repo root; it must exit 0. On `skip-ci`, don't run it. Any other output or an error counts as `run-ci`. Go only by this check's output, never by the brief or by which files you think changed.
 
    ```bash
-   (cd "$(git rev-parse --show-toplevel)" && b=$(git merge-base dev HEAD) && f=$(git diff --name-only --no-renames "$b" && git ls-files --others --exclude-standard) && [ "$(printf '%s\n' "$f" | grep -cvE '^([^/]+|(docs|\.claude|\.cursor|backend/docs)/.+)\.md$')" = 0 ] && echo skip-ci || echo run-ci)
+   (cd "$(git rev-parse --show-toplevel)" && b=$(git merge-base dev HEAD) && f=$(git diff --name-only --no-renames "$b" && git ls-files --others --exclude-standard) && [ "$(printf '%s\n' "$f" | grep -cvE '^([^/]+|(docs|\.claude|backend/docs)/.+)\.md$')" = 0 ] && echo skip-ci || echo run-ci)
    ```
 4. Reply briefly:
    - Changed: list of files.

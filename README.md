@@ -249,14 +249,14 @@ remindme/
 ├── frontend/              React SPA
 │   ├── src/routes/        file-based routes (thin)
 │   ├── src/features/      one folder per domain: api, queries, schemas, components
-│   └── docs/              product spec, architecture, wireframes
+│   └── docs/              product spec, architecture, Player
 ├── backend/               Express API
 │   ├── src/modules/       one folder per domain: routes + service
 │   ├── src/lib/           errors, ownership, storage, daily activity
 │   └── prisma/            schema, migrations, seeds
 ├── packages/contracts/    shared Zod schemas and DTO types
 ├── docs/                  production runbook, orchestrator workflow, decisions
-├── .claude/               agents, skills and hooks for Claude Code
+├── .claude/               agents, skills, rules and hooks for Claude Code
 └── .github/workflows/     CI, deploy and rollback workflows
 ```
 
