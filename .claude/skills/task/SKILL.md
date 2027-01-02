@@ -1,6 +1,6 @@
 ---
 name: task
-description: "Runs one task end to end for the orchestrator (main session): create-branch, gap check (questions and a plan file when gaps are found), builder briefs, acceptance, reviewer, decisions log, commit-message, push-commit (push and PR). Runs only when the user invokes /task, for a task from chat or the backlog."
+description: "Runs one task end to end for the orchestrator (main session): create-branch, gap check (questions and a plan file when gaps are found), builder briefs, acceptance, reviewer, decisions, commit-message, push-commit (push and PR). Runs only when the user invokes /task, for a task from chat or the backlog."
 disable-model-invocation: true
 ---
 
@@ -29,7 +29,7 @@ disable-model-invocation: true
 4. Builder briefs: when a plan file exists, list it in each brief's "Read:" line. Independent tasks that don't touch the same files can be given to several `builder` agents at the same time.
 5. Accept each builder report per the Rules above (run "Done when" and the CI check yourself).
 6. When the whole task is accepted, call `reviewer`: pass it the briefs (and the plan file's path, if one exists) and ask it to check the changes against them.
-7. End of task: record any new decision in `docs/agile/decisions.md` (including lasting decisions from the plan file, if one exists), and any new pitfall that the code itself doesn't show in the matching file in `docs/agile/known-issues/` (`frontend.md`, `backend.md` or `workflow.md`); delete the entry of any issue the task fixed. Report bugs you found but didn't fix to me for the backlog, not in known issues. For a backlog task, also mark its title with the `Done` prefix (see the Backlog rule in CLAUDE.md).
+7. End of task: record a new decision in the matching file in `docs/agile/decisions/` (`frontend.md`, `backend.md`, `auth.md` or `workflow.md`) only if it still matters after the task and the code doesn't show the reason, including lasting decisions from the plan file if one exists; if it changes an existing decision, replace that entry instead of adding a second one; no dates or task numbers. Record any new pitfall that the code itself doesn't show in the matching file in `docs/agile/known-issues/` (`frontend.md`, `backend.md` or `workflow.md`); delete the entry of any issue the task fixed. Report bugs you found but didn't fix to me for the backlog, not in known issues. For a backlog task, also mark its title with the `Done` prefix (see the Backlog rule in CLAUDE.md).
 8. Plan file: if one exists, ask in a dialog "Keep" / "Delete". Keep: it is committed with the task. Delete: remove it, so it never reaches git. Skip this step when there is no plan file.
 9. After `reviewer` accepts the work, run the `commit-message` skill: it shows the draft with a commit button, or asks in a "Commit" / "Not yet" dialog when that button is unavailable, and commits only when I click the button or "Commit".
 10. Then run the `push-commit` skill: it offers, in one dialog, to push the task branch to origin and open its pull request into `dev`, does both on that one click, and then switches back to `dev`. It never pushes `dev` and never merges; I merge the PR on GitHub once its checks are green.

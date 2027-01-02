@@ -50,9 +50,9 @@ If you don't decide, the default applies.
 | ✅ | 3 | Remove false sections | 8 | 802 | **High** | Saved 6, 803 left |
 | ✅ | 4 | Clean and split known issues | 11 | 791 | **High** | Saved 14, 789 left |
 | ✅ | 5 | Drop the progress log | 55 | 736 | **High** | Saved 55, 734 left |
-| ⬜ | 6 | Decisions: redesign, CI and workflow | 14 | 722 | Medium | |
-| ⬜ | 7 | Decisions: auth, account, score, Player | 9 | 713 | Medium | |
-| ⬜ | 8 | Decisions: the rest, and split the reading | 14 | 699 | **High** | |
+| ✅ | 6 | Decisions: redesign, CI and workflow | 14 | 722 | Medium | Done with step 8 |
+| ✅ | 7 | Decisions: auth, account, score, Player | 9 | 713 | Medium | Done with step 8 |
+| ✅ | 8 | Decisions: the rest, and split the reading | 14 | 699 | **High** | Steps 6–8: saved 36, 698 left |
 | ⬜ | 9 | Auth: start the single doc | 24 | 675 | Medium | |
 | ⬜ | 10 | Auth: finish it | 19 | 656 | **High** | |
 | ⬜ | 11 | Data flows: shorten the auth part | 22 | 634 | Medium | |
@@ -158,7 +158,7 @@ If you don't decide, the default applies.
 - **Avoid next time:** M1.
 
 ### Step 10. Auth: finish it
-- **Do:** move what is unique in `AUTH.md` §6–9 (errors, API details), delete the file, and shorten `docs/auth.md`. Keep the security reasons and rate limits.
+- **Do:** move what is unique in `AUTH.md` §6–9 (errors, API details), delete the file, and shorten `docs/auth.md`. Keep the security reasons and rate limits in one place: `docs/agile/decisions/auth.md` already has most of them, so link to it or move them, don't copy.
 - **Before → after:** ~41 KB → ~22 KB in one doc.
 - **Value:** an auth task reads one doc instead of two that overlap, and an auth change updates one.
 - **Done when:** `CLAUDE.md` and `README.md` link only to `docs/auth.md`.
