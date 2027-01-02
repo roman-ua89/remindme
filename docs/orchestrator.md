@@ -10,7 +10,7 @@ The flow runs only when the user invokes `/task`; outside it, the main session e
 flowchart TD
     BL[/"Backlog task, only when named"/] -.-> BR
     T(["User invokes /task"]) --> BR
-    BR["create-branch skill"] --> P["Read progress, known-issues"]
+    BR["create-branch skill"] --> P["Read known issues for the area"]
     P --> G["Gap check: description vs code"]
     G -->|"no gaps"| BF["Plan briefs"]
     G -->|"gaps"| Q["Answer here or in plan file?"]
@@ -21,7 +21,7 @@ flowchart TD
     B --> V["Done when passes?"]
     V -->|"fail, return with errors"| B
     V -->|"after 3 returns"| X(["Stop and ask human"])
-    V -->|"ok, log progress.md"| J["All briefs accepted?"]
+    V -->|"ok"| J["All briefs accepted?"]
     J -->|"no, next brief"| BF
     J -->|"yes"| RV["Reviewer accepts?"]
     RV -->|"no, fix"| BF

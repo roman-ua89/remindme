@@ -10,7 +10,7 @@ description: Switches to dev and runs `git pull --ff-only` before cutting the fe
 - **type:** `feature` for new behaviour, `fix` for a bug, `chore` for tooling, CI, config or docs. Pick the closest one. `claude/` is for cloud agents; this skill never makes one.
 - **number:** the task number, which is also the number the commit will get.
   - Backlog task (one the user named): the number in its title. `## Task 1. Title` → `1`.
-  - Any other task: the previous commit's number + 1. `git log -1 --format=%s` gives a subject starting with `[N]`.
+  - Any other task, or a backlog task with no number in its title: the previous commit's number + 1. Add that number to the backlog title: `## Task. Title` → `## Task 115. Title`, once the branch exists. `git log -1 --format=%s` gives a subject starting with `[N]`.
   - If the previous commit has no `[N]`, stop and ask the user for the number.
 - **short_task_name:** 1–4 lowercase words joined with `_`, using only `a-z`, `0-9` and `_`, saying what the task is about.
 
