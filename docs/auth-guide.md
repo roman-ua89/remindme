@@ -2,7 +2,7 @@
 
 How sign-up, sign-in, password reset and email verification work. Custom code on Express + Prisma, no auth library.
 
-Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-issues.md](agile/known-issues.md).
+Related: [frontend/docs/AUTH.md](../frontend/docs/AUTH.md), [docs/agile/known-issues/backend.md](agile/known-issues/backend.md).
 
 ## 1. Basics
 
@@ -257,13 +257,15 @@ Run the migration immediately before the new code goes live.
 
 ### Gaps
 
-- **A stranger can still register your email.** If you open the link anyway, the account is verified with the stranger's password, and they can sign in to it while it is still empty. You can't use it without that password, so you go through **Forgot password**, which replaces it and ends their session (§3, "Why the link doesn't sign in"). Accepted in `known-issues.md`.
-- **Register reveals who has an account.** `409` for a taken email gives it away in one request, limited to 10 per hour per IP. Login, forgot-password and resend hide it. Accepted in `known-issues.md`.
+- **A stranger can still register your email.** If you open the link anyway, the account is verified with the stranger's password, and they can sign in to it while it is still empty. You can't use it without that password, so you go through **Forgot password**, which replaces it and ends their session (§3, "Why the link doesn't sign in"). Accepted.
+- **Register reveals who has an account.** `409` for a taken email gives it away in one request, limited to 10 per hour per IP. Login, forgot-password and resend hide it. Accepted.
+- **A stranger can block your reset emails for an hour** by using up the 5 requests per hour allowed for your email. Accepted, because the limit stops inbox flooding.
+- **Two admins deleting their accounts at the same moment** can leave no admin: the last-admin check takes no lock. Accepted as rare.
 - **No per-account limit across IPs.** Each IP gets 5 failed logins per 15 min for each account, so a botnet can keep guessing one account. There is no CAPTCHA, lockout or alert. Accepted, so that a stranger can't lock the owner out.
 - **Only a common-password list is checked.** A new password must be 6–20 characters and not on the `passwords-common` list (ignoring case). Nothing checks character mix or leaked-password databases, so a guessable password that is not on the list passes. Generated passwords longer than 20 characters are refused.
-- **Old passwords over 20 characters need a reset.** A password set under the old 8–64 rule that is longer than 20 characters is refused at sign-in, and its owner has to use **Forgot password** (§3). The Sign in form does not yet point to the reset (`known-issues.md`). A password of 20 characters or fewer still signs in, but if it is longer than 72 bytes (for example 19 emoji), bcrypt ignores everything after byte 72 until its owner resets it.
+- **Old passwords over 20 characters need a reset.** A password set under the old 8–64 rule that is longer than 20 characters is refused at sign-in, and its owner has to use **Forgot password** (§3). The Sign in form does not yet point to the reset. A password of 20 characters or fewer still signs in, but if it is longer than 72 bytes (for example 19 emoji), bcrypt ignores everything after byte 72 until its owner resets it.
 - **Account settings are partial.** The display name and change email are on `/account`, change password on `/account/security` and delete account on `/account/delete`. There is no list of active sessions.
 - **No security emails.** Nothing is sent after a password reset, **Log out everywhere**, or a sign-in from a new device, so the owner can't spot someone else's action.
 - **Logout keeps the JWT valid** until it expires (7 days). Deliberate, see §3.
-- **Thin test coverage.** The backend auth tests use a mocked Prisma, so neither the race handling in the database (the verify-email and reset-password claims, the `P2002` catch on register) nor the routes (cookie set and cleared, no cookie from verify-email, limiter order, `429` shape) are tested. The frontend auth pages have no tests, since vitest has no DOM here (`known-issues.md`); the redirect check, the `401` handler and the session-ended cache clearing are tested without one.
-- **The `resend` mail driver has never been run** against the real Resend API (`known-issues.md`).
+- **Thin test coverage.** The backend auth tests use a mocked Prisma, so neither the race handling in the database (the verify-email and reset-password claims, the `P2002` catch on register) nor the routes (cookie set and cleared, no cookie from verify-email, limiter order, `429` shape) are tested. The frontend auth pages have no component tests; the redirect check, the `401` handler and the session-ended cache clearing are tested.
+- **The `resend` mail driver has never been run** against the real Resend API.

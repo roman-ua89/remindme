@@ -35,7 +35,7 @@ If you don't decide, the default applies.
 
 | Question | Needed before | Default |
 |---|---|---|
-| Is `progress.md` portfolio or LinkedIn material? | Step 5 | No: delete it (it stays in git history). If yes: keep it as an archive that no agent reads |
+| Is `progress.md` portfolio or LinkedIn material? | Step 5 | Decided 2027-01-02: no, deleted (it stays in git history) |
 | Do you look at the wireframes yourself? | Step 18 | No: delete the file. If yes: keep only the ASCII diagrams (~33 KB) |
 | Do you still use Cursor? | Step 25 | No: move its rules to `.claude/rules/`. If yes: keep `.cursor/` too |
 
@@ -48,8 +48,8 @@ If you don't decide, the default applies.
 | ✅ | 1 | Delete finished and template files | 28 | 826 | Medium | Saved 28, 826 left |
 | ✅ | 2 | Remove changelogs and broken links | 16 | 810 | Medium | Saved 17, 809 left |
 | ✅ | 3 | Remove false sections | 8 | 802 | **High** | Saved 6, 803 left |
-| ⬜ | 4 | Clean and split known issues | 11 | 791 | **High** | |
-| ⬜ | 5 | Drop the progress log | 55 | 736 | **High** | |
+| ✅ | 4 | Clean and split known issues | 11 | 791 | **High** | Saved 14, 789 left |
+| ✅ | 5 | Drop the progress log | 55 | 736 | **High** | Saved 55, 734 left |
 | ⬜ | 6 | Decisions: redesign, CI and workflow | 14 | 722 | Medium | |
 | ⬜ | 7 | Decisions: auth, account, score, Player | 9 | 713 | Medium | |
 | ⬜ | 8 | Decisions: the rest, and split the reading | 14 | 699 | **High** | |
@@ -75,7 +75,7 @@ If you don't decide, the default applies.
 
 **Short on time?** Do 3, 4, 5 and 8 first (4, 5 and 8 give the cheaper `/task` run; do 6 and 7 before 8), then 26.
 
-**In every step:** before deleting a file, run `git grep -n "<file name>"` and fix each link, `CLAUDE.md` and `README.md` included. If you find a rule that exists nowhere else, move it first. If a doc and the code disagree, the code is right.
+**In every step:** before deleting a file, run `git grep -n "<file name>"` and fix each link, `CLAUDE.md` and `README.md` included. If you find a rule that exists nowhere else, move it first. If a doc and the code disagree, the code is right. Before you shorten an entry, ask whether an agent needs it at all: in step 4, rewording everything saved 5 KB and lost facts, while moving bugs to the backlog and deleting what the code already says saved 14.
 
 ---
 

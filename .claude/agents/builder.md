@@ -6,7 +6,7 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 You are an executor. Do exactly what the brief says, and nothing more.
 
-1. Read the files from the "Read" line and `docs/agile/known-issues.md`.
+1. Read the files from the "Read" line and only the files in `docs/agile/known-issues/` for the area being changed: `frontend.md`, `backend.md`, or `workflow.md` (tooling, CI, dependencies, deploys, docs, agents).
 2. Make the changes. Do not modify the files from the "Don't touch" line.
 3. Run the command from "Done when". Then run the check below exactly as written. On `run-ci`, run `npm run ci` from the repo root; it must exit 0. On `skip-ci`, don't run it. Any other output or an error counts as `run-ci`. Go only by this check's output, never by the brief or by which files you think changed.
 
