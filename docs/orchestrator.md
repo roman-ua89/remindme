@@ -44,6 +44,6 @@ flowchart TD
 |-----|------|------------|
 | Orchestrator | Runs each task through the `task` skill: plans, runs `create-branch` at task start (it pulls `dev` first), checks the description against the code and asks one round of gap questions (in a dialog or a plan file under `docs/agile/plans/`, written only when gaps are found), writes briefs, runs "Done when", accepts work, runs `commit-message` and `push-commit` (commits, pushes and opens the PR only after a click; push-commit then switches back to `dev`), updates `docs/` | Writes code (except 1-2 line fixes), merges, pushes `dev` |
 | `builder` | Implements one brief, runs "Done when" and `npm run ci` unless only safe `.md` files changed (the check in `builder.md` step 3), reports | Touches "Don't touch" files |
-| `reviewer` | Compares `git diff` with briefs, the plan file (if any) and `docs/agile/decisions.md` | Changes anything |
+| `reviewer` | Compares `git diff` with briefs, the plan file (if any) and `docs/agile/decisions/` for the area | Changes anything |
 | `reflect` | Lists what went wrong, proposes minimal edits | Changes anything before approval |
 | Human | Invokes `/task`, answers gap questions, keeps or deletes the plan file, clicks Commit or Push and open PR, merges PRs once checks are green, names backlog tasks, approves `reflect` edits, answers after 3 failed returns | |
